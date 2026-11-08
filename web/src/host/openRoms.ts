@@ -9,7 +9,7 @@
  * Matched generic pair per upstream guidance; do not mix with Ultimate64 sets.
  */
 
-import { assertFirmwareSizes, saveFirmware } from './romStore';
+import { assertFirmwareSizes, getFirmware, saveFirmware } from './romStore';
 
 const RAW_BASE =
   'https://raw.githubusercontent.com/MEGA65/open-roms/master/bin';
@@ -33,15 +33,19 @@ export async function installOpenRoms(): Promise<void> {
     fetchRom(OPEN_ROM_FILES.chargen),
   ]);
   assertFirmwareSizes(kernal, basic, chargen);
+  const prev = await getFirmware();
   await saveFirmware({
     kernal,
     basic,
     chargen,
+    // Keep a previously uploaded 1541 ROM across Open ROMs reinstall.
+    floppy: prev?.floppy ?? null,
     source: 'open-roms',
     fileNames: {
       kernal: OPEN_ROM_FILES.kernal,
       basic: OPEN_ROM_FILES.basic,
       chargen: OPEN_ROM_FILES.chargen,
+      floppy: prev?.fileNames.floppy,
     },
   });
 }

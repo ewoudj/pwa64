@@ -4,10 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --port 5173 --strictPort",
     "build": "tsc && vite build",
-    "preview": "vite preview",
-    "wasm": "bash ../scripts/build-wasm.sh"
+    "preview": "vite preview"
   },
   "devDependencies": {
     "typescript": "~5.9.0",

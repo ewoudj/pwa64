@@ -1,32 +1,37 @@
 # PWA64
 
-Mobile-first **Commodore 64** Progressive Web App. Emulation core is [floooh/chips](https://github.com/floooh/chips) (`systems/c64.h`, **zlib**), compiled to WebAssembly. The TypeScript host mirrors the UX of [ewoudj/videopac](https://github.com/ewoudj/videopac): start overlay, IndexedDB firmware + software library, joystick port select, virtual stick, gamepad, orientation letterboxing, offline PWA shell.
+Mobile-first **Commodore 64** Progressive Web App. Emulation core is
+[vc64web / VirtualC64](https://github.com/vc64web/virtualc64web) (**GPL-3.0**),
+self-hosted under `web/public/vc64/`. The TypeScript host mirrors the UX of
+[ewoudj/videopac](https://github.com/ewoudj/videopac): start overlay, IndexedDB
+firmware + software library, joystick port select, virtual stick, gamepad,
+keyboard↔joystick toggle, orientation letterboxing, offline PWA shell.
 
-**This repository does not ship Commodore KERNAL/BASIC/CHARGEN ROMs.** Supply your own dumps, or optionally install [MEGA65 Open ROMs](https://github.com/MEGA65/open-roms/tree/master/bin) (LGPL replacements — clearly labeled, not originals).
+**This repository does not ship Commodore KERNAL/BASIC/CHARGEN/1541 ROMs.**
+Supply your own dumps, or optionally install [MEGA65 Open ROMs](https://github.com/MEGA65/open-roms/tree/master/bin)
+(LGPL replacements — clearly labeled, not originals). Open ROMs do **not** include
+a 1541 ROM; upload one separately to play `.d64` with the real drive.
 
 ## Run
 
 ```bash
-# one-time: build WASM (needs Emscripten SDK on PATH, or ~/emsdk)
-./scripts/build-wasm.sh
-
 cd web
 npm install
 npm run dev
 ```
 
-Open the Vite URL. Upload KERNAL (8 KiB) + BASIC (8 KiB) + CHARGEN (4 KiB), or tap **Install MEGA65 Open ROMs**, add software, then **Start**.
+Open http://localhost:5173/. Upload KERNAL (8 KiB) + BASIC (8 KiB) + CHARGEN (4 KiB),
+or tap **Install MEGA65 Open ROMs**, optionally add a **1541 ROM**, add software,
+then **Start**.
 
 ### Software by type
 
-| Extension | On Start / switch | Notes |
-|-----------|-------------------|--------|
-| `.prg` / `.bin` | `c64_quickload` + BASIC `RUN` | Immediate run |
-| `.tap` | `c64_insert_tape` | Mount only — no Play / auto-LOAD |
-| `.t64` | Converted to TAP v1, then insert | chips c1530 only accepts pulse TAP |
-| `.d64` | Mount (host retain) + extract first closed PRG (`*`) + quickload + `RUN` | Simulates `LOAD "*",8,1` / `RUN`. Real IEC needs working chips c1541 (still a stub) + 1541 ROMs (not in Open ROMs). |
-
-MEGA65 Open ROMs / firmware flow is unchanged.
+| Extension | On Start | Notes |
+|-----------|----------|--------|
+| `.prg` / `.bin` | Native VirtualC64 load + run | Immediate |
+| `.t64` / `.tap` | Native tape insert | Auto-confirm insert / play when possible |
+| `.d64` / `.g64` | Real 1541 mount + `LOAD "*",8,1` + `RUN` | Needs 1541 ROM in IndexedDB |
+| `.crt` | Cartridge attach | Supported by core |
 
 ### Open ROMs mapping
 
@@ -38,30 +43,25 @@ Fetched from `raw.githubusercontent.com/MEGA65/open-roms/master/bin/`:
 | BASIC   | `basic_generic.rom`    | 8192  |
 | CHARGEN | `chargen_openroms.rom` | 4096  |
 
-Matched generic pair per upstream guidance. Offline after first install (stored in IndexedDB). Requires network only for the optional install fetch.
+Offline after first install (stored in IndexedDB). Requires network only for the optional install fetch.
 
 ## Architecture
 
 ```
-native/c64_wasm.c   Emscripten glue around chips c64.h
-vendor/chips/       floooh/chips (zlib) vendored headers
-web/src/emu/        WASM loader + machine facade
-web/src/host/       IndexedDB, canvas, audio, input, touch, gamepad, PWA
-web/public/c64.*    Built WASM + JS (regenerate via scripts/build-wasm.sh)
+web/public/vc64/   Self-hosted vc64web **legacy** runtime (WASM + UI) — GPL-3.0
+                   (no WebAssembly exnref requirement; broader mobile browsers)
+web/src/emu/       Thin adapter (iframe + postMessage)
+web/src/host/      IndexedDB, letterbox, input, touch, gamepad, PWA
 ```
 
 ## Deferred (not v1)
 
-- True IEC 1541 (`c1541_insert_disc` + VIA/GCR; upstream still FIXME) and 1541 ROM upload
-- Multi-file disk games that need device 8 after the first PRG
-- Datasette Play UI / motor-auto-play for manual `LOAD`
-- `.crt` cartridges
-- Full on-screen C64 keyboard
-- VIC-20 / C128 modes
+- Full on-screen C64 keyboard (vc64web can show one; host keeps Videopac chrome)
+- VIC-20 / C128 (possible later via VICE / EmulatorJS — not chips)
 - WebRTC multiplayer
 
 ## License
 
-- Host / glue: MIT (see `LICENSE`)
-- `vendor/chips`: zlib/libpng (see `vendor/chips/LICENSE`)
+- Entire distributed app (host + VirtualC64 runtime): **GPL-3.0** — see `LICENSE`
+- Vendored runtime attribution: `web/public/vc64/SOURCE.md`, `NOTICE`
 - Open ROMs (optional runtime fetch): LGPL — not redistributed in this repo

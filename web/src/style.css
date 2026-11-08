@@ -1,5 +1,5 @@
 /*
- * Full-viewport shell. Canvas letterboxed by CanvasHost.
+ * Full-viewport shell. Emulator iframe letterboxed by EmuHost.
  * Brand: bold geometric display; cool CRT-ish dark ground (not purple/cream defaults).
  */
 
@@ -55,11 +55,18 @@ body {
     );
 }
 
-#screen {
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+#emu {
   background: #000;
   z-index: 1;
+  overflow: hidden;
+}
+
+#emu iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: #000;
 }
 
 .overlay {

@@ -8,11 +8,11 @@ export default defineConfig({
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icons/**/*', 'c64.wasm'],
+      includeAssets: ['favicon.svg', 'icons/**/*', 'vc64/**/*'],
       manifest: {
         name: 'PWA64 — Commodore 64 Emulator',
         short_name: 'PWA64',
-        description: 'Mobile-first Commodore 64 PWA (floooh/chips WASM)',
+        description: 'Mobile-first Commodore 64 PWA (VirtualC64 / vc64web)',
         lang: 'en',
         dir: 'ltr',
         id: base,
@@ -47,7 +47,7 @@ export default defineConfig({
       },
       workbox: {
         // App shell + WASM only. User firmware/PRGs live in IndexedDB.
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm,webmanifest,json,mp3,wav,woff2}'],
         navigateFallback: `${base}index.html`.replace(/\/+/g, '/'),
         navigateFallbackDenylist: [/^\/api/],
       },

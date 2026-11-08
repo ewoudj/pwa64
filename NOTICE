@@ -1,5 +1,15 @@
-PWA64 includes floooh/chips (vendor/chips), Copyright (c) 2018 Andre Weissflog,
-licensed under the zlib/libpng license. See vendor/chips/LICENSE.
+PWA64 is licensed under the GNU General Public License v3.0 (see LICENSE).
+
+This application embeds a prebuilt browser build of vc64web / VirtualC64:
+
+  https://github.com/vc64web/virtualc64web
+  https://github.com/vc64web/vc64web.github.io
+
+VirtualC64 is Copyright (c) Dirk W. Hoffmann and contributors, and is licensed
+under GPL-3.0. Corresponding source for the vendored runtime under
+web/public/vc64/ is available from the repositories above (see also
+web/public/vc64/SOURCE.md).
 
 Optional MEGA65 Open ROMs are fetched at runtime from
-https://github.com/MEGA65/open-roms and are not redistributed in this repository.
+https://github.com/MEGA65/open-roms and are not redistributed in this repository
+(LGPL). Commodore ROM dumps are never shipped with this app.

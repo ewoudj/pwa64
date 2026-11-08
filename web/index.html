@@ -13,7 +13,7 @@
     <meta name="application-name" content="PWA64" />
     <meta
       name="description"
-      content="Mobile-first Commodore 64 Progressive Web App (floooh/chips WASM)"
+      content="Mobile-first Commodore 64 Progressive Web App (VirtualC64 / vc64web)"
     />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -24,7 +24,7 @@
   </head>
   <body>
     <div id="app">
-      <canvas id="screen" width="392" height="272" aria-label="C64 display"></canvas>
+      <div id="emu" aria-label="C64 display"></div>
       <div id="overlay" class="overlay">
         <header class="brand">
           <h1>PWA64</h1>
@@ -49,20 +49,24 @@
             <button id="open-roms-btn" class="secondary-btn" type="button">
               Install MEGA65 Open ROMs
             </button>
-            <p id="firmware-status" class="setup-status">
-              Upload your own dumps, or install Open ROMs (LGPL replacements — not Commodore
-              originals).
-            </p>
             <label id="setup-game-field" class="field hidden" hidden>
-              <span>Add software (.prg / .t64 / .d64 / .tap)</span>
+              <span>Add software (.prg / .t64 / .d64 / .tap / .crt)</span>
               <input
                 id="setup-game-file"
                 type="file"
-                accept=".prg,.bin,.tap,.t64,.d64,application/octet-stream"
+                accept=".prg,.bin,.tap,.t64,.d64,.crt,.g64,application/octet-stream"
                 multiple
               />
             </label>
           </div>
+          <label id="floppy-field" class="field floppy-field hidden" hidden>
+            <span>1541 / floppy ROM (for .d64)</span>
+            <input id="floppy-file" type="file" accept=".bin,.rom,application/octet-stream" />
+          </label>
+          <p id="firmware-status" class="setup-status">
+            Upload your own dumps, or install Open ROMs (LGPL replacements — not Commodore
+            originals). Disk images need a separate 1541 ROM.
+          </p>
           <div id="play-controls" class="controls hidden" hidden>
             <div class="field game-field">
               <span>Program</span>
@@ -71,13 +75,13 @@
                 <label
                   class="add-more-games"
                   aria-label="Add more software"
-                  title="Add .prg / .t64 / .d64 / .tap"
+                  title="Add .prg / .t64 / .d64 / .tap / .crt"
                 >
                   <span aria-hidden="true">+</span>
                   <input
                     id="add-game-file"
                     type="file"
-                    accept=".prg,.bin,.tap,.t64,.d64,application/octet-stream"
+                    accept=".prg,.bin,.tap,.t64,.d64,.crt,.g64,application/octet-stream"
                     multiple
                   />
                 </label>
@@ -105,10 +109,10 @@
         </div>
         <footer class="credits">
           Emulation by
-          <a href="https://github.com/floooh/chips" target="_blank" rel="noopener noreferrer"
-            >floooh/chips</a
+          <a href="https://github.com/vc64web/virtualc64web" target="_blank" rel="noopener noreferrer"
+            >vc64web / VirtualC64</a
           >
-          (zlib). Optional firmware from
+          (GPL-3.0). Optional firmware from
           <a
             href="https://github.com/MEGA65/open-roms/tree/master/bin"
             target="_blank"
