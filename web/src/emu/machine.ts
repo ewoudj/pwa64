@@ -86,14 +86,18 @@ export class C64Machine {
   /**
    * Run the machine until BASIC prints READY. (screen PETSCII) or timeout.
    * Required before c64_basic_run keyboard-buffer injection.
+   * Yields to the browser every chunk so a tight WASM poll cannot desync
+   * requestAnimationFrame timestamps from performance.now().
    */
-  waitForBasicReady(maxUs = 3_000_000): boolean {
+  async waitForBasicReady(maxUs = 3_000_000): Promise<boolean> {
     const ready = [0x12, 0x05, 0x01, 0x04, 0x19, 0x2e]; // READY.
     const step = 50_000;
     let used = 0;
+    let sinceYield = 0;
     while (used < maxUs) {
       this.exec(step);
       used += step;
+      sinceYield += step;
       // Scan first 1000 screen bytes ($0400) for READY.
       for (let base = 0x0400; base < 0x0400 + 1000 - ready.length; base++) {
         let match = true;
@@ -104,6 +108,11 @@ export class C64Machine {
           }
         }
         if (match) return true;
+      }
+      // ~200ms emulated between yields keeps the UI responsive.
+      if (sinceYield >= 200_000) {
+        sinceYield = 0;
+        await new Promise<void>((r) => setTimeout(r, 0));
       }
     }
     return false;
@@ -125,7 +134,12 @@ export class C64Machine {
     this.native._pwa64_joystick(joy1 & 0xff, joy2 & 0xff);
   }
 
-  /** Quickload .prg/.bin then poke RUN into the BASIC buffer. */
+  /**
+   * Quickload .prg/.bin then poke RUN into the BASIC buffer.
+   * When autoRun is set, advances a few frames so the KERNAL drains the
+   * keyboard buffer and SYS/loop programs (e.g. border.prg) actually start
+   * before the host frame loop takes over.
+   */
   loadPrg(data: Uint8Array, autoRun = true): void {
     const m = this.native;
     const ptr = writeBytes(m, data);
@@ -133,7 +147,11 @@ export class C64Machine {
       if (!m._pwa64_quickload(ptr, data.length)) {
         throw new Error('PRG quickload failed');
       }
-      if (autoRun) m._pwa64_basic_run();
+      if (autoRun) {
+        m._pwa64_basic_run();
+        // ~100ms PAL — enough for READY → RUN → SYS entry.
+        for (let i = 0; i < 5; i++) this.exec(20_000);
+      }
     } finally {
       freePtr(m, ptr);
     }

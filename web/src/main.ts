@@ -267,7 +267,7 @@ async function applyActiveSoftware(game: StoredGame): Promise<void> {
     enableTape,
   });
   // c64_basic_run injects into the KERNAL keyboard buffer — only safe at READY.
-  if (!machine.waitForBasicReady()) {
+  if (!(await machine.waitForBasicReady())) {
     console.warn('BASIC READY not detected; continuing with media load anyway');
   }
   machine.loadSoftware(game.fileName, game.data, kind);

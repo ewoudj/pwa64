@@ -21,12 +21,17 @@ export class FrameLoop {
   start(): void {
     if (this.running) return;
     this.running = true;
+    // Always use performance.now() — after a long main-thread block (BASIC READY
+    // poll), rAF's timestamp can lag wall time and yield a large negative dt,
+    // which parks the accumulator and stops exec/present entirely.
     this.last = performance.now();
     this.acc = 0;
-    const tick = (now: number) => {
+    const tick = () => {
       if (!this.running) return;
+      const now = performance.now();
       let dt = now - this.last;
       this.last = now;
+      if (dt < 0) dt = 0;
       if (dt > 100) dt = 100;
       this.acc += dt;
       // Cap catch-up to 3 frames (~50 Hz PAL)
