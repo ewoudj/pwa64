@@ -10,7 +10,7 @@ keyboard↔joystick toggle, orientation letterboxing, offline PWA shell.
 **This repository does not ship Commodore KERNAL/BASIC/CHARGEN/1541 ROMs.**
 Supply your own dumps, or optionally install [MEGA65 Open ROMs](https://github.com/MEGA65/open-roms/tree/master/bin)
 (LGPL replacements — clearly labeled, not originals). Open ROMs do **not** include
-a 1541 ROM; upload one separately to play `.d64` with the real drive.
+a 1541 ROM; for disks, open **Advanced** and upload a 1541 DOS ROM (16 or 32 KiB).
 
 ## Run
 
@@ -21,8 +21,8 @@ npm run dev
 ```
 
 Open http://localhost:5173/. Upload KERNAL (8 KiB) + BASIC (8 KiB) + CHARGEN (4 KiB),
-or tap **Install MEGA65 Open ROMs**, optionally add a **1541 ROM**, add software,
-then **Start**.
+or tap **Install MEGA65 Open ROMs**, add software with the single **Software** picker (+),
+then **Start**. Esc opens the host menu (no hamburger overlay).
 
 ### Software by type
 
@@ -30,7 +30,7 @@ then **Start**.
 |-----------|----------|--------|
 | `.prg` / `.bin` | Native VirtualC64 load + run | Immediate |
 | `.t64` / `.tap` | Native tape insert | Auto-confirm insert / play when possible |
-| `.d64` / `.g64` | Real 1541 mount + `LOAD "*",8,1` + `RUN` | Needs 1541 ROM in IndexedDB |
+| `.d64` / `.g64` | Real 1541 mount + `LOAD "*",8,1` + `RUN` | Advanced → 1541 ROM in IndexedDB |
 | `.crt` | Cartridge attach | Supported by core |
 
 ### Open ROMs mapping

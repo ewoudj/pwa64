@@ -6,6 +6,7 @@
  *   basic_generic.rom   → BASIC   (8 KiB)
  *   chargen_openroms.rom → CHARGEN (4 KiB)
  *
+ * Open ROMs do not ship a 1541 drive ROM — disks need Advanced → 1541 upload.
  * Matched generic pair per upstream guidance; do not mix with Ultimate64 sets.
  */
 

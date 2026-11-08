@@ -4,6 +4,7 @@
  */
 
 import {
+  assertSoftwareBytes,
   isAcceptedSoftwareFile,
   mediaKindFromFileName,
   type MediaKind,
@@ -214,8 +215,9 @@ export async function saveGame(file: File, data: Uint8Array, label?: string): Pr
   if (!isAcceptedSoftwareFile(file.name)) {
     throw new Error('Unsupported type (use .prg, .bin, .tap, .t64, .d64, .crt, or .g64)');
   }
-  if (data.length < 2) throw new Error('File too small');
   const kind = mediaKindFromFileName(file.name)!;
+  // Software sizes only — never firmware/1541 ROM length checks.
+  assertSoftwareBytes(kind, data, file.name);
   const game: StoredGame = {
     id: crypto.randomUUID(),
     label: (label ?? labelFromFileName(file.name)).trim() || labelFromFileName(file.name),

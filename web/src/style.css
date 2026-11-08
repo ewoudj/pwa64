@@ -253,7 +253,7 @@ button.secondary-btn {
   right: 0;
   z-index: 15;
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   padding: 0 0.6rem;
   pointer-events: none;
 }
@@ -383,6 +383,44 @@ button.secondary-btn {
 .firmware-grid {
   display: grid;
   gap: 0.65rem;
+}
+
+.advanced {
+  margin-top: 0.85rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 0.55rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.advanced summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  list-style: none;
+}
+
+.advanced summary::-webkit-details-marker {
+  display: none;
+}
+
+.advanced summary::before {
+  content: '+ ';
+  color: var(--accent);
+}
+
+.advanced[open] summary::before {
+  content: '− ';
+}
+
+.advanced-hint {
+  margin: 0.55rem 0 0.65rem;
+  line-height: 1.4;
+  font-size: 0.75rem;
+  color: var(--muted);
 }
 
 .hidden {

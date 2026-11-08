@@ -61,7 +61,6 @@ const emuEl = document.querySelector<HTMLElement>('#emu')!;
 const overlay = document.querySelector<HTMLElement>('#overlay')!;
 const hud = document.querySelector<HTMLElement>('#hud')!;
 const startBtn = document.querySelector<HTMLButtonElement>('#start-btn')!;
-const menuBtn = document.querySelector<HTMLButtonElement>('#menu-btn')!;
 const resetBtn = document.querySelector<HTMLButtonElement>('#reset-btn')!;
 const inputModeBtn = document.querySelector<HTMLButtonElement>('#input-mode-btn')!;
 const gameSelect = document.querySelector<HTMLSelectElement>('#game-select')!;
@@ -69,14 +68,12 @@ const joystickSelect = document.querySelector<HTMLSelectElement>('#joystick-sele
 const setupPanel = document.querySelector<HTMLElement>('#setup-panel')!;
 const playControls = document.querySelector<HTMLElement>('#play-controls')!;
 const firmwareFields = document.querySelector<HTMLElement>('#firmware-fields')!;
-const setupGameField = document.querySelector<HTMLElement>('#setup-game-field')!;
-const floppyField = document.querySelector<HTMLElement>('#floppy-field')!;
+const advancedFirmware = document.querySelector<HTMLDetailsElement>('#advanced-firmware')!;
 const diskRomHint = document.querySelector<HTMLElement>('#disk-rom-hint')!;
 const kernalInput = document.querySelector<HTMLInputElement>('#kernal-file')!;
 const basicInput = document.querySelector<HTMLInputElement>('#basic-file')!;
 const chargenInput = document.querySelector<HTMLInputElement>('#chargen-file')!;
 const floppyInput = document.querySelector<HTMLInputElement>('#floppy-file')!;
-const setupGameFile = document.querySelector<HTMLInputElement>('#setup-game-file')!;
 const addGameFile = document.querySelector<HTMLInputElement>('#add-game-file')!;
 const openRomsBtn = document.querySelector<HTMLButtonElement>('#open-roms-btn')!;
 const firmwareStatus = document.querySelector<HTMLElement>('#firmware-status')!;
@@ -149,7 +146,12 @@ function mediaBadge(kind: string): string {
 
 function refreshGameSelect(preferId?: string): void {
   const previous = preferId || gameSelect.value || prefs.lastGame || '';
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = library.length ? 'Select software…' : 'Add software with +';
+  placeholder.disabled = true;
   gameSelect.replaceChildren(
+    placeholder,
     ...library.map((g) => {
       const opt = document.createElement('option');
       opt.value = g.id;
@@ -172,6 +174,11 @@ function isDiskKind(kind: string | undefined): boolean {
   return kind === 'd64' || kind === 'g64';
 }
 
+function needDriveRomHint(has1541: boolean): boolean {
+  const game = selectedGame();
+  return !!game && isDiskKind(mediaKindOf(game)) && !has1541;
+}
+
 async function syncReadyState(): Promise<void> {
   const fwOk = await hasFirmware();
   const hasLib = library.length > 0;
@@ -179,39 +186,39 @@ async function syncReadyState(): Promise<void> {
 
   setElVisible(firmwareFields, !fwOk);
   openRomsBtn.hidden = fwOk;
-  setElVisible(setupGameField, fwOk && !ready);
-  setElVisible(setupPanel, !ready);
-  setElVisible(playControls, ready);
+  // One Software picker as soon as firmware is ready (empty library still shows +).
+  setElVisible(setupPanel, !fwOk);
+  setElVisible(playControls, fwOk);
 
   const fw = fwOk ? await getFirmware() : null;
   const has1541 = !!fw?.floppy?.length;
-  const game = selectedGame();
-  const diskSelected = ready && isDiskKind(game ? mediaKindOf(game) : undefined);
-  const diskBlocked = diskSelected && !has1541;
+  const diskNeedsRom = fwOk && needDriveRomHint(has1541);
 
-  // Drive ROM only when a disk is selected (or already installed — allow replace).
-  setElVisible(floppyField, ready && (diskSelected || has1541));
-  setElVisible(diskRomHint, diskBlocked);
+  setElVisible(diskRomHint, diskNeedsRom);
+  if (diskNeedsRom) advancedFirmware.open = true;
 
   if (!fwOk) {
     firmwareStatus.classList.remove('error');
     firmwareStatus.textContent =
       'Upload your own dumps, or install Open ROMs (LGPL replacements — not Commodore originals).';
-  } else if (!ready) {
+  } else if (!hasLib) {
     firmwareStatus.classList.remove('error');
     firmwareStatus.textContent =
-      'Firmware ready. Add software (.prg / .t64 / .d64 / .tap) then press Start.';
-  } else if (diskBlocked) {
+      'Firmware ready. Add software (.prg / .d64 / .t64 / .crt / …) with +, then Start.';
+  } else if (diskNeedsRom) {
     firmwareStatus.classList.remove('error');
-    firmwareStatus.textContent = '';
+    firmwareStatus.textContent =
+      'This disk needs a 1541 drive ROM — open Advanced below (not the Software + button).';
   } else {
     firmwareStatus.textContent = '';
   }
 
-  startBtn.disabled = !ready || diskBlocked;
-  startBtn.title = diskBlocked
-    ? 'Upload a 1541 drive ROM to start this disk'
-    : 'Start the selected software';
+  startBtn.disabled = !ready || diskNeedsRom;
+  startBtn.title = diskNeedsRom
+    ? 'Upload a 1541 drive ROM under Advanced first'
+    : hasLib
+      ? 'Start the selected software'
+      : 'Add software first';
 }
 
 async function refreshLibrary(preferId?: string): Promise<void> {
@@ -269,7 +276,6 @@ installGamepad({
 
 if (!touchDevice) {
   resetBtn.classList.add('hidden');
-  menuBtn.classList.add('hidden');
   setElVisible(inputModeBtn, true);
   syncInputModeBtn();
 } else {
@@ -347,7 +353,7 @@ async function bootGame(game: StoredGame): Promise<void> {
 async function start(): Promise<void> {
   const id = gameSelect.value;
   if (!id) {
-    alert('Add firmware and at least one software file (.prg / .t64 / .d64 / .tap) first.');
+    alert('Add at least one software file (.prg / .d64 / .t64 / .crt / …) with +, then Start.');
     return;
   }
   startBtn.disabled = true;
@@ -359,11 +365,11 @@ async function start(): Promise<void> {
     if (isDiskKind(kind)) {
       const fw = await getFirmware();
       if (!fw?.floppy?.length) {
-        setElVisible(floppyField, true);
+        advancedFirmware.open = true;
         setElVisible(diskRomHint, true);
         floppyInput.focus();
         throw new Error(
-          'This disk needs a 1541 drive ROM. Upload one under “1541 drive ROM”, then press Start.',
+          'This disk needs a 1541 drive ROM. Open Advanced, upload a 16/32 KiB 1541 ROM (not a disk image), then Start.',
         );
       }
     }
@@ -407,6 +413,7 @@ async function onGameSelectChange(): Promise<void> {
       const fw = await getFirmware();
       if (!fw?.floppy?.length) {
         openMenu();
+        advancedFirmware.open = true;
         return;
       }
     }
@@ -440,6 +447,13 @@ floppyInput.addEventListener('change', async () => {
   if (!f) return;
   try {
     const data = await readFileBytes(f);
+    // Guard: users often drop a .d64 here by mistake.
+    const lower = f.name.toLowerCase();
+    if (/\.(prg|d64|t64|tap|crt|g64)$/.test(lower)) {
+      throw new Error(
+        `"${f.name}" looks like software — use the Software + button instead. 1541 ROM must be a .bin/.rom (16384 or 32768 bytes).`,
+      );
+    }
     await saveFloppyRom(data, f.name);
     firmwareStatus.classList.remove('error');
     firmwareStatus.textContent = `1541 drive ROM saved (${f.name}). Disks can Start.`;
@@ -457,7 +471,7 @@ openRomsBtn.addEventListener('click', async () => {
   try {
     await installOpenRoms();
     firmwareStatus.textContent =
-      'Installed Open ROMs (not Commodore originals). Add software, then Start. Disks also need a 1541 drive ROM.';
+      'Installed Open ROMs (not Commodore originals). Add software with +, then Start. Disks: Advanced → 1541 ROM.';
     await refreshLibrary();
   } catch (err) {
     firmwareStatus.classList.add('error');
@@ -467,20 +481,14 @@ openRomsBtn.addEventListener('click', async () => {
   }
 });
 
-setupGameFile.addEventListener('change', () => {
-  void importGames(setupGameFile.files ?? []);
-  setupGameFile.value = '';
-});
 addGameFile.addEventListener('change', () => {
   void importGames(addGameFile.files ?? []);
   addGameFile.value = '';
 });
 
-setupGameFile.accept = SOFTWARE_ACCEPT;
 addGameFile.accept = SOFTWARE_ACCEPT;
 
 startBtn.addEventListener('click', () => void start());
-menuBtn.addEventListener('click', () => openMenu());
 resetBtn.addEventListener('click', () => softReset());
 inputModeBtn.addEventListener('click', () => {
   setInputMode(inputMode === 'keyboard' ? 'joystick' : 'keyboard');

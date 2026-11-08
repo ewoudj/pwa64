@@ -24,7 +24,7 @@ export function installViewportGuards(): void {
       const t = e.target as HTMLElement | null;
       if (
         t?.closest?.(
-          'select, textarea, input, label, .touch-controls, .touch-zone, .hud-key, .hud-mode, .reset-btn, .menu-btn, .hud-actions, .add-more-games, button',
+          'select, textarea, input, label, .touch-controls, .touch-zone, .hud-key, .hud-mode, .reset-btn, .hud-actions, .add-more-games, button',
         )
       ) {
         return;
@@ -41,7 +41,7 @@ export function installViewportGuards(): void {
       const t = e.target as HTMLElement | null;
       if (
         t?.closest?.(
-          'select, textarea, input, label, .touch-controls, .touch-zone, .hud-key, .hud-mode, .reset-btn, .menu-btn, button, .add-more-games',
+          'select, textarea, input, label, .touch-controls, .touch-zone, .hud-key, .hud-mode, .reset-btn, button, .add-more-games',
         )
       ) {
         return;

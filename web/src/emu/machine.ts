@@ -3,11 +3,7 @@
  * Keeps a small host-facing API for the Videopac-style shell.
  */
 
-import {
-  firstClosedPrgNameFromD64,
-  mediaKindFromFileName,
-  type MediaKind,
-} from './media';
+import { mediaKindFromFileName, type MediaKind } from './media';
 
 export const JOY = {
   UP: 1 << 0,
@@ -101,7 +97,7 @@ export class C64Machine {
 
     if ((kind === 'd64' || kind === 'g64') && !opts.firmware.floppy?.length) {
       throw new Error(
-        'Disk images need a 1541 drive ROM. Upload one under “1541 drive ROM”, then Start again. (Open ROMs do not include a drive ROM.)',
+        'Disk images need a 1541 drive ROM. Open Advanced under Software, upload a 16/32 KiB 1541 ROM (not a .d64), then Start again.',
       );
     }
 
@@ -111,15 +107,14 @@ export class C64Machine {
       wide: true,
       border: 0.35,
       dialog_on_missing_roms: false,
-      // Disk: silent mount (host types LOAD/RUN). PRG/T64/CRT: omit so vc64web auto-RUN works.
+      // Disks: silent mount (native LOAD/RUN is skipped when false — host drives it).
+      // PRG/T64/CRT: omit so vc64web auto-insert + auto-RUN works.
       ...(isDisk ? { dialog_on_disk: false } : {}),
       // Host owns touch stick / gamepad / keyboard↔joystick; keep emu ports idle.
       port1: false,
       port2: false,
       touch: false,
     };
-
-    const diskPrgName = isDisk ? firstClosedPrgNameFromD64(opts.software.data) : '';
 
     const hash = encodeURIComponent(JSON.stringify(config));
     const iframe = document.createElement('iframe');
@@ -159,8 +154,9 @@ export class C64Machine {
           // First run-state poll ⇒ emu UI is up; inject ROMs + software.
           if (!this.ready) {
             this.ready = true;
-            this.injectPayload(samesite, kind, diskPrgName);
-            this.installIframeHotkeys();
+            this.injectPayload(samesite, kind);
+            // Re-assert hotkeys in case the document was rewritten during boot.
+            this.installIframeHotkeys(true);
             opts.onReady?.();
             window.clearTimeout(timeout);
             resolve();
@@ -179,6 +175,9 @@ export class C64Machine {
       window.addEventListener('message', onMsg);
 
       iframe.addEventListener('load', () => {
+        // Install Esc/Tab capture BEFORE vc64/emscripten registers its own
+        // capture keydown handlers (those call stopImmediatePropagation).
+        this.installIframeHotkeys();
         // Kick state polling so we get render_run_state (player does this too).
         this.startStatePoll();
       });
@@ -211,7 +210,6 @@ export class C64Machine {
       floppy_rom?: Uint8Array;
     },
     kind: MediaKind,
-    diskPrgName = '',
   ): void {
     const win = this.iframe?.contentWindow;
     if (!win) return;
@@ -244,10 +242,10 @@ export class C64Machine {
       }, 400);
     }
 
-    // D64/G64: dialog_on_disk:false mounts silently but skips LOAD/RUN (expects scripting).
-    // Drive host typing here — do not rely on hash `buttons` (needs vc64 IndexedDB).
+    // D64/G64: dialog_on_disk:false mounts silently but skips LOAD/RUN.
+    // Drive the same commands vc64 native auto_load uses: LOAD "*",8,1 then RUN.
     if (kind === 'd64' || kind === 'g64') {
-      this.scheduleDiskAutostart(diskPrgName);
+      this.scheduleDiskAutostart();
     }
 
     // Hide leftover chrome inside the same-origin iframe.
@@ -259,24 +257,20 @@ export class C64Machine {
   private diskReadyPoller: number | null = null;
 
   /**
-   * After silent disk mount: poll until BASIC READY, then LOAD + RUN.
+   * After silent disk mount: poll until BASIC READY, then native-equivalent LOAD + RUN.
    * Host-driven (not hash `buttons`) so we don't depend on vc64 IndexedDB.
    */
-  private scheduleDiskAutostart(prgName: string): void {
-    const safeName = prgName.replace(/\\/g, '\\\\').replace(/"/g, '');
-    this.pendingDiskLoadCmd = safeName
-      ? `load"${safeName}"*,8,1:\n`
-      : `load"*",8,1:\n`;
+  private scheduleDiskAutostart(): void {
+    // Match vc64web insert_file auto_load: load"*",8,1:  then run:
+    this.pendingDiskLoadCmd = `load"*",8,1:\n`;
     if (this.diskReadyPoller != null) {
       clearInterval(this.diskReadyPoller);
       this.diskReadyPoller = null;
     }
-    // insert_file waits for the same READY threshold before mounting — poll past it.
     let ticks = 0;
     this.diskReadyPoller = window.setInterval(() => {
       ticks++;
       if (ticks > 80) {
-        // ~12s safety: try anyway
         this.finishDiskAutostart();
         return;
       }
@@ -305,12 +299,11 @@ export class C64Machine {
     const loadCmd = this.pendingDiskLoadCmd;
     if (!loadCmd) return;
     this.pendingDiskLoadCmd = null;
-    // Small gap so insert_file's mount at READY can finish first.
     window.setTimeout(() => {
       this.sendScript(`
         (async function () {
           try {
-            console.log('PWA64 disk LOAD');
+            console.log('PWA64 disk LOAD *');
             wasm_auto_type(${JSON.stringify(loadCmd)});
             await disk_loading_finished();
             console.log('PWA64 disk RUN');
@@ -344,29 +337,52 @@ export class C64Machine {
     }
   }
 
-  private installIframeHotkeys(): void {
+  /**
+   * Fallback Esc/Tab hooks. Primary path is vc64/js/pwa64-bridge.js (loads
+   * before emscripten and wraps keydown). Parent window listeners never see
+   * keys while the iframe has focus.
+   */
+  private installIframeHotkeys(force = false): void {
     const win = this.iframe?.contentWindow;
     const doc = this.iframe?.contentDocument;
     if (!win || !doc) return;
     try {
-      if ((win as unknown as { __pwa64Hotkeys?: boolean }).__pwa64Hotkeys) return;
-      (win as unknown as { __pwa64Hotkeys?: boolean }).__pwa64Hotkeys = true;
+      const flag = win as unknown as {
+        __pwa64Hotkeys?: boolean;
+        __pwa64HotkeyHandler?: (e: KeyboardEvent) => void;
+        __pwa64Bridge?: boolean;
+      };
+      // Bridge already owns Esc when present.
+      if (flag.__pwa64Bridge && !force) {
+        flag.__pwa64Hotkeys = true;
+        return;
+      }
+      if (flag.__pwa64Hotkeys && !force) return;
+      if (flag.__pwa64HotkeyHandler) {
+        win.removeEventListener('keydown', flag.__pwa64HotkeyHandler, true);
+        doc.removeEventListener('keydown', flag.__pwa64HotkeyHandler, true);
+      }
       const handler = (e: KeyboardEvent) => {
-        if (e.code === 'Escape') {
+        if (e.code === 'Escape' || e.key === 'Escape') {
           e.preventDefault();
           e.stopPropagation();
+          e.stopImmediatePropagation();
           win.parent.postMessage({ msg: 'pwa64_menu' }, '*');
           return;
         }
-        if (e.code === 'Tab') {
+        if (e.code === 'Tab' || e.key === 'Tab') {
           e.preventDefault();
           e.stopPropagation();
+          e.stopImmediatePropagation();
           win.parent.postMessage({ msg: 'pwa64_runstop' }, '*');
         }
       };
       win.addEventListener('keydown', handler, true);
+      doc.addEventListener('keydown', handler, true);
+      flag.__pwa64Hotkeys = true;
+      flag.__pwa64HotkeyHandler = handler;
     } catch {
-      /* ignore */
+      window.setTimeout(() => this.installIframeHotkeys(true), 200);
     }
   }
 
@@ -397,7 +413,7 @@ export class C64Machine {
   }
 
   resume(): void {
-    if (!this.ready || !this.paused) return;
+    if (!this.ready || this.paused) return;
     this.post('button_run()');
     this.paused = false;
     this.focus();
@@ -469,7 +485,6 @@ export class C64Machine {
     else if (!nFire && pFire) cmds.push(`${port}RELEASE_FIRE`);
 
     if (!cmds.length) return;
-    // Prefer emit_joystick_cmd so port_state stays coherent with vc64web.
     const script = cmds.map((c) => `emit_joystick_cmd('${c}');`).join('');
     this.sendScript(script);
   }

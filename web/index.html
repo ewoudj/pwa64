@@ -49,15 +49,6 @@
             <button id="open-roms-btn" class="secondary-btn" type="button">
               Install MEGA65 Open ROMs
             </button>
-            <label id="setup-game-field" class="field hidden" hidden>
-              <span>Add software (.prg / .t64 / .d64 / .tap / .crt)</span>
-              <input
-                id="setup-game-file"
-                type="file"
-                accept=".prg,.bin,.tap,.t64,.d64,.crt,.g64,application/octet-stream"
-                multiple
-              />
-            </label>
           </div>
           <p id="firmware-status" class="setup-status">
             Upload your own dumps, or install Open ROMs (LGPL replacements — not Commodore
@@ -70,8 +61,8 @@
                 <select id="game-select" aria-label="Software"></select>
                 <label
                   class="add-more-games"
-                  aria-label="Add more software"
-                  title="Add .prg / .t64 / .d64 / .tap / .crt"
+                  aria-label="Add software"
+                  title="Add .prg / .d64 / .t64 / .crt / .tap / .g64"
                 >
                   <span aria-hidden="true">+</span>
                   <input
@@ -83,13 +74,6 @@
                 </label>
               </div>
             </div>
-            <label id="floppy-field" class="field floppy-field hidden" hidden>
-              <span>1541 drive ROM</span>
-              <input id="floppy-file" type="file" accept=".bin,.rom,application/octet-stream" />
-            </label>
-            <p id="disk-rom-hint" class="setup-status hidden" hidden>
-              Disk images need a 1541 drive ROM before Start (not included in Open ROMs).
-            </p>
             <label class="field joystick-field">
               <span>Joystick port</span>
               <select id="joystick-select">
@@ -98,6 +82,20 @@
               </select>
             </label>
             <button id="start-btn" type="button" disabled>Start</button>
+            <details id="advanced-firmware" class="advanced">
+              <summary>Advanced — 1541 drive ROM</summary>
+              <p class="advanced-hint">
+                Optional. Needed only for disk images (.d64 / .g64). Not included in Open ROMs —
+                upload a 16 KiB or 32 KiB 1541 DOS ROM here (not software).
+              </p>
+              <label class="field floppy-field">
+                <span>1541 drive ROM</span>
+                <input id="floppy-file" type="file" accept=".bin,.rom,application/octet-stream" />
+              </label>
+              <p id="disk-rom-hint" class="setup-status hidden" hidden>
+                Select a disk, then add a 1541 drive ROM above before Start.
+              </p>
+            </details>
           </div>
           <aside class="legend legend-desktop">
             <p>
@@ -108,7 +106,7 @@
             <p><kbd>Esc</kbd> menu · <kbd>Tab</kbd> RUN/STOP · <kbd>M</kbd> mute (joystick mode) · <kbd>Ctrl+R</kbd> reset</p>
             <p>Gamepad · Select menu · Start reset</p>
           </aside>
-          <p class="menu-hint">Tap outside or confirm to resume</p>
+          <p class="menu-hint">Tap outside or confirm to resume · Esc opens menu</p>
         </div>
         <footer class="credits">
           Emulation by
@@ -126,17 +124,6 @@
         </footer>
       </div>
       <div id="hud" class="hud hidden">
-        <button id="menu-btn" class="hud-key menu-btn" type="button" aria-label="Menu" title="Menu">
-          <svg class="hud-key-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M6 9 H18 M6 15 H18"
-              fill="none"
-              stroke="#2a2a2a"
-              stroke-width="2.4"
-              stroke-linecap="round"
-            />
-          </svg>
-        </button>
         <button
           id="input-mode-btn"
           class="hud-mode hidden"

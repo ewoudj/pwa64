@@ -6,6 +6,9 @@ export type MediaKind = 'prg' | 'tap' | 't64' | 'd64' | 'bin' | 'crt' | 'g64';
 
 const ACCEPT_EXT = new Set(['prg', 'bin', 'tap', 't64', 'd64', 'crt', 'g64']);
 
+const D64_35_SIZE = 174848;
+const D64_40_SIZE = 196608;
+
 export function extensionOf(fileName: string): string {
   const m = fileName.toLowerCase().match(/\.([a-z0-9]+)$/);
   return m?.[1] ?? '';
@@ -25,7 +28,47 @@ export function isAcceptedSoftwareFile(fileName: string): boolean {
 export const SOFTWARE_ACCEPT =
   '.prg,.bin,.tap,.t64,.d64,.crt,.g64,application/octet-stream';
 
-/* --- D64 directory helpers (name for LOAD "*",8,1 scripting) --- */
+/**
+ * Size checks for library software — never apply firmware/1541 ROM sizes here.
+ * Accepts real-world PRG/D64/T64/CRT/TAP/G64 lengths.
+ */
+export function assertSoftwareBytes(kind: MediaKind, data: Uint8Array, fileName: string): void {
+  const n = data.length;
+  if (n < 2) throw new Error(`${fileName}: file too small`);
+  switch (kind) {
+    case 'prg':
+    case 'bin':
+      if (n > 1024 * 1024) throw new Error(`${fileName}: PRG too large (${n} bytes)`);
+      return;
+    case 'd64':
+      if (n !== D64_35_SIZE && n !== D64_40_SIZE) {
+        throw new Error(
+          `${fileName}: not a D64 (got ${n} bytes; need ${D64_35_SIZE} or ${D64_40_SIZE})`,
+        );
+      }
+      return;
+    case 'g64':
+      if (n < 1024) throw new Error(`${fileName}: G64 too small`);
+      if (n > 8 * 1024 * 1024) throw new Error(`${fileName}: G64 too large (${n} bytes)`);
+      return;
+    case 't64':
+      if (n < 64) throw new Error(`${fileName}: T64 too small`);
+      if (n > 4 * 1024 * 1024) throw new Error(`${fileName}: T64 too large (${n} bytes)`);
+      return;
+    case 'tap':
+      if (n < 20) throw new Error(`${fileName}: TAP too small`);
+      if (n > 16 * 1024 * 1024) throw new Error(`${fileName}: TAP too large (${n} bytes)`);
+      return;
+    case 'crt':
+      if (n < 64) throw new Error(`${fileName}: CRT too small`);
+      if (n > 8 * 1024 * 1024) throw new Error(`${fileName}: CRT too large (${n} bytes)`);
+      return;
+    default:
+      return;
+  }
+}
+
+/* --- D64 directory helpers (optional diagnostics) --- */
 
 const D64_SECTORS_PER_TRACK = [
   21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, // 1–17
@@ -33,9 +76,6 @@ const D64_SECTORS_PER_TRACK = [
   18, 18, 18, 18, 18, 18, // 25–30
   17, 17, 17, 17, 17, // 31–35
 ] as const;
-
-const D64_35_SIZE = 174848;
-const D64_40_SIZE = 196608;
 
 export type D64DirEntry = {
   name: string;
