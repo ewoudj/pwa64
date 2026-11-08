@@ -1,8 +1,13 @@
 /**
  * Browser keyboard → chips C64 key codes + host hotkeys.
+ *
+ * chips remaps Space/cursors inside c64_key_down when joystick_type is DIGITAL_*,
+ * so keyboard mode must use JOY_TYPE.NONE and send keys via keyDown/keyUp.
  */
 
 import type { C64Machine } from '../emu/machine';
+
+export type DesktopInputMode = 'keyboard' | 'joystick';
 
 /** Map KeyboardEvent.code → chips c64_key / ASCII. */
 const codeMap: Record<string, number> = {
@@ -53,27 +58,39 @@ function specialKey(code: string): number | null {
   }
 }
 
+function resolveC64Key(e: KeyboardEvent): number | null {
+  return specialKey(e.code) ?? charKey(e);
+}
+
 export type HostKeyHandlers = {
   onReset?: () => void;
   onMute?: () => void;
   onMenu?: () => void;
-  /** When true, arrow keys drive joystick instead of cursor. */
-  getJoystickMask?: () => { port: 1 | 2 };
+  /** Active joystick port for keyboard-stick mapping. */
+  getJoystickPort?: () => 1 | 2;
+  /**
+   * Desktop input mode. Joystick: arrows/fire → stick masks.
+   * Keyboard: browser keys → c64_key_down/up (host must set JOY_TYPE.NONE).
+   * Touch devices omit this (virtual stick only; physical keys still type).
+   */
+  getInputMode?: () => DesktopInputMode;
 };
 
 export function installInput(
   machine: C64Machine,
   handlers: HostKeyHandlers = {},
 ): () => void {
+  const mode = (): DesktopInputMode => handlers.getInputMode?.() ?? 'keyboard';
+  const stickMode = (): boolean => mode() === 'joystick' && !!handlers.getJoystickPort;
+
   const down = (e: KeyboardEvent) => {
+    if (e.target instanceof HTMLElement) {
+      const tag = e.target.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    }
+
     if (e.code === 'KeyR' && !e.repeat && (e.ctrlKey || e.metaKey)) {
       handlers.onReset?.();
-      e.preventDefault();
-      return;
-    }
-    if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      // Only mute when not typing letters into a field — we have no text fields in play
-      handlers.onMute?.();
       e.preventDefault();
       return;
     }
@@ -82,28 +99,45 @@ export function installInput(
       e.preventDefault();
       return;
     }
+    // Mute only in joystick mode so M reaches the C64 keyboard otherwise.
+    if (
+      stickMode() &&
+      e.code === 'KeyM' &&
+      !e.repeat &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey
+    ) {
+      handlers.onMute?.();
+      e.preventDefault();
+      return;
+    }
 
-    // Joystick via arrows + Ctrl fire when playing
-    if (handlers.getJoystickMask) {
-      const joy = handlers.getJoystickMask();
+    // Joystick mode: arrows + fire via c64_joystick masks (not c64_key_*).
+    if (stickMode()) {
+      const port = handlers.getJoystickPort!();
       let mask = 0;
       if (e.code === 'ArrowUp') mask = 1 << 0;
       if (e.code === 'ArrowDown') mask = 1 << 1;
       if (e.code === 'ArrowLeft') mask = 1 << 2;
       if (e.code === 'ArrowRight') mask = 1 << 3;
-      if (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyZ') mask = 1 << 4;
+      if (
+        e.code === 'ControlLeft' ||
+        e.code === 'ControlRight' ||
+        e.code === 'KeyZ' ||
+        e.code === 'Space'
+      ) {
+        mask = 1 << 4;
+      }
       if (mask) {
-        // Merged in joy state module — signal via custom path
         joyKeys[e.code] = mask;
-        applyJoyKeys(machine, joy.port);
+        applyJoyKeys(machine, port);
         e.preventDefault();
         return;
       }
     }
 
-    const sp = specialKey(e.code);
-    const ch = charKey(e);
-    const key = sp ?? ch;
+    const key = resolveC64Key(e);
     if (key !== null) {
       machine.keyDown(key);
       e.preventDefault();
@@ -111,15 +145,14 @@ export function installInput(
   };
 
   const up = (e: KeyboardEvent) => {
-    if (handlers.getJoystickMask && joyKeys[e.code] !== undefined) {
+    if (joyKeys[e.code] !== undefined) {
       delete joyKeys[e.code];
-      applyJoyKeys(machine, handlers.getJoystickMask().port);
+      const port = handlers.getJoystickPort?.() ?? 2;
+      applyJoyKeys(machine, port);
       e.preventDefault();
       return;
     }
-    const sp = specialKey(e.code);
-    const ch = charKey(e);
-    const key = sp ?? ch;
+    const key = resolveC64Key(e);
     if (key !== null) {
       machine.keyUp(key);
       e.preventDefault();
@@ -131,8 +164,16 @@ export function installInput(
   return () => {
     window.removeEventListener('keydown', down);
     window.removeEventListener('keyup', up);
-    for (const k of Object.keys(joyKeys)) delete joyKeys[k];
+    clearKeyJoy(machine);
   };
+}
+
+/** Drop keyboard-stick bits (e.g. when switching to keyboard mode). */
+export function clearKeyJoy(machine?: C64Machine | null): void {
+  for (const k of Object.keys(joyKeys)) delete joyKeys[k];
+  keyJoy1 = 0;
+  keyJoy2 = 0;
+  importJoyState(machine ?? joyMachine);
 }
 
 const joyKeys: Record<string, number> = {};

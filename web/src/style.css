@@ -271,6 +271,33 @@ button.secondary-btn {
   height: 1.25rem;
 }
 
+/* Desktop-only keyboard ↔ joystick toggle (top center of HUD). */
+.hud-mode {
+  pointer-events: auto;
+  margin: 0 auto;
+  min-width: 6.5rem;
+  height: 2.1rem;
+  padding: 0 0.85rem;
+  border: 1px solid rgba(232, 238, 244, 0.35);
+  border-radius: 0.35rem;
+  background: rgba(6, 12, 18, 0.78);
+  color: var(--fg);
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.hud-mode[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.hud-mode.hidden {
+  display: none;
+}
+
 .touch-controls {
   position: absolute;
   inset: 0;
@@ -372,6 +399,11 @@ html:not(.touch-device) .hud-key {
   display: none;
 }
 
+html.touch-device .hud-mode,
 html.touch-device .legend-desktop {
   display: none;
+}
+
+html:not(.touch-device) .hud {
+  justify-content: center;
 }

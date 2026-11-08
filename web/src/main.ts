@@ -10,7 +10,12 @@ import { FrameLoop } from './host/frameLoop';
 import { installViewportGuards, registerServiceWorker } from './host/pwa';
 import { installTouchControls } from './host/touchControls';
 import { installGamepad } from './host/gamepad';
-import { bindJoyMachine, installInput } from './host/input';
+import {
+  bindJoyMachine,
+  clearKeyJoy,
+  installInput,
+  type DesktopInputMode,
+} from './host/input';
 import { isPhoneOrTablet } from './host/device';
 import { installOpenRoms } from './host/openRoms';
 import {
@@ -33,7 +38,7 @@ const touchDevice = isPhoneOrTablet();
 if (touchDevice) document.documentElement.classList.add('touch-device');
 
 const PREFS_KEY = 'pwa64.prefs';
-type Prefs = { lastGame?: string; joystick?: '1' | '2' };
+type Prefs = { lastGame?: string; joystick?: '1' | '2'; inputMode?: DesktopInputMode };
 
 function loadPrefs(): Prefs {
   try {
@@ -59,6 +64,7 @@ const hud = document.querySelector<HTMLElement>('#hud')!;
 const startBtn = document.querySelector<HTMLButtonElement>('#start-btn')!;
 const menuBtn = document.querySelector<HTMLButtonElement>('#menu-btn')!;
 const resetBtn = document.querySelector<HTMLButtonElement>('#reset-btn')!;
+const inputModeBtn = document.querySelector<HTMLButtonElement>('#input-mode-btn')!;
 const gameSelect = document.querySelector<HTMLSelectElement>('#game-select')!;
 const joystickSelect = document.querySelector<HTMLSelectElement>('#joystick-select')!;
 const setupPanel = document.querySelector<HTMLElement>('#setup-panel')!;
@@ -78,6 +84,12 @@ if (prefs.joystick === '1' || prefs.joystick === '2') {
   joystickSelect.value = prefs.joystick;
 }
 
+/** Desktop-only: keyboard (C64 keys) vs joystick (arrows/fire as stick). */
+let inputMode: DesktopInputMode =
+  prefs.inputMode === 'joystick' || prefs.inputMode === 'keyboard'
+    ? prefs.inputMode
+    : 'keyboard';
+
 const machine = new C64Machine();
 const canvasHost = new CanvasHost(canvas);
 const audioHost = new AudioHost();
@@ -91,6 +103,32 @@ let pendingKernal: Uint8Array | null = null;
 let pendingBasic: Uint8Array | null = null;
 let pendingChargen: Uint8Array | null = null;
 
+function syncInputModeBtn(): void {
+  const label = inputMode === 'keyboard' ? 'Keyboard' : 'Joystick';
+  inputModeBtn.textContent = label;
+  inputModeBtn.setAttribute('aria-pressed', inputMode === 'joystick' ? 'true' : 'false');
+  inputModeBtn.title =
+    inputMode === 'keyboard'
+      ? 'Keyboard mode — keys go to the C64 (click for joystick)'
+      : 'Joystick mode — arrows/fire as stick (click for keyboard)';
+}
+
+function applyJoystickChoice(): void {
+  touch?.setPlayer(joyPort());
+  // Always NONE: chips DIGITAL_* remaps Space/cursors inside c64_key_down.
+  // Host routes stick via c64_joystick masks (desktop joystick mode / touch / gamepad).
+  machine.setJoystickType(JOY_TYPE.NONE);
+}
+
+function setInputMode(next: DesktopInputMode): void {
+  if (inputMode === next) return;
+  inputMode = next;
+  clearKeyJoy(machine);
+  applyJoystickChoice();
+  syncInputModeBtn();
+  savePrefs({ inputMode });
+}
+
 function setElVisible(el: HTMLElement, show: boolean): void {
   el.hidden = !show;
   el.classList.toggle('hidden', !show);
@@ -98,13 +136,6 @@ function setElVisible(el: HTMLElement, show: boolean): void {
 
 function joyPort(): 1 | 2 {
   return joystickSelect.value === '1' ? 1 : 2;
-}
-
-function applyJoystickChoice(): void {
-  const port = joyPort();
-  touch?.setPlayer(port);
-  // chips: DIGITAL_1 or DIGITAL_2 routes keyboard-joy; we drive via c64_joystick masks
-  machine.setJoystickType(port === 1 ? JOY_TYPE.DIGITAL_1 : JOY_TYPE.DIGITAL_2);
 }
 
 function refreshGameSelect(preferId?: string): void {
@@ -207,6 +238,10 @@ installGamepad({
 if (!touchDevice) {
   resetBtn.classList.add('hidden');
   menuBtn.classList.add('hidden');
+  setElVisible(inputModeBtn, true);
+  syncInputModeBtn();
+} else {
+  setElVisible(inputModeBtn, false);
 }
 
 async function tryCommitUserFirmware(): Promise<void> {
@@ -298,7 +333,8 @@ async function start(): Promise<void> {
       onReset: () => softReset(),
       onMute: () => audioHost.toggleMute(),
       onMenu: () => openMenu(),
-      getJoystickMask: () => ({ port: joyPort() }),
+      getJoystickPort: () => joyPort(),
+      getInputMode: () => (touchDevice ? 'keyboard' : inputMode),
     });
 
     loop?.stop();
@@ -386,6 +422,9 @@ addGameFile.accept = SOFTWARE_ACCEPT;
 startBtn.addEventListener('click', () => void start());
 menuBtn.addEventListener('click', () => openMenu());
 resetBtn.addEventListener('click', () => softReset());
+inputModeBtn.addEventListener('click', () => {
+  setInputMode(inputMode === 'keyboard' ? 'joystick' : 'keyboard');
+});
 gameSelect.addEventListener('change', () => void onGameSelectChange());
 joystickSelect.addEventListener('change', () => {
   applyJoystickChoice();

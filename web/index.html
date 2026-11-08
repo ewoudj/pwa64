@@ -93,8 +93,12 @@
             <button id="start-btn" type="button" disabled>Start</button>
           </div>
           <aside class="legend legend-desktop">
-            <p><strong>Stick</strong> Arrows · fire <kbd>Ctrl</kbd> / <kbd>Z</kbd></p>
-            <p><kbd>Esc</kbd> menu · <kbd>M</kbd> mute · <kbd>Ctrl+R</kbd> reset</p>
+            <p>
+              Top toggle: <strong>Keyboard</strong> (keys → C64) or <strong>Joystick</strong>
+              (arrows / fire)
+            </p>
+            <p><strong>Stick</strong> Arrows · fire <kbd>Ctrl</kbd> / <kbd>Z</kbd> / <kbd>Space</kbd></p>
+            <p><kbd>Esc</kbd> menu · <kbd>M</kbd> mute (joystick mode) · <kbd>Ctrl+R</kbd> reset</p>
             <p>Gamepad · Select menu · Start reset</p>
           </aside>
           <p class="menu-hint">Tap outside or confirm to resume</p>
@@ -125,6 +129,16 @@
               stroke-linecap="round"
             />
           </svg>
+        </button>
+        <button
+          id="input-mode-btn"
+          class="hud-mode hidden"
+          type="button"
+          aria-label="Input mode"
+          title="Toggle keyboard / joystick"
+          hidden
+        >
+          Keyboard
         </button>
         <button id="reset-btn" class="hud-key reset-btn" type="button" aria-label="Reset" title="Reset">
           <svg class="hud-key-icon" viewBox="0 0 24 24" aria-hidden="true">
