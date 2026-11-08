@@ -148,6 +148,56 @@ export function listD64Directory(data: Uint8Array): D64DirEntry[] {
   return out;
 }
 
+/** Follow a 1541 file chain into a contiguous byte stream (includes load address for PRG). */
+export function readD64FileChain(
+  data: Uint8Array,
+  startTrack: number,
+  startSector: number,
+): Uint8Array {
+  const chunks: number[] = [];
+  let track = startTrack;
+  let sector = startSector;
+  const seen = new Set<string>();
+  while (track > 0) {
+    const key = `${track}/${sector}`;
+    if (seen.has(key)) throw new Error('D64 file chain loop');
+    seen.add(key);
+    const off = d64SectorOffset(track, sector);
+    if (off + 256 > data.length) throw new Error('D64 file chain past end of image');
+    const nextTrack = data[off]!;
+    const nextSector = data[off + 1]!;
+    if (nextTrack === 0) {
+      const n = nextSector;
+      if (n < 1 || n > 254) throw new Error(`D64 last-sector byte count invalid: ${n}`);
+      for (let i = 0; i < n; i++) chunks.push(data[off + 2 + i]!);
+      break;
+    }
+    for (let i = 2; i < 256; i++) chunks.push(data[off + i]!);
+    track = nextTrack;
+    sector = nextSector;
+  }
+  return Uint8Array.from(chunks);
+}
+
+/**
+ * Resolve LOAD "*",8,1 semantics: first closed PRG in directory order.
+ * Returns a .prg image (2-byte load address + payload).
+ * Used when Open ROMs are installed but no 1541 drive ROM is available.
+ */
+export function extractStarPrgFromD64(data: Uint8Array): {
+  fileName: string;
+  prg: Uint8Array;
+} {
+  const entries = listD64Directory(data);
+  const hit = entries.find(
+    (e) => e.fileType === 2 && e.closed && e.track > 0 && e.name.length > 0,
+  );
+  if (!hit) throw new Error('D64 has no closed PRG files for LOAD "*",8,1');
+  const prg = readD64FileChain(data, hit.track, hit.sector);
+  if (prg.length < 2) throw new Error(`D64 PRG "${hit.name}" is empty`);
+  return { fileName: hit.name, prg };
+}
+
 /**
  * First closed PRG name for LOAD "*",8,1 (directory order).
  * Empty string means use literal "*".

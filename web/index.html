@@ -85,15 +85,17 @@
             <details id="advanced-firmware" class="advanced">
               <summary>Advanced — 1541 drive ROM</summary>
               <p class="advanced-hint">
-                Optional. Needed only for disk images (.d64 / .g64). Not included in Open ROMs —
-                upload a 16 KiB or 32 KiB 1541 DOS ROM here (not software).
+                Optional for most .d64 (Start loads the first PRG without it). Needed for real 1541
+                / multi-file disks and .g64. Not included in Open ROMs — upload a 16/32 KiB 1541 DOS
+                ROM here (not software).
               </p>
               <label class="field floppy-field">
                 <span>1541 drive ROM</span>
                 <input id="floppy-file" type="file" accept=".bin,.rom,application/octet-stream" />
               </label>
               <p id="disk-rom-hint" class="setup-status hidden" hidden>
-                Select a disk, then add a 1541 drive ROM above before Start.
+                Optional for .d64 — Start already loads the first PRG. Upload a 1541 ROM here for
+                real drive / multi-file disks (.g64 always needs it).
               </p>
             </details>
           </div>

@@ -28,7 +28,7 @@ import {
   saveGame,
   type StoredGame,
 } from './host/romStore';
-import { SOFTWARE_ACCEPT } from './emu/media';
+import { extractStarPrgFromD64, SOFTWARE_ACCEPT, type MediaKind } from './emu/media';
 
 registerServiceWorker();
 installViewportGuards();
@@ -195,7 +195,6 @@ async function syncReadyState(): Promise<void> {
   const diskNeedsRom = fwOk && needDriveRomHint(has1541);
 
   setElVisible(diskRomHint, diskNeedsRom);
-  if (diskNeedsRom) advancedFirmware.open = true;
 
   if (!fwOk) {
     firmwareStatus.classList.remove('error');
@@ -208,17 +207,19 @@ async function syncReadyState(): Promise<void> {
   } else if (diskNeedsRom) {
     firmwareStatus.classList.remove('error');
     firmwareStatus.textContent =
-      'This disk needs a 1541 drive ROM — open Advanced below (not the Software + button).';
+      'Disk selected — Start loads the first PRG. Optional: Advanced → 1541 ROM for real drive / multi-file disks.';
   } else {
     firmwareStatus.textContent = '';
   }
 
-  startBtn.disabled = !ready || diskNeedsRom;
-  startBtn.title = diskNeedsRom
-    ? 'Upload a 1541 drive ROM under Advanced first'
-    : hasLib
-      ? 'Start the selected software'
-      : 'Add software first';
+  // Enable Start once firmware + at least one software file exist.
+  // Open ROMs never ship a 1541 ROM — do not hard-disable Start for disks.
+  startBtn.disabled = !ready;
+  startBtn.title = !ready
+    ? hasLib
+      ? 'Install firmware first'
+      : 'Add software first'
+    : 'Start the selected software';
 }
 
 async function refreshLibrary(preferId?: string): Promise<void> {
@@ -325,9 +326,42 @@ async function importGames(files: Iterable<File>): Promise<void> {
   if (errors.length) alert(`Some files could not be added:\n${errors.join('\n')}`);
 }
 
+/**
+ * Resolve software for boot. .d64 without a 1541 ROM falls back to extracting
+ * the first closed directory PRG (Open ROMs path — no Commodore drive ROM).
+ */
+function softwareForBoot(
+  game: StoredGame,
+  has1541: boolean,
+): { fileName: string; data: Uint8Array; kind: MediaKind } {
+  const kind = mediaKindOf(game);
+  if (kind === 'd64' && !has1541) {
+    const { fileName, prg } = extractStarPrgFromD64(game.data);
+    return { fileName: `${fileName}.prg`, data: prg, kind: 'prg' };
+  }
+  if (kind === 'g64' && !has1541) {
+    throw new Error(
+      'G64 disks need a 1541 drive ROM. Open Advanced, upload a 16/32 KiB 1541 ROM, then Start.',
+    );
+  }
+  return { fileName: game.fileName, data: game.data, kind };
+}
+
 async function bootGame(game: StoredGame): Promise<void> {
   const fw = await getFirmware();
   if (!fw) throw new Error('Firmware missing');
+  const has1541 = !!fw.floppy?.length;
+  let software;
+  try {
+    software = softwareForBoot(game, has1541);
+  } catch (err) {
+    if (isDiskKind(mediaKindOf(game)) && !has1541) {
+      advancedFirmware.open = true;
+      setElVisible(diskRomHint, true);
+      floppyInput.focus();
+    }
+    throw err;
+  }
   bindJoyMachine(machine);
   applyJoystickChoice();
   await machine.start({
@@ -338,11 +372,7 @@ async function bootGame(game: StoredGame): Promise<void> {
       chargen: fw.chargen,
       floppy: fw.floppy,
     },
-    software: {
-      fileName: game.fileName,
-      data: game.data,
-      kind: mediaKindOf(game),
-    },
+    software,
     joyPort: joyPort(),
     touchDevice,
     onMenu: () => openMenu(),
@@ -360,19 +390,6 @@ async function start(): Promise<void> {
   try {
     const game = await getGame(id);
     if (!game) throw new Error('Selected software missing');
-
-    const kind = mediaKindOf(game);
-    if (isDiskKind(kind)) {
-      const fw = await getFirmware();
-      if (!fw?.floppy?.length) {
-        advancedFirmware.open = true;
-        setElVisible(diskRomHint, true);
-        floppyInput.focus();
-        throw new Error(
-          'This disk needs a 1541 drive ROM. Open Advanced, upload a 16/32 KiB 1541 ROM (not a disk image), then Start.',
-        );
-      }
-    }
 
     await bootGame(game);
 
@@ -409,14 +426,6 @@ async function onGameSelectChange(): Promise<void> {
   try {
     const game = await getGame(id);
     if (!game) throw new Error('Selected software missing');
-    if (isDiskKind(mediaKindOf(game))) {
-      const fw = await getFirmware();
-      if (!fw?.floppy?.length) {
-        openMenu();
-        advancedFirmware.open = true;
-        return;
-      }
-    }
     await bootGame(game);
   } catch (err) {
     console.error(err);
@@ -471,7 +480,7 @@ openRomsBtn.addEventListener('click', async () => {
   try {
     await installOpenRoms();
     firmwareStatus.textContent =
-      'Installed Open ROMs (not Commodore originals). Add software with +, then Start. Disks: Advanced → 1541 ROM.';
+      'Installed Open ROMs (not Commodore originals). Add software with +, then Start.';
     await refreshLibrary();
   } catch (err) {
     firmwareStatus.classList.add('error');
