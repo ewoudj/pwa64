@@ -19,8 +19,9 @@ const codeMap: Record<string, number> = {
   ArrowDown: 0x0a,
   ArrowUp: 0x0b,
   Home: 0x0c,
-  Escape: 0x03, // STOP — host may intercept Esc for menu first
-  Tab: 0x0e, // CTRL stand-in
+  Tab: 0x03, // RUN/STOP (Esc is menu-only; never sends STOP)
+  ControlLeft: 0x0e, // CTRL (was Tab stand-in)
+  ControlRight: 0x0e,
 };
 
 function charKey(e: KeyboardEvent): number | null {
