@@ -59,19 +59,15 @@
               />
             </label>
           </div>
-          <label id="floppy-field" class="field floppy-field hidden" hidden>
-            <span>1541 / floppy ROM (for .d64)</span>
-            <input id="floppy-file" type="file" accept=".bin,.rom,application/octet-stream" />
-          </label>
           <p id="firmware-status" class="setup-status">
             Upload your own dumps, or install Open ROMs (LGPL replacements — not Commodore
-            originals). Disk images need a separate 1541 ROM.
+            originals).
           </p>
           <div id="play-controls" class="controls hidden" hidden>
             <div class="field game-field">
-              <span>Program</span>
+              <span>Software</span>
               <div class="game-row">
-                <select id="game-select" aria-label="Program"></select>
+                <select id="game-select" aria-label="Software"></select>
                 <label
                   class="add-more-games"
                   aria-label="Add more software"
@@ -87,6 +83,13 @@
                 </label>
               </div>
             </div>
+            <label id="floppy-field" class="field floppy-field hidden" hidden>
+              <span>1541 drive ROM</span>
+              <input id="floppy-file" type="file" accept=".bin,.rom,application/octet-stream" />
+            </label>
+            <p id="disk-rom-hint" class="setup-status hidden" hidden>
+              Disk images need a 1541 drive ROM before Start (not included in Open ROMs).
+            </p>
             <label class="field joystick-field">
               <span>Joystick port</span>
               <select id="joystick-select">

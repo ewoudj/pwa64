@@ -101,39 +101,25 @@ export class C64Machine {
 
     if ((kind === 'd64' || kind === 'g64') && !opts.firmware.floppy?.length) {
       throw new Error(
-        'Disk images need a 1541 ROM. Upload a floppy/1541 ROM in Setup (Open ROMs do not include one).',
+        'Disk images need a 1541 drive ROM. Upload one under “1541 drive ROM”, then Start again. (Open ROMs do not include a drive ROM.)',
       );
     }
 
+    const isDisk = kind === 'd64' || kind === 'g64';
     const config: Record<string, unknown> = {
       navbar: false,
       wide: true,
       border: 0.35,
       dialog_on_missing_roms: false,
-      dialog_on_disk: false,
+      // Disk: silent mount (host types LOAD/RUN). PRG/T64/CRT: omit so vc64web auto-RUN works.
+      ...(isDisk ? { dialog_on_disk: false } : {}),
       // Host owns touch stick / gamepad / keyboard↔joystick; keep emu ports idle.
       port1: false,
       port2: false,
       touch: false,
     };
 
-    if (kind === 'd64' || kind === 'g64') {
-      const prgName = firstClosedPrgNameFromD64(opts.software.data);
-      // action(`'load"NAME*",8,1'=>Enter`) — trailing * is vc64web wildcard syntax.
-      const loadExpr = prgName
-        ? `'load"${prgName.replace(/\\/g, '\\\\').replace(/"/g, '')}"*,8,1'=>Enter`
-        : `'load"*",8,1'=>Enter`;
-      config.buttons = [
-        {
-          run: true,
-          script:
-            `await wasm_ready_after_reset();` +
-            `await action(\`${loadExpr}\`);` +
-            `await disk_loading_finished();` +
-            `await action(\`'run'=>Enter\`);`,
-        },
-      ];
-    }
+    const diskPrgName = isDisk ? firstClosedPrgNameFromD64(opts.software.data) : '';
 
     const hash = encodeURIComponent(JSON.stringify(config));
     const iframe = document.createElement('iframe');
@@ -162,7 +148,6 @@ export class C64Machine {
 
     await new Promise<void>((resolve, reject) => {
       const timeout = window.setTimeout(() => {
-        cleanup();
         reject(new Error('VirtualC64 iframe timed out'));
       }, 45000);
 
@@ -174,22 +159,20 @@ export class C64Machine {
           // First run-state poll ⇒ emu UI is up; inject ROMs + software.
           if (!this.ready) {
             this.ready = true;
-            this.injectPayload(samesite, kind);
+            this.injectPayload(samesite, kind, diskPrgName);
             this.installIframeHotkeys();
             opts.onReady?.();
-            cleanup();
+            window.clearTimeout(timeout);
             resolve();
+            // Keep onMsg for Esc/Tab + disk-ready handshake (do not removeListener).
           }
         } else if (data.msg === 'pwa64_menu') {
           this.onMenu?.();
         } else if (data.msg === 'pwa64_runstop') {
           this.sendScript(`wasm_schedule_key(7, 7, 1, 0); wasm_schedule_key(7, 7, 0, 2);`);
+        } else if (data.msg === 'pwa64_disk_ready') {
+          this.finishDiskAutostart();
         }
-      };
-
-      const cleanup = () => {
-        window.clearTimeout(timeout);
-        window.removeEventListener('message', onMsg);
       };
 
       this.messageHandler = onMsg;
@@ -228,6 +211,7 @@ export class C64Machine {
       floppy_rom?: Uint8Array;
     },
     kind: MediaKind,
+    diskPrgName = '',
   ): void {
     const win = this.iframe?.contentWindow;
     if (!win) return;
@@ -245,7 +229,7 @@ export class C64Machine {
     win.postMessage(descriptor, '*');
 
     // TAP always opens a modal in stock UI — auto-confirm insert + play.
-    if (kind === 'tap' || kind === 't64') {
+    if (kind === 'tap') {
       window.setTimeout(() => {
         this.sendScript(`
           try {
@@ -260,9 +244,83 @@ export class C64Machine {
       }, 400);
     }
 
+    // D64/G64: dialog_on_disk:false mounts silently but skips LOAD/RUN (expects scripting).
+    // Drive host typing here — do not rely on hash `buttons` (needs vc64 IndexedDB).
+    if (kind === 'd64' || kind === 'g64') {
+      this.scheduleDiskAutostart(diskPrgName);
+    }
+
     // Hide leftover chrome inside the same-origin iframe.
     this.injectTries = 0;
     this.hideIframeChrome();
+  }
+
+  private pendingDiskLoadCmd: string | null = null;
+  private diskReadyPoller: number | null = null;
+
+  /**
+   * After silent disk mount: poll until BASIC READY, then LOAD + RUN.
+   * Host-driven (not hash `buttons`) so we don't depend on vc64 IndexedDB.
+   */
+  private scheduleDiskAutostart(prgName: string): void {
+    const safeName = prgName.replace(/\\/g, '\\\\').replace(/"/g, '');
+    this.pendingDiskLoadCmd = safeName
+      ? `load"${safeName}"*,8,1:\n`
+      : `load"*",8,1:\n`;
+    if (this.diskReadyPoller != null) {
+      clearInterval(this.diskReadyPoller);
+      this.diskReadyPoller = null;
+    }
+    // insert_file waits for the same READY threshold before mounting — poll past it.
+    let ticks = 0;
+    this.diskReadyPoller = window.setInterval(() => {
+      ticks++;
+      if (ticks > 80) {
+        // ~12s safety: try anyway
+        this.finishDiskAutostart();
+        return;
+      }
+      this.sendScript(`
+        (function () {
+          try {
+            if (typeof wasm_get_cpu_cycles !== 'function' || typeof wasm_rom_info !== 'function') return;
+            var info = JSON.parse(wasm_rom_info());
+            var k = info.kernal || '';
+            var fast = /M\\.E\\.G\\.A/i.test(k) || /^Patched/i.test(k);
+            var need = fast ? 700000 : 2900000;
+            if (wasm_get_cpu_cycles() >= need) {
+              parent.postMessage({ msg: 'pwa64_disk_ready' }, '*');
+            }
+          } catch (e) { /* keep polling */ }
+        })();
+      `);
+    }, 150);
+  }
+
+  private finishDiskAutostart(): void {
+    if (this.diskReadyPoller != null) {
+      clearInterval(this.diskReadyPoller);
+      this.diskReadyPoller = null;
+    }
+    const loadCmd = this.pendingDiskLoadCmd;
+    if (!loadCmd) return;
+    this.pendingDiskLoadCmd = null;
+    // Small gap so insert_file's mount at READY can finish first.
+    window.setTimeout(() => {
+      this.sendScript(`
+        (async function () {
+          try {
+            console.log('PWA64 disk LOAD');
+            wasm_auto_type(${JSON.stringify(loadCmd)});
+            await disk_loading_finished();
+            console.log('PWA64 disk RUN');
+            wasm_auto_type('\\nrun:\\n');
+          } catch (e) {
+            console.error('PWA64 disk autostart failed', e);
+          }
+        })();
+      `);
+    }, 500);
   }
 
   private hideIframeChrome(): void {
@@ -315,6 +373,11 @@ export class C64Machine {
   /** Tear down iframe and listeners. */
   stop(): void {
     this.stopStatePoll();
+    if (this.diskReadyPoller != null) {
+      clearInterval(this.diskReadyPoller);
+      this.diskReadyPoller = null;
+    }
+    this.pendingDiskLoadCmd = null;
     if (this.messageHandler) {
       window.removeEventListener('message', this.messageHandler);
       this.messageHandler = null;

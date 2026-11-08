@@ -71,6 +71,7 @@ const playControls = document.querySelector<HTMLElement>('#play-controls')!;
 const firmwareFields = document.querySelector<HTMLElement>('#firmware-fields')!;
 const setupGameField = document.querySelector<HTMLElement>('#setup-game-field')!;
 const floppyField = document.querySelector<HTMLElement>('#floppy-field')!;
+const diskRomHint = document.querySelector<HTMLElement>('#disk-rom-hint')!;
 const kernalInput = document.querySelector<HTMLInputElement>('#kernal-file')!;
 const basicInput = document.querySelector<HTMLInputElement>('#basic-file')!;
 const chargenInput = document.querySelector<HTMLInputElement>('#chargen-file')!;
@@ -136,13 +137,24 @@ function joyPort(): 1 | 2 {
   return joystickSelect.value === '1' ? 1 : 2;
 }
 
+function selectedGame(): StoredGame | null {
+  const id = gameSelect.value;
+  if (!id) return null;
+  return library.find((g) => g.id === id) ?? null;
+}
+
+function mediaBadge(kind: string): string {
+  return kind.toUpperCase();
+}
+
 function refreshGameSelect(preferId?: string): void {
   const previous = preferId || gameSelect.value || prefs.lastGame || '';
   gameSelect.replaceChildren(
     ...library.map((g) => {
       const opt = document.createElement('option');
       opt.value = g.id;
-      opt.textContent = g.label;
+      const kind = mediaKindOf(g);
+      opt.textContent = `${g.label} · ${mediaBadge(kind)}`;
       return opt;
     }),
   );
@@ -156,19 +168,31 @@ function refreshGameSelect(preferId?: string): void {
   }
 }
 
+function isDiskKind(kind: string | undefined): boolean {
+  return kind === 'd64' || kind === 'g64';
+}
+
 async function syncReadyState(): Promise<void> {
   const fwOk = await hasFirmware();
-  const ready = fwOk && library.length > 0;
+  const hasLib = library.length > 0;
+  const ready = fwOk && hasLib;
 
   setElVisible(firmwareFields, !fwOk);
   openRomsBtn.hidden = fwOk;
-  // Floppy upload stays available whenever firmware exists (D64 needs 1541).
-  setElVisible(floppyField, fwOk);
   setElVisible(setupGameField, fwOk && !ready);
   setElVisible(setupPanel, !ready);
   setElVisible(playControls, ready);
 
   const fw = fwOk ? await getFirmware() : null;
+  const has1541 = !!fw?.floppy?.length;
+  const game = selectedGame();
+  const diskSelected = ready && isDiskKind(game ? mediaKindOf(game) : undefined);
+  const diskBlocked = diskSelected && !has1541;
+
+  // Drive ROM only when a disk is selected (or already installed — allow replace).
+  setElVisible(floppyField, ready && (diskSelected || has1541));
+  setElVisible(diskRomHint, diskBlocked);
+
   if (!fwOk) {
     firmwareStatus.classList.remove('error');
     firmwareStatus.textContent =
@@ -176,15 +200,18 @@ async function syncReadyState(): Promise<void> {
   } else if (!ready) {
     firmwareStatus.classList.remove('error');
     firmwareStatus.textContent =
-      'Firmware ready. Add .prg / .t64 / .d64 / .tap software to continue.' +
-      (fw?.floppy?.length ? '' : ' Optional: add a 1541 ROM for disk images.');
+      'Firmware ready. Add software (.prg / .t64 / .d64 / .tap) then press Start.';
+  } else if (diskBlocked) {
+    firmwareStatus.classList.remove('error');
+    firmwareStatus.textContent = '';
   } else {
-    firmwareStatus.textContent = fw?.floppy?.length
-      ? ''
-      : 'Tip: upload a 1541 ROM below to play .d64 titles (real drive).';
+    firmwareStatus.textContent = '';
   }
 
-  startBtn.disabled = !ready;
+  startBtn.disabled = !ready || diskBlocked;
+  startBtn.title = diskBlocked
+    ? 'Upload a 1541 drive ROM to start this disk'
+    : 'Start the selected software';
 }
 
 async function refreshLibrary(preferId?: string): Promise<void> {
@@ -328,6 +355,19 @@ async function start(): Promise<void> {
     const game = await getGame(id);
     if (!game) throw new Error('Selected software missing');
 
+    const kind = mediaKindOf(game);
+    if (isDiskKind(kind)) {
+      const fw = await getFirmware();
+      if (!fw?.floppy?.length) {
+        setElVisible(floppyField, true);
+        setElVisible(diskRomHint, true);
+        floppyInput.focus();
+        throw new Error(
+          'This disk needs a 1541 drive ROM. Upload one under “1541 drive ROM”, then press Start.',
+        );
+      }
+    }
+
     await bootGame(game);
 
     removeInput?.();
@@ -350,7 +390,7 @@ async function start(): Promise<void> {
     console.error(err);
     alert(err instanceof Error ? err.message : String(err));
   } finally {
-    startBtn.disabled = library.length === 0 || !(await hasFirmware());
+    await syncReadyState();
   }
 }
 
@@ -358,10 +398,18 @@ async function onGameSelectChange(): Promise<void> {
   const id = gameSelect.value;
   if (!id) return;
   savePrefs({ lastGame: id });
+  await syncReadyState();
   if (!sessionStarted) return;
   try {
     const game = await getGame(id);
     if (!game) throw new Error('Selected software missing');
+    if (isDiskKind(mediaKindOf(game))) {
+      const fw = await getFirmware();
+      if (!fw?.floppy?.length) {
+        openMenu();
+        return;
+      }
+    }
     await bootGame(game);
   } catch (err) {
     console.error(err);
@@ -394,7 +442,7 @@ floppyInput.addEventListener('change', async () => {
     const data = await readFileBytes(f);
     await saveFloppyRom(data, f.name);
     firmwareStatus.classList.remove('error');
-    firmwareStatus.textContent = `1541 ROM saved (${f.name}). Disk images can use the real drive.`;
+    firmwareStatus.textContent = `1541 drive ROM saved (${f.name}). Disks can Start.`;
     await refreshLibrary();
   } catch (err) {
     firmwareStatus.classList.add('error');
@@ -409,7 +457,7 @@ openRomsBtn.addEventListener('click', async () => {
   try {
     await installOpenRoms();
     firmwareStatus.textContent =
-      'Installed Open ROMs (kernal_generic / basic_generic / chargen_openroms). Not Commodore originals. Add a 1541 ROM to play .d64.';
+      'Installed Open ROMs (not Commodore originals). Add software, then Start. Disks also need a 1541 drive ROM.';
     await refreshLibrary();
   } catch (err) {
     firmwareStatus.classList.add('error');
