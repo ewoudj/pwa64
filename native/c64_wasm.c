@@ -68,7 +68,8 @@ static void clear_disc_image(void) {
 EMSCRIPTEN_KEEPALIVE
 int pwa64_boot(const uint8_t* kernal, int kernal_len,
                const uint8_t* basic, int basic_len,
-               const uint8_t* chars, int chars_len) {
+               const uint8_t* chars, int chars_len,
+               int enable_tape) {
   if (kernal_len != 8192 || basic_len != 8192 || chars_len != 4096) {
     return 0;
   }
@@ -85,9 +86,10 @@ int pwa64_boot(const uint8_t* kernal, int kernal_len,
 
   c64_desc_t desc = {0};
   desc.joystick_type = C64_JOYSTICKTYPE_DIGITAL_2;
-  /* Datasette required for TAP/T64 mount. C1541 left off: needs drive ROMs and
-     c1541_insert_disc is still a FIXME stub in upstream chips. */
-  desc.c1530_enabled = true;
+  /* Datasette only when mounting TAP/T64. PRG/D64 boot with it off — matches the
+     pre-branching path and avoids datasette tick/assert surface during quickload.
+     C1541 left off: needs drive ROMs; c1541_insert_disc is still a FIXME stub. */
+  desc.c1530_enabled = enable_tape != 0;
   desc.c1541_enabled = false;
   desc.audio = (chips_audio_desc_t){
     .callback = { .func = audio_push, .user_data = 0 },
@@ -102,6 +104,12 @@ int pwa64_boot(const uint8_t* kernal, int kernal_len,
   c64_init(&g_c64, &desc);
   g_ready = true;
   return 1;
+}
+
+EMSCRIPTEN_KEEPALIVE
+uint8_t pwa64_mem_read(uint16_t addr) {
+  if (!g_ready) return 0;
+  return mem_rd(&g_c64.mem_cpu, addr);
 }
 
 EMSCRIPTEN_KEEPALIVE

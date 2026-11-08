@@ -256,10 +256,21 @@ async function importGames(files: Iterable<File>): Promise<void> {
 async function applyActiveSoftware(game: StoredGame): Promise<void> {
   const fw = await getFirmware();
   if (!fw) throw new Error('Firmware missing');
-  machine.boot({ kernal: fw.kernal, basic: fw.basic, chargen: fw.chargen });
-  // Let BASIC reach READY before media attach / PRG quickload
-  machine.exec(500_000);
-  machine.loadSoftware(game.fileName, game.data, mediaKindOf(game));
+  // Never reboot underneath a live frame loop (double-init / concurrent exec).
+  loop?.stop();
+  const kind = mediaKindOf(game);
+  const enableTape = kind === 'tap' || kind === 't64';
+  machine.boot({
+    kernal: fw.kernal,
+    basic: fw.basic,
+    chargen: fw.chargen,
+    enableTape,
+  });
+  // c64_basic_run injects into the KERNAL keyboard buffer — only safe at READY.
+  if (!machine.waitForBasicReady()) {
+    console.warn('BASIC READY not detected; continuing with media load anyway');
+  }
+  machine.loadSoftware(game.fileName, game.data, kind);
   applyJoystickChoice();
 }
 

@@ -101,6 +101,8 @@ extern "C" {
 
 /* max size of a cassette tape image
    PWA64: raised from 512 KiB so T64→TAP (ROM-loader) conversions of typical games fit.
+   Buffer is heap-allocated (see buf) so c64_t / snapshots stay small — an inline
+   2 MiB array made every boot memset multi-megabyte and was implicated in PRG-load aborts.
 */
 #ifndef C1530_MAX_TAPE_SIZE
 #define C1530_MAX_TAPE_SIZE (2*1024*1024)
@@ -119,7 +121,8 @@ typedef struct {
     uint32_t size;      /* tape_size > 0: a tape is inserted */
     uint32_t pos;
     uint32_t pulse_count;
-    uint8_t buf[C1530_MAX_TAPE_SIZE];
+    uint8_t* buf;       /* heap pulse data; NULL when no tape */
+    uint32_t buf_capacity;
 } c1530_t;
 
 /* initialize a c1530_t instance */
@@ -154,6 +157,7 @@ void c1530_snapshot_onload(c1530_t* snapshot, c1530_t* sys);
 /*-- IMPLEMENTATION ----------------------------------------------------------*/
 #ifdef CHIPS_IMPL
 #include <string.h> /* memcpy, memset */
+#include <stdlib.h> /* malloc, free */
 #ifndef CHIPS_ASSERT
     #include <assert.h>
     #define CHIPS_ASSERT(c) assert(c)
@@ -169,11 +173,18 @@ void c1530_init(c1530_t* sys, const c1530_desc_t* desc) {
 
 void c1530_discard(c1530_t* sys) {
     CHIPS_ASSERT(sys && sys->valid);
+    free(sys->buf);
+    sys->buf = 0;
+    sys->buf_capacity = 0;
+    sys->size = 0;
     sys->valid = false;
 }
 
 void c1530_reset(c1530_t* sys) {
     CHIPS_ASSERT(sys && sys->valid);
+    free(sys->buf);
+    sys->buf = 0;
+    sys->buf_capacity = 0;
     sys->cas_port = 0;
     sys->size = 0;
     sys->pos = 0;
@@ -209,10 +220,16 @@ bool c1530_insert_tape(c1530_t* sys, chips_range_t data) {
     if (data.size < (hdr->size + sizeof(_c1530_tap_header))) {
         return false;
     }
-    if (data.size > sizeof(sys->buf)) {
+    if (hdr->size > C1530_MAX_TAPE_SIZE) {
         return false;
     }
-    memcpy(sys->buf, ptr, hdr->size);
+    uint8_t* buf = (uint8_t*) malloc(hdr->size ? hdr->size : 1);
+    if (!buf) {
+        return false;
+    }
+    memcpy(buf, ptr, hdr->size);
+    sys->buf = buf;
+    sys->buf_capacity = hdr->size;
     sys->size = hdr->size;
     sys->pos = 0;
     sys->pulse_count = 0;
@@ -220,25 +237,30 @@ bool c1530_insert_tape(c1530_t* sys, chips_range_t data) {
 }
 
 void c1530_play(c1530_t* sys) {
-    CHIPS_ASSERT(sys && sys->valid);
+    CHIPS_ASSERT(sys && sys->valid && sys->cas_port);
     /* motor on, play button down */
     *sys->cas_port &= ~(C1530_CASPORT_MOTOR|C1530_CASPORT_SENSE);
 }
 
 void c1530_stop(c1530_t* sys) {
-    CHIPS_ASSERT(sys && sys->valid);
+    CHIPS_ASSERT(sys && sys->valid && sys->cas_port);
     /* motor off, play button up */
     *sys->cas_port |= (C1530_CASPORT_MOTOR|C1530_CASPORT_SENSE);
 }
 
 bool c1530_is_motor_on(c1530_t* sys) {
-    CHIPS_ASSERT(sys && sys->valid);
+    CHIPS_ASSERT(sys && sys->valid && sys->cas_port);
     return 0 == (*sys->cas_port & C1530_CASPORT_MOTOR);
 }
 
 void c1530_remove_tape(c1530_t* sys) {
     CHIPS_ASSERT(sys && sys->valid);
-    c1530_stop(sys);
+    if (sys->cas_port) {
+        c1530_stop(sys);
+    }
+    free(sys->buf);
+    sys->buf = 0;
+    sys->buf_capacity = 0;
     sys->size = 0;
     sys->pos = 0;
     sys->pulse_count = 0;
@@ -250,12 +272,18 @@ bool c1530_tape_inserted(c1530_t* sys) {
 }
 
 void c1530_tick(c1530_t* sys) {
-    CHIPS_ASSERT(sys && sys->valid);
+    CHIPS_ASSERT(sys && sys->valid && sys->cas_port);
     *sys->cas_port &= ~C1530_CASPORT_READ;
-    if (c1530_is_motor_on(sys) && (sys->size > 0) && (sys->pos <= sys->size)) {
+    if (c1530_is_motor_on(sys) && sys->buf && (sys->size > 0) && (sys->pos <= sys->size)) {
         if (sys->pulse_count == 0) {
+            if (sys->pos >= sys->size) {
+                return;
+            }
             uint8_t val = sys->buf[sys->pos++];
             if (val == 0) {
+                if (sys->pos + 3 > sys->size) {
+                    return;
+                }
                 uint8_t s[3];
                 for (int i = 0; i < 3; i++) {
                     s[i] = sys->buf[sys->pos++];
@@ -276,11 +304,15 @@ void c1530_tick(c1530_t* sys) {
 void c1530_snapshot_onsave(c1530_t* snapshot) {
     CHIPS_ASSERT(snapshot);
     snapshot->cas_port = 0;
+    snapshot->buf = 0;
+    snapshot->buf_capacity = 0;
 }
 
 void c1530_snapshot_onload(c1530_t* snapshot, c1530_t* sys) {
     CHIPS_ASSERT(snapshot && sys);
     snapshot->cas_port = sys->cas_port;
+    snapshot->buf = sys->buf;
+    snapshot->buf_capacity = sys->buf_capacity;
 }
 
 #endif /* CHIPS_IMPL */

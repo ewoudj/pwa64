@@ -30,6 +30,8 @@ export type FirmwareSet = {
   kernal: Uint8Array;
   basic: Uint8Array;
   chargen: Uint8Array;
+  /** Enable c1530 datasette (TAP/T64 only). Off for PRG/D64. */
+  enableTape?: boolean;
 };
 
 export class C64Machine {
@@ -52,7 +54,15 @@ export class C64Machine {
     const b = writeBytes(m, fw.basic);
     const c = writeBytes(m, fw.chargen);
     try {
-      const ok = m._pwa64_boot(k, fw.kernal.length, b, fw.basic.length, c, fw.chargen.length);
+      const ok = m._pwa64_boot(
+        k,
+        fw.kernal.length,
+        b,
+        fw.basic.length,
+        c,
+        fw.chargen.length,
+        fw.enableTape ? 1 : 0,
+      );
       if (!ok) throw new Error('Firmware boot failed (check ROM sizes)');
     } finally {
       freePtr(m, k);
@@ -67,6 +77,36 @@ export class C64Machine {
 
   exec(us: number): void {
     this.native._pwa64_exec(us);
+  }
+
+  memRead(addr: number): number {
+    return this.native._pwa64_mem_read(addr & 0xffff) & 0xff;
+  }
+
+  /**
+   * Run the machine until BASIC prints READY. (screen PETSCII) or timeout.
+   * Required before c64_basic_run keyboard-buffer injection.
+   */
+  waitForBasicReady(maxUs = 3_000_000): boolean {
+    const ready = [0x12, 0x05, 0x01, 0x04, 0x19, 0x2e]; // READY.
+    const step = 50_000;
+    let used = 0;
+    while (used < maxUs) {
+      this.exec(step);
+      used += step;
+      // Scan first 1000 screen bytes ($0400) for READY.
+      for (let base = 0x0400; base < 0x0400 + 1000 - ready.length; base++) {
+        let match = true;
+        for (let i = 0; i < ready.length; i++) {
+          if (this.memRead(base + i) !== ready[i]) {
+            match = false;
+            break;
+          }
+        }
+        if (match) return true;
+      }
+    }
+    return false;
   }
 
   keyDown(code: number): void {
@@ -144,14 +184,12 @@ export class C64Machine {
 
   /**
    * Apply library software after BASIC is up.
-   * - prg/bin → quickload + RUN
+   * - prg/bin → quickload + RUN (no tape/disc touch — boot already fresh)
    * - tap/t64 → insert tape, no play
    * - d64 → mount disc image, no auto-load
    */
   loadSoftware(fileName: string, data: Uint8Array, kind?: MediaKind): void {
     const media = kind ?? mediaKindFromFileName(fileName) ?? 'prg';
-    this.removeTape();
-    this.removeDisc();
     switch (media) {
       case 'prg':
       case 'bin':

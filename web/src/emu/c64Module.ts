@@ -3,9 +3,18 @@
  */
 
 export type C64Native = {
-  _pwa64_boot: (k: number, kl: number, b: number, bl: number, c: number, cl: number) => number;
+  _pwa64_boot: (
+    k: number,
+    kl: number,
+    b: number,
+    bl: number,
+    c: number,
+    cl: number,
+    enableTape: number,
+  ) => number;
   _pwa64_reset: () => void;
   _pwa64_exec: (us: number) => number;
+  _pwa64_mem_read: (addr: number) => number;
   _pwa64_key_down: (code: number) => void;
   _pwa64_key_up: (code: number) => void;
   _pwa64_set_joystick_type: (type: number) => void;
