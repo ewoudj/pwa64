@@ -1,0 +1,5 @@
+PWA64 includes floooh/chips (vendor/chips), Copyright (c) 2018 Andre Weissflog,
+licensed under the zlib/libpng license. See vendor/chips/LICENSE.
+
+Optional MEGA65 Open ROMs are fetched at runtime from
+https://github.com/MEGA65/open-roms and are not redistributed in this repository.

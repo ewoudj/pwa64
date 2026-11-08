@@ -1,0 +1,148 @@
+/**
+ * High-level C64 machine facade over the chips WASM exports.
+ */
+
+import {
+  type C64Native,
+  freePtr,
+  loadC64Module,
+  writeBytes,
+} from './c64Module';
+
+/** chips c64_joystick_type_t */
+export const JOY_TYPE = {
+  NONE: 0,
+  DIGITAL_1: 1,
+  DIGITAL_2: 2,
+  DIGITAL_12: 3,
+} as const;
+
+export const JOY = {
+  UP: 1 << 0,
+  DOWN: 1 << 1,
+  LEFT: 1 << 2,
+  RIGHT: 1 << 3,
+  BTN: 1 << 4,
+} as const;
+
+export type FirmwareSet = {
+  kernal: Uint8Array;
+  basic: Uint8Array;
+  chargen: Uint8Array;
+};
+
+export class C64Machine {
+  private m: C64Native | null = null;
+  private audioScratch = 0;
+  private audioScratchSize = 0;
+
+  async init(): Promise<void> {
+    this.m = await loadC64Module();
+  }
+
+  get native(): C64Native {
+    if (!this.m) throw new Error('WASM module not loaded');
+    return this.m;
+  }
+
+  boot(fw: FirmwareSet): void {
+    const m = this.native;
+    const k = writeBytes(m, fw.kernal);
+    const b = writeBytes(m, fw.basic);
+    const c = writeBytes(m, fw.chargen);
+    try {
+      const ok = m._pwa64_boot(k, fw.kernal.length, b, fw.basic.length, c, fw.chargen.length);
+      if (!ok) throw new Error('Firmware boot failed (check ROM sizes)');
+    } finally {
+      freePtr(m, k);
+      freePtr(m, b);
+      freePtr(m, c);
+    }
+  }
+
+  reset(): void {
+    this.native._pwa64_reset();
+  }
+
+  exec(us: number): void {
+    this.native._pwa64_exec(us);
+  }
+
+  keyDown(code: number): void {
+    this.native._pwa64_key_down(code);
+  }
+
+  keyUp(code: number): void {
+    this.native._pwa64_key_up(code);
+  }
+
+  setJoystickType(type: number): void {
+    this.native._pwa64_set_joystick_type(type);
+  }
+
+  joystick(joy1: number, joy2: number): void {
+    this.native._pwa64_joystick(joy1 & 0xff, joy2 & 0xff);
+  }
+
+  /** Quickload .prg/.bin then poke RUN into the BASIC buffer. */
+  loadPrg(data: Uint8Array, autoRun = true): void {
+    const m = this.native;
+    const ptr = writeBytes(m, data);
+    try {
+      if (!m._pwa64_quickload(ptr, data.length)) {
+        throw new Error('PRG quickload failed');
+      }
+      if (autoRun) m._pwa64_basic_run();
+    } finally {
+      freePtr(m, ptr);
+    }
+  }
+
+  frameInfo(): {
+    fbPtr: number;
+    fbW: number;
+    fbH: number;
+    sx: number;
+    sy: number;
+    sw: number;
+    sh: number;
+    palPtr: number;
+  } {
+    const m = this.native;
+    return {
+      fbPtr: m._pwa64_fb_ptr(),
+      fbW: m._pwa64_fb_width(),
+      fbH: m._pwa64_fb_height(),
+      sx: m._pwa64_screen_x(),
+      sy: m._pwa64_screen_y(),
+      sw: m._pwa64_screen_w(),
+      sh: m._pwa64_screen_h(),
+      palPtr: m._pwa64_palette_ptr(),
+    };
+  }
+
+  /** Drain SID samples into `out` (float -1..1). Returns count written. */
+  readAudio(out: Float32Array): number {
+    const m = this.native;
+    if (this.audioScratchSize < out.length) {
+      if (this.audioScratch) freePtr(m, this.audioScratch);
+      this.audioScratch = m._malloc(out.length * 4);
+      this.audioScratchSize = out.length;
+    }
+    const n = m._pwa64_audio_read(this.audioScratch, out.length);
+    if (n > 0) {
+      const view = new Float32Array(m.HEAPF32.buffer, this.audioScratch, n);
+      out.set(view);
+    }
+    return n;
+  }
+
+  /** Always read fresh views — memory may grow. */
+  get heapU8(): Uint8Array {
+    return this.native.HEAPU8;
+  }
+
+  get heapU32(): Uint32Array {
+    return this.native.HEAPU32;
+  }
+}

@@ -1,0 +1,10 @@
+node_modules/
+web/dist/
+web/dev-dist/
+*.log
+.DS_Store
+.emsdk_cache/
+*.o
+*.a
+.vscode/
+.idea/
