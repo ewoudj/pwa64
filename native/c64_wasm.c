@@ -7,7 +7,8 @@
  * Media:
  *  - PRG/BIN → c64_quickload (+ optional c64_basic_run from JS)
  *  - TAP/T64 → c64_insert_tape (c1530); JS converts T64→TAP; never auto-play here
- *  - D64 → best-effort c1541_insert_disc when drive enabled (chips stub today)
+ *  - D64 → host retains image + optional c1541_insert_disc when drive enabled
+ *    (chips insert_disc is still a FIXME stub). JS extracts "*" PRG and quickloads.
  */
 #include <emscripten.h>
 #include <stdint.h>
@@ -88,7 +89,8 @@ int pwa64_boot(const uint8_t* kernal, int kernal_len,
   desc.joystick_type = C64_JOYSTICKTYPE_DIGITAL_2;
   /* Datasette only when mounting TAP/T64. PRG/D64 boot with it off — matches the
      pre-branching path and avoids datasette tick/assert surface during quickload.
-     C1541 left off: needs drive ROMs; c1541_insert_disc is still a FIXME stub. */
+     C1541 left off: Open ROMs have no 1541 dumps; c1541_insert_disc is still a
+     FIXME stub (no GCR/floppy). Playable D64 path is host "*" PRG extract + quickload. */
   desc.c1530_enabled = enable_tape != 0;
   desc.c1541_enabled = false;
   desc.audio = (chips_audio_desc_t){
@@ -187,7 +189,7 @@ void pwa64_tape_stop(void) {
  * Mount a .D64 image.
  * Returns 1 if we retained the image (and called chips insert when the drive is on).
  * Upstream c1541_insert_disc is currently a no-op FIXME; without drive ROMs we also
- * keep c1541 disabled. Host still treats this as "mounted" for READY. / no auto-load.
+ * keep c1541 disabled. JS still mounts here, then extracts "*" and quickloads.
  */
 EMSCRIPTEN_KEEPALIVE
 int pwa64_insert_disc(const uint8_t* data, int size) {

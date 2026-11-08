@@ -24,7 +24,7 @@ Open the Vite URL. Upload KERNAL (8 KiB) + BASIC (8 KiB) + CHARGEN (4 KiB), or t
 | `.prg` / `.bin` | `c64_quickload` + BASIC `RUN` | Immediate run |
 | `.tap` | `c64_insert_tape` | Mount only — no Play / auto-LOAD |
 | `.t64` | Converted to TAP v1, then insert | chips c1530 only accepts pulse TAP |
-| `.d64` | Host retain + `c1541_insert_disc` | Drive not enabled (needs 1541 ROMs); upstream insert is still a FIXME stub — leaves `READY.` |
+| `.d64` | Mount (host retain) + extract first closed PRG (`*`) + quickload + `RUN` | Simulates `LOAD "*",8,1` / `RUN`. Real IEC needs working chips c1541 (still a stub) + 1541 ROMs (not in Open ROMs). |
 
 MEGA65 Open ROMs / firmware flow is unchanged.
 
@@ -52,7 +52,8 @@ web/public/c64.*    Built WASM + JS (regenerate via scripts/build-wasm.sh)
 
 ## Deferred (not v1)
 
-- Working 1541 path (drive ROMs + real `c1541_insert_disc`)
+- True IEC 1541 (`c1541_insert_disc` + VIA/GCR; upstream still FIXME) and 1541 ROM upload
+- Multi-file disk games that need device 8 after the first PRG
 - Datasette Play UI / motor-auto-play for manual `LOAD`
 - `.crt` cartridges
 - Full on-screen C64 keyboard

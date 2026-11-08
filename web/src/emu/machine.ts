@@ -8,7 +8,12 @@ import {
   loadC64Module,
   writeBytes,
 } from './c64Module';
-import { asTapImage, mediaKindFromFileName, type MediaKind } from './media';
+import {
+  asTapImage,
+  extractStarPrgFromD64,
+  mediaKindFromFileName,
+  type MediaKind,
+} from './media';
 
 /** chips c64_joystick_type_t */
 export const JOY_TYPE = {
@@ -180,8 +185,8 @@ export class C64Machine {
   }
 
   /**
-   * Mount .d64. chips c1541_insert_disc is still a stub and the drive is not
-   * enabled (no 1541 ROMs); the WASM host retains the image for a future path.
+   * Mount .d64 into the WASM host buffer (chips insert when drive enabled).
+   * Upstream c1541_insert_disc is still a FIXME stub — retain is bookkeeping.
    */
   insertDisc(data: Uint8Array): void {
     const m = this.native;
@@ -201,10 +206,23 @@ export class C64Machine {
   }
 
   /**
+   * Mount .d64, then host-fastload LOAD "*",8,1 (first closed PRG) + RUN.
+   * Real IEC LOAD cannot work until chips finishes c1541 (insert_disc is a stub;
+   * Open ROMs ship no 1541 ROMs). Typing `LOAD "*",8,1` would hang on device 8.
+   * Uses the same loadPrg path as .prg (including post-RUN exec drain).
+   */
+  loadD64(data: Uint8Array, autoRun = true): { fileName: string } {
+    this.insertDisc(data);
+    const { fileName, prg } = extractStarPrgFromD64(data);
+    this.loadPrg(prg, autoRun);
+    return { fileName };
+  }
+
+  /**
    * Apply library software after BASIC is up.
    * - prg/bin → quickload + RUN (no tape/disc touch — boot already fresh)
    * - tap/t64 → insert tape, no play
-   * - d64 → mount disc image, no auto-load
+   * - d64 → mount + extract "*" PRG + quickload + RUN
    */
   loadSoftware(fileName: string, data: Uint8Array, kind?: MediaKind): void {
     const media = kind ?? mediaKindFromFileName(fileName) ?? 'prg';
@@ -218,7 +236,7 @@ export class C64Machine {
         this.insertTape(data, fileName);
         break;
       case 'd64':
-        this.insertDisc(data);
+        this.loadD64(data, true);
         break;
       default:
         throw new Error(`Unsupported media: ${fileName}`);
