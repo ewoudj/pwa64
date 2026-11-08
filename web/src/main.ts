@@ -28,7 +28,12 @@ import {
   saveGame,
   type StoredGame,
 } from './host/romStore';
-import { extractStarPrgFromD64, SOFTWARE_ACCEPT, type MediaKind } from './emu/media';
+import {
+  extractStarPrgFromD64,
+  safePrgFlashName,
+  SOFTWARE_ACCEPT,
+  type MediaKind,
+} from './emu/media';
 
 registerServiceWorker();
 installViewportGuards();
@@ -207,7 +212,7 @@ async function syncReadyState(): Promise<void> {
   } else if (diskNeedsRom) {
     firmwareStatus.classList.remove('error');
     firmwareStatus.textContent =
-      'Disk selected — Start loads the first PRG. Optional: Advanced → 1541 ROM for real drive / multi-file disks.';
+      'Disk selected — Start flashloads a boot PRG (clean SYS stub). Optional: Advanced → 1541 ROM for real drive / multi-file disks.';
   } else {
     firmwareStatus.textContent = '';
   }
@@ -328,7 +333,7 @@ async function importGames(files: Iterable<File>): Promise<void> {
 
 /**
  * Resolve software for boot. .d64 without a 1541 ROM falls back to extracting
- * the first closed directory PRG (Open ROMs path — no Commodore drive ROM).
+ * a boot PRG (prefers a clean BASIC SYS stub over LOAD "*" first-file order).
  */
 function softwareForBoot(
   game: StoredGame,
@@ -337,7 +342,7 @@ function softwareForBoot(
   const kind = mediaKindOf(game);
   if (kind === 'd64' && !has1541) {
     const { fileName, prg } = extractStarPrgFromD64(game.data);
-    return { fileName: `${fileName}.prg`, data: prg, kind: 'prg' };
+    return { fileName: safePrgFlashName(fileName), data: prg, kind: 'prg' };
   }
   if (kind === 'g64' && !has1541) {
     throw new Error(

@@ -167,8 +167,9 @@ export function readD64FileChain(
     const nextTrack = data[off]!;
     const nextSector = data[off + 1]!;
     if (nextTrack === 0) {
-      const n = nextSector;
-      if (n < 1 || n > 254) throw new Error(`D64 last-sector byte count invalid: ${n}`);
+      // DOS stores used-byte count in the sector link's second byte (1–254).
+      // Some cracks use 0 or 255; clamp so we still recover the payload.
+      const n = Math.max(0, Math.min(nextSector, 254));
       for (let i = 0; i < n; i++) chunks.push(data[off + 2 + i]!);
       break;
     }
@@ -179,33 +180,163 @@ export function readD64FileChain(
   return Uint8Array.from(chunks);
 }
 
+/** Closed PRG directory entries that can be chain-read. */
+function closedPrgEntries(data: Uint8Array): D64DirEntry[] {
+  return listD64Directory(data).filter(
+    (e) => e.fileType === 2 && e.closed && e.track > 0 && e.name.length > 0,
+  );
+}
+
 /**
- * Resolve LOAD "*",8,1 semantics: first closed PRG in directory order.
- * Returns a .prg image (2-byte load address + payload).
- * Used when Open ROMs are installed but no 1541 drive ROM is available.
+ * Inspect a PRG's leading BASIC stub.
+ * Crack/trainer disks often put a clean `SYS xxxx` stub after one or more
+ * Remembers/Yeti packers whose "BASIC" continues into binary — those jam
+ * under Open ROMs when host-flashloaded. Prefer a stub that ends after one
+ * SYS line (next link = 0).
+ */
+export function inspectPrgBasicStub(prg: Uint8Array): {
+  loadAddr: number;
+  sysAddr: number | null;
+  cleanSysStub: boolean;
+} {
+  if (prg.length < 6) {
+    return { loadAddr: 0, sysAddr: null, cleanSysStub: false };
+  }
+  const loadAddr = prg[0]! | (prg[1]! << 8);
+  // Only treat as BASIC when loaded into the usual program area.
+  if (loadAddr < 0x0401 || loadAddr > 0x1000) {
+    return { loadAddr, sysAddr: null, cleanSysStub: false };
+  }
+  let i = 2;
+  const link = prg[i]! | (prg[i + 1]! << 8);
+  if (link === 0) {
+    return { loadAddr, sysAddr: null, cleanSysStub: false };
+  }
+  i += 4; // skip link + line number
+  const bodyStart = i;
+  while (i < prg.length && prg[i] !== 0) i++;
+  const body = prg.subarray(bodyStart, i);
+  let sysAddr: number | null = null;
+  for (let k = 0; k < body.length; k++) {
+    if (body[k] !== 0x9e) continue; // BASIC token SYS
+    k++;
+    while (k < body.length && (body[k] === 0x20 || body[k] === 0x28)) k++; // spaces / (
+    let digits = '';
+    while (k < body.length && body[k]! >= 0x30 && body[k]! <= 0x39) {
+      digits += String.fromCharCode(body[k]!);
+      k++;
+    }
+    if (digits) {
+      const n = Number.parseInt(digits, 10);
+      if (Number.isFinite(n)) sysAddr = n;
+    }
+    break;
+  }
+  // After the line's NUL terminator, a 0 link ends the BASIC program.
+  let cleanSysStub = false;
+  if (sysAddr != null && i + 2 < prg.length) {
+    const nextLink = prg[i + 1]! | (prg[i + 2]! << 8);
+    cleanSysStub = nextLink === 0 && sysAddr >= 2049 && sysAddr <= 16384;
+  }
+  return { loadAddr, sysAddr, cleanSysStub };
+}
+
+const BOOT_NAME_PENALTY =
+  /(hi\s*100|100\s*%|top\s*30|train|docs?|read\s*me|file\s*id|high\s*scores?)/i;
+
+function scoreBootPrg(entry: D64DirEntry, prg: Uint8Array): number {
+  const stub = inspectPrgBasicStub(prg);
+  let score = 0;
+  if (stub.cleanSysStub) score += 1000;
+  else if (stub.sysAddr != null && stub.sysAddr >= 2049 && stub.sysAddr <= 16384) {
+    score += 100; // has SYS but packed data follows — last resort
+  } else {
+    score -= 200; // empty / broken stub (RUN is a no-op)
+  }
+  // Common single-file crack stubs (FBR / Yeti / FLT intros).
+  if (stub.sysAddr != null && stub.sysAddr >= 2061 && stub.sysAddr <= 2070) {
+    score += 40;
+  }
+  if (entry.blocks <= 1) score -= 300;
+  else score += Math.min(entry.blocks, 200);
+  if (BOOT_NAME_PENALTY.test(entry.name)) score -= 250;
+  if (/\bintro\b/i.test(entry.name)) score += 30;
+  if (stub.loadAddr !== 0x0801 && stub.loadAddr !== 0x0800) score -= 80;
+  return score;
+}
+
+/** Safe host filename for flashloading an extracted D64 PRG into vc64web. */
+export function safePrgFlashName(dirName: string): string {
+  const slug = dirName
+    .replace(/[^A-Za-z0-9._+-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 24);
+  return `${slug || 'boot'}.prg`;
+}
+
+export type D64BootPick = {
+  fileName: string;
+  prg: Uint8Array;
+  /** Directory name for LOAD "name",8,1 (may differ from "*" when we skip trainers). */
+  loadName: string;
+  score: number;
+  cleanSysStub: boolean;
+};
+
+/**
+ * Pick the best boot PRG on a D64 for Open-ROMs flashload / targeted LOAD.
+ * Prefers a clean one-line BASIC SYS stub over Remembers/Yeti packers that are
+ * first in directory order (LOAD "*" semantics) but jam under Open ROMs.
+ */
+export function pickBootPrgFromD64(data: Uint8Array): D64BootPick {
+  const entries = closedPrgEntries(data);
+  if (!entries.length) {
+    throw new Error('D64 has no closed PRG files for LOAD "*",8,1');
+  }
+  let best: D64BootPick | null = null;
+  for (const entry of entries) {
+    let prg: Uint8Array;
+    try {
+      prg = readD64FileChain(data, entry.track, entry.sector);
+    } catch {
+      continue;
+    }
+    if (prg.length < 2) continue;
+    const stub = inspectPrgBasicStub(prg);
+    const score = scoreBootPrg(entry, prg);
+    const pick: D64BootPick = {
+      fileName: entry.name,
+      prg,
+      loadName: entry.name,
+      score,
+      cleanSysStub: stub.cleanSysStub,
+    };
+    if (!best || pick.score > best.score) best = pick;
+  }
+  if (!best) throw new Error('D64 has no readable closed PRG files');
+  return best;
+}
+
+/**
+ * Resolve a bootable PRG from a D64 (Open ROMs path without 1541 ROM).
+ * Uses clean-SYS scoring — not raw LOAD "*",8,1 first-file order.
  */
 export function extractStarPrgFromD64(data: Uint8Array): {
   fileName: string;
   prg: Uint8Array;
 } {
-  const entries = listD64Directory(data);
-  const hit = entries.find(
-    (e) => e.fileType === 2 && e.closed && e.track > 0 && e.name.length > 0,
-  );
-  if (!hit) throw new Error('D64 has no closed PRG files for LOAD "*",8,1');
-  const prg = readD64FileChain(data, hit.track, hit.sector);
-  if (prg.length < 2) throw new Error(`D64 PRG "${hit.name}" is empty`);
-  return { fileName: hit.name, prg };
+  const pick = pickBootPrgFromD64(data);
+  return { fileName: pick.fileName, prg: pick.prg };
 }
 
 /**
- * First closed PRG name for LOAD "*",8,1 (directory order).
- * Empty string means use literal "*".
+ * Best boot PRG name for LOAD "name",8,1.
+ * Empty string means fall back to literal "*".
  */
 export function firstClosedPrgNameFromD64(data: Uint8Array): string {
-  const entries = listD64Directory(data);
-  const hit = entries.find(
-    (e) => e.fileType === 2 && e.closed && e.track > 0 && e.name.length > 0,
-  );
-  return hit?.name ?? '';
+  try {
+    return pickBootPrgFromD64(data).loadName;
+  } catch {
+    return '';
+  }
 }

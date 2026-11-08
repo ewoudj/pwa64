@@ -3,7 +3,11 @@
  * Keeps a small host-facing API for the Videopac-style shell.
  */
 
-import { mediaKindFromFileName, type MediaKind } from './media';
+import {
+  firstClosedPrgNameFromD64,
+  mediaKindFromFileName,
+  type MediaKind,
+} from './media';
 
 export const JOY = {
   UP: 1 << 0,
@@ -243,9 +247,12 @@ export class C64Machine {
     }
 
     // D64/G64: dialog_on_disk:false mounts silently but skips LOAD/RUN.
-    // Drive the same commands vc64 native auto_load uses: LOAD "*",8,1 then RUN.
+    // Prefer a clean BASIC SYS stub over raw LOAD "*" (first dir entry is often
+    // a Remembers/Yeti packer that jams under Open ROMs).
     if (kind === 'd64' || kind === 'g64') {
-      this.scheduleDiskAutostart();
+      const bootName =
+        kind === 'd64' ? firstClosedPrgNameFromD64(samesite.bin) : '';
+      this.scheduleDiskAutostart(bootName || '*');
     }
 
     // Hide leftover chrome inside the same-origin iframe.
@@ -257,12 +264,13 @@ export class C64Machine {
   private diskReadyPoller: number | null = null;
 
   /**
-   * After silent disk mount: poll until BASIC READY, then native-equivalent LOAD + RUN.
+   * After silent disk mount: poll until BASIC READY, then LOAD "boot",8,1 + RUN.
    * Host-driven (not hash `buttons`) so we don't depend on vc64 IndexedDB.
    */
-  private scheduleDiskAutostart(): void {
-    // Match vc64web insert_file auto_load: load"*",8,1:  then run:
-    this.pendingDiskLoadCmd = `load"*",8,1:\n`;
+  private scheduleDiskAutostart(loadName = '*'): void {
+    // Escape embedded quotes in CBM file names (rare).
+    const safe = loadName.replace(/"/g, '');
+    this.pendingDiskLoadCmd = `load"${safe}",8,1:\n`;
     if (this.diskReadyPoller != null) {
       clearInterval(this.diskReadyPoller);
       this.diskReadyPoller = null;
@@ -279,9 +287,10 @@ export class C64Machine {
           try {
             if (typeof wasm_get_cpu_cycles !== 'function' || typeof wasm_rom_info !== 'function') return;
             var info = JSON.parse(wasm_rom_info());
-            var k = info.kernal || '';
-            var fast = /M\\.E\\.G\\.A/i.test(k) || /^Patched/i.test(k);
-            var need = fast ? 700000 : 2900000;
+            var k = (info.kernal || '').toLowerCase();
+            // Match vc64 wasm_ready_after_reset: mega/Open ROMs ~500k, stock ~2.7M.
+            var fast = k.indexOf('mega') === 0 || /m\\.e\\.g\\.a/.test(k) || k.indexOf('patched') === 0;
+            var need = fast ? 600000 : 2800000;
             if (wasm_get_cpu_cycles() >= need) {
               parent.postMessage({ msg: 'pwa64_disk_ready' }, '*');
             }
