@@ -2412,35 +2412,11 @@ function InitWrappers() {
     add_click("button_show_menu", function() {
         $('#navbar').collapse('toggle');
     });
+    // PWA64: permanently hide floating hamburger (host Esc opens menu).
     burger_time_out_handle=null
-    burger_button=null;
-    menu_button_fade_in = function () {
-        if(burger_button == null)
-        {
-            burger_button = $("#button_show_menu");
-        }
-        
-        burger_button.fadeTo( "slow", 1.0 );
-        
-        if(burger_time_out_handle != null)
-        {
-            clearTimeout(burger_time_out_handle);
-        }
-        burger_time_out_handle = setTimeout(function() {
-            if($("#navbar").is(":hidden"))
-            {
-                burger_button.fadeTo( "slow", 0.0 );
-            }
-        },4500);    
-    };
-
-    //make the menubutton not visible until a click or a touch
-    menu_button_fade_in();
-    burger_button.hover(function(){ menu_button_fade_in();});
-
-    window.addEventListener("pointerdown", function() {
-        menu_button_fade_in();
-    });
+    burger_button=$("#button_show_menu");
+    burger_button.hide().css({display:'none',visibility:'hidden',opacity:0,'pointer-events':'none'});
+    menu_button_fade_in = function () { /* no-op: hamburger removed for PWA64 */ };
 
 
 

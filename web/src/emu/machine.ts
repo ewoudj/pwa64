@@ -324,7 +324,14 @@ export class C64Machine {
         const style = doc.createElement('style');
         style.id = 'pwa64-chrome-hide';
         style.textContent = `
-          #navbar, nav.navbar, .navbar, #player_container > div:not(:first-child) { display: none !important; }
+          #button_show_menu,
+          #navbar, nav.navbar, .navbar,
+          #player_container > div:not(:first-child) {
+            display: none !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+            opacity: 0 !important;
+          }
           body { overflow: hidden !important; background: #000 !important; }
           #canvas, canvas.emscripten, #screen { margin: 0 auto !important; }
         `;

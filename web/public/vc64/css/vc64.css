@@ -264,11 +264,16 @@ color: #aaa !important;
 
     width: 100vw;
 }
+/* PWA64: host Esc menu replaces vc64 floating hamburger — never show it. */
 #button_show_menu {
-    position: fixed; 
-    top:6px; 
-    left:calc(env(safe-area-inset-left) / 2);
-    z-index:200;    
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    opacity: 0 !important;
+    position: fixed;
+    top: 6px;
+    left: calc(env(safe-area-inset-left) / 2);
+    z-index: 200;
 }
 #navgrid {
     display: grid;
