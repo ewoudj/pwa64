@@ -54,8 +54,13 @@
               originals).
             </p>
             <label id="setup-game-field" class="field hidden" hidden>
-              <span>Add a .prg</span>
-              <input id="setup-game-file" type="file" accept=".prg,.bin,application/octet-stream" multiple />
+              <span>Add software (.prg / .t64 / .d64 / .tap)</span>
+              <input
+                id="setup-game-file"
+                type="file"
+                accept=".prg,.bin,.tap,.t64,.d64,application/octet-stream"
+                multiple
+              />
             </label>
           </div>
           <div id="play-controls" class="controls hidden" hidden>
@@ -63,12 +68,16 @@
               <span>Program</span>
               <div class="game-row">
                 <select id="game-select" aria-label="Program"></select>
-                <label class="add-more-games" aria-label="Add more programs" title="Add .prg files">
+                <label
+                  class="add-more-games"
+                  aria-label="Add more software"
+                  title="Add .prg / .t64 / .d64 / .tap"
+                >
                   <span aria-hidden="true">+</span>
                   <input
                     id="add-game-file"
                     type="file"
-                    accept=".prg,.bin,application/octet-stream"
+                    accept=".prg,.bin,.tap,.t64,.d64,application/octet-stream"
                     multiple
                   />
                 </label>

@@ -1,6 +1,6 @@
 # PWA64
 
-Mobile-first **Commodore 64** Progressive Web App. Emulation core is [floooh/chips](https://github.com/floooh/chips) (`systems/c64.h`, **zlib**), compiled to WebAssembly. The TypeScript host mirrors the UX of [ewoudj/videopac](https://github.com/ewoudj/videopac): start overlay, IndexedDB firmware + `.prg` library, joystick port select, virtual stick, gamepad, orientation letterboxing, offline PWA shell.
+Mobile-first **Commodore 64** Progressive Web App. Emulation core is [floooh/chips](https://github.com/floooh/chips) (`systems/c64.h`, **zlib**), compiled to WebAssembly. The TypeScript host mirrors the UX of [ewoudj/videopac](https://github.com/ewoudj/videopac): start overlay, IndexedDB firmware + software library, joystick port select, virtual stick, gamepad, orientation letterboxing, offline PWA shell.
 
 **This repository does not ship Commodore KERNAL/BASIC/CHARGEN ROMs.** Supply your own dumps, or optionally install [MEGA65 Open ROMs](https://github.com/MEGA65/open-roms/tree/master/bin) (LGPL replacements — clearly labeled, not originals).
 
@@ -15,7 +15,18 @@ npm install
 npm run dev
 ```
 
-Open the Vite URL. Upload KERNAL (8 KiB) + BASIC (8 KiB) + CHARGEN (4 KiB), or tap **Install MEGA65 Open ROMs**, add a `.prg`, then **Start**.
+Open the Vite URL. Upload KERNAL (8 KiB) + BASIC (8 KiB) + CHARGEN (4 KiB), or tap **Install MEGA65 Open ROMs**, add software, then **Start**.
+
+### Software by type
+
+| Extension | On Start / switch | Notes |
+|-----------|-------------------|--------|
+| `.prg` / `.bin` | `c64_quickload` + BASIC `RUN` | Immediate run |
+| `.tap` | `c64_insert_tape` | Mount only — no Play / auto-LOAD |
+| `.t64` | Converted to TAP v1, then insert | chips c1530 only accepts pulse TAP |
+| `.d64` | Host retain + `c1541_insert_disc` | Drive not enabled (needs 1541 ROMs); upstream insert is still a FIXME stub — leaves `READY.` |
+
+MEGA65 Open ROMs / firmware flow is unchanged.
 
 ### Open ROMs mapping
 
@@ -41,7 +52,9 @@ web/public/c64.*    Built WASM + JS (regenerate via scripts/build-wasm.sh)
 
 ## Deferred (not v1)
 
-- `.tap` / `.d64` / `.crt`
+- Working 1541 path (drive ROMs + real `c1541_insert_disc`)
+- Datasette Play UI / motor-auto-play for manual `LOAD`
+- `.crt` cartridges
 - Full on-screen C64 keyboard
 - VIC-20 / C128 modes
 - WebRTC multiplayer

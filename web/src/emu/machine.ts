@@ -8,6 +8,7 @@ import {
   loadC64Module,
   writeBytes,
 } from './c64Module';
+import { asTapImage, mediaKindFromFileName, type MediaKind } from './media';
 
 /** chips c64_joystick_type_t */
 export const JOY_TYPE = {
@@ -95,6 +96,76 @@ export class C64Machine {
       if (autoRun) m._pwa64_basic_run();
     } finally {
       freePtr(m, ptr);
+    }
+  }
+
+  /**
+   * Mount tape (.tap or converted .t64). Insert only — does not press Play / LOAD.
+   */
+  insertTape(data: Uint8Array, fileName: string): void {
+    const tap = asTapImage(data, fileName);
+    const m = this.native;
+    m._pwa64_remove_tape();
+    const ptr = writeBytes(m, tap);
+    try {
+      if (!m._pwa64_insert_tape(ptr, tap.length)) {
+        throw new Error('Tape insert failed (need C64-TAPE-RAW v1; T64 conversion may be too large)');
+      }
+      m._pwa64_tape_stop();
+    } finally {
+      freePtr(m, ptr);
+    }
+  }
+
+  removeTape(): void {
+    this.native._pwa64_remove_tape();
+  }
+
+  /**
+   * Mount .d64. chips c1541_insert_disc is still a stub and the drive is not
+   * enabled (no 1541 ROMs); the WASM host retains the image for a future path.
+   */
+  insertDisc(data: Uint8Array): void {
+    const m = this.native;
+    m._pwa64_remove_disc();
+    const ptr = writeBytes(m, data);
+    try {
+      if (!m._pwa64_insert_disc(ptr, data.length)) {
+        throw new Error('Disk insert failed');
+      }
+    } finally {
+      freePtr(m, ptr);
+    }
+  }
+
+  removeDisc(): void {
+    this.native._pwa64_remove_disc();
+  }
+
+  /**
+   * Apply library software after BASIC is up.
+   * - prg/bin → quickload + RUN
+   * - tap/t64 → insert tape, no play
+   * - d64 → mount disc image, no auto-load
+   */
+  loadSoftware(fileName: string, data: Uint8Array, kind?: MediaKind): void {
+    const media = kind ?? mediaKindFromFileName(fileName) ?? 'prg';
+    this.removeTape();
+    this.removeDisc();
+    switch (media) {
+      case 'prg':
+      case 'bin':
+        this.loadPrg(data, true);
+        break;
+      case 'tap':
+      case 't64':
+        this.insertTape(data, fileName);
+        break;
+      case 'd64':
+        this.insertDisc(data);
+        break;
+      default:
+        throw new Error(`Unsupported media: ${fileName}`);
     }
   }
 

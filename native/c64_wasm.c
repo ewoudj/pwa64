@@ -3,6 +3,11 @@
  *
  * zlib chips core + this thin host bridge. No Commodore ROMs are embedded;
  * JS passes KERNAL/BASIC/CHARGEN buffers at boot.
+ *
+ * Media:
+ *  - PRG/BIN → c64_quickload (+ optional c64_basic_run from JS)
+ *  - TAP/T64 → c64_insert_tape (c1530); JS converts T64→TAP; never auto-play here
+ *  - D64 → best-effort c1541_insert_disc when drive enabled (chips stub today)
  */
 #include <emscripten.h>
 #include <stdint.h>
@@ -33,6 +38,10 @@ static uint8_t g_rom_chars[4096];
 static uint8_t g_rom_basic[8192];
 static uint8_t g_rom_kernal[8192];
 
+/* Optional host-side D64 hold when c1541 is not enabled / insert_disc is stubbed. */
+static uint8_t* g_disc_image = NULL;
+static int g_disc_size = 0;
+
 static float g_audio_ring[AUDIO_RING];
 static int g_audio_w = 0;
 static int g_audio_r = 0;
@@ -50,6 +59,12 @@ static void audio_push(const float* samples, int num_samples, void* user_data) {
   }
 }
 
+static void clear_disc_image(void) {
+  free(g_disc_image);
+  g_disc_image = NULL;
+  g_disc_size = 0;
+}
+
 EMSCRIPTEN_KEEPALIVE
 int pwa64_boot(const uint8_t* kernal, int kernal_len,
                const uint8_t* basic, int basic_len,
@@ -65,10 +80,15 @@ int pwa64_boot(const uint8_t* kernal, int kernal_len,
     c64_discard(&g_c64);
     g_ready = false;
   }
+  clear_disc_image();
   g_audio_w = g_audio_r = 0;
 
   c64_desc_t desc = {0};
   desc.joystick_type = C64_JOYSTICKTYPE_DIGITAL_2;
+  /* Datasette required for TAP/T64 mount. C1541 left off: needs drive ROMs and
+     c1541_insert_disc is still a FIXME stub in upstream chips. */
+  desc.c1530_enabled = true;
+  desc.c1541_enabled = false;
   desc.audio = (chips_audio_desc_t){
     .callback = { .func = audio_push, .user_data = 0 },
     .num_samples = 128,
@@ -124,6 +144,68 @@ int pwa64_quickload(const uint8_t* data, int size) {
 EMSCRIPTEN_KEEPALIVE
 void pwa64_basic_run(void) {
   if (g_ready) c64_basic_run(&g_c64);
+}
+
+/* Insert a .TAP image (C64-TAPE-RAW v1). Does not press Play. */
+EMSCRIPTEN_KEEPALIVE
+int pwa64_insert_tape(const uint8_t* data, int size) {
+  if (!g_ready || !data || size <= 0) return 0;
+  if (!g_c64.c1530.valid) return 0;
+  return c64_insert_tape(&g_c64, (chips_range_t){ .ptr = (void*)data, .size = (size_t)size }) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE
+void pwa64_remove_tape(void) {
+  if (g_ready && g_c64.c1530.valid) c64_remove_tape(&g_c64);
+}
+
+EMSCRIPTEN_KEEPALIVE
+int pwa64_tape_inserted(void) {
+  if (!g_ready || !g_c64.c1530.valid) return 0;
+  return c64_tape_inserted(&g_c64) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE
+void pwa64_tape_play(void) {
+  if (g_ready && g_c64.c1530.valid) c64_tape_play(&g_c64);
+}
+
+EMSCRIPTEN_KEEPALIVE
+void pwa64_tape_stop(void) {
+  if (g_ready && g_c64.c1530.valid) c64_tape_stop(&g_c64);
+}
+
+/*
+ * Mount a .D64 image.
+ * Returns 1 if we retained the image (and called chips insert when the drive is on).
+ * Upstream c1541_insert_disc is currently a no-op FIXME; without drive ROMs we also
+ * keep c1541 disabled. Host still treats this as "mounted" for READY. / no auto-load.
+ */
+EMSCRIPTEN_KEEPALIVE
+int pwa64_insert_disc(const uint8_t* data, int size) {
+  if (!g_ready || !data || size <= 0) return 0;
+  clear_disc_image();
+  g_disc_image = (uint8_t*)malloc((size_t)size);
+  if (!g_disc_image) return 0;
+  memcpy(g_disc_image, data, (size_t)size);
+  g_disc_size = size;
+  if (g_c64.c1541.valid) {
+    c1541_insert_disc(&g_c64.c1541, (chips_range_t){ .ptr = g_disc_image, .size = (size_t)size });
+  }
+  return 1;
+}
+
+EMSCRIPTEN_KEEPALIVE
+void pwa64_remove_disc(void) {
+  if (g_ready && g_c64.c1541.valid) {
+    c1541_remove_disc(&g_c64.c1541);
+  }
+  clear_disc_image();
+}
+
+EMSCRIPTEN_KEEPALIVE
+int pwa64_disc_inserted(void) {
+  return g_disc_size > 0 ? 1 : 0;
 }
 
 EMSCRIPTEN_KEEPALIVE

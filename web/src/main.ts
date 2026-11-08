@@ -18,11 +18,13 @@ import {
   getGame,
   hasFirmware,
   listGames,
+  mediaKindOf,
   readFileBytes,
   saveFirmware,
   saveGame,
   type StoredGame,
 } from './host/romStore';
+import { SOFTWARE_ACCEPT } from './emu/media';
 
 registerServiceWorker();
 installViewportGuards();
@@ -141,7 +143,8 @@ async function syncReadyState(): Promise<void> {
       'Upload your own dumps, or install Open ROMs (LGPL replacements — not Commodore originals).';
   } else if (!ready) {
     firmwareStatus.classList.remove('error');
-    firmwareStatus.textContent = 'Firmware ready. Add a .prg to continue.';
+    firmwareStatus.textContent =
+      'Firmware ready. Add .prg / .t64 / .d64 / .tap software to continue.';
   } else {
     firmwareStatus.textContent = '';
   }
@@ -249,18 +252,27 @@ async function importGames(files: Iterable<File>): Promise<void> {
   if (errors.length) alert(`Some files could not be added:\n${errors.join('\n')}`);
 }
 
+/** Boot (or re-boot) firmware, wait for BASIC, then mount/load by file type. */
+async function applyActiveSoftware(game: StoredGame): Promise<void> {
+  const fw = await getFirmware();
+  if (!fw) throw new Error('Firmware missing');
+  machine.boot({ kernal: fw.kernal, basic: fw.basic, chargen: fw.chargen });
+  // Let BASIC reach READY before media attach / PRG quickload
+  machine.exec(500_000);
+  machine.loadSoftware(game.fileName, game.data, mediaKindOf(game));
+  applyJoystickChoice();
+}
+
 async function start(): Promise<void> {
   const id = gameSelect.value;
   if (!id) {
-    alert('Add firmware and at least one .prg first.');
+    alert('Add firmware and at least one software file (.prg / .t64 / .d64 / .tap) first.');
     return;
   }
   startBtn.disabled = true;
   try {
-    const fw = await getFirmware();
-    if (!fw) throw new Error('Firmware missing');
     const game = await getGame(id);
-    if (!game) throw new Error('Selected program missing');
+    if (!game) throw new Error('Selected software missing');
 
     await machine.init();
     canvasHost.attach(machine);
@@ -268,11 +280,7 @@ async function start(): Promise<void> {
     bindJoyMachine(machine);
     await audioHost.start();
 
-    machine.boot({ kernal: fw.kernal, basic: fw.basic, chargen: fw.chargen });
-    // Let BASIC initialize briefly before quickload
-    machine.exec(500_000);
-    machine.loadPrg(game.data, true);
-    applyJoystickChoice();
+    await applyActiveSoftware(game);
 
     removeInput?.();
     removeInput = installInput(machine, {
@@ -297,6 +305,22 @@ async function start(): Promise<void> {
     alert(err instanceof Error ? err.message : String(err));
   } finally {
     startBtn.disabled = library.length === 0 || !(await hasFirmware());
+  }
+}
+
+/** When the library selection changes during a session, remount by extension. */
+async function onGameSelectChange(): Promise<void> {
+  const id = gameSelect.value;
+  if (!id) return;
+  savePrefs({ lastGame: id });
+  if (!sessionStarted) return;
+  try {
+    const game = await getGame(id);
+    if (!game) throw new Error('Selected software missing');
+    await applyActiveSoftware(game);
+  } catch (err) {
+    console.error(err);
+    alert(err instanceof Error ? err.message : String(err));
   }
 }
 
@@ -345,9 +369,13 @@ addGameFile.addEventListener('change', () => {
   addGameFile.value = '';
 });
 
+setupGameFile.accept = SOFTWARE_ACCEPT;
+addGameFile.accept = SOFTWARE_ACCEPT;
+
 startBtn.addEventListener('click', () => void start());
 menuBtn.addEventListener('click', () => openMenu());
 resetBtn.addEventListener('click', () => softReset());
+gameSelect.addEventListener('change', () => void onGameSelectChange());
 joystickSelect.addEventListener('change', () => {
   applyJoystickChoice();
   savePrefs({ joystick: joyPort() === 1 ? '1' : '2' });

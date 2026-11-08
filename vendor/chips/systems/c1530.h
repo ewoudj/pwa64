@@ -99,8 +99,12 @@ extern "C" {
 #define C1530_CASPORT_WRITE   (1<<2)
 #define C1530_CASPORT_SENSE   (1<<3)
 
-/* max size of a cassette tape image */
-#define C1530_MAX_TAPE_SIZE (512*1024)
+/* max size of a cassette tape image
+   PWA64: raised from 512 KiB so T64→TAP (ROM-loader) conversions of typical games fit.
+*/
+#ifndef C1530_MAX_TAPE_SIZE
+#define C1530_MAX_TAPE_SIZE (2*1024*1024)
+#endif
 
 /* config params for c1530_init() */
 typedef struct {
