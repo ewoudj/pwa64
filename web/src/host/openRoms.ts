@@ -6,11 +6,12 @@
  *   basic_generic.rom   → BASIC   (8 KiB)
  *   chargen_openroms.rom → CHARGEN (4 KiB)
  *
- * Open ROMs do not ship a 1541 drive ROM — disks need Advanced → 1541 upload.
+ * Open ROMs do not ship a 1541 drive ROM — disks need a user-uploaded 1541 ROM.
  * Matched generic pair per upstream guidance; do not mix with Ultimate64 sets.
+ * Install adds/selects Open ROM options without removing user uploads.
  */
 
-import { assertFirmwareSizes, getFirmware, saveFirmware } from './romStore';
+import { assertFirmwareSizes, saveFirmware } from './romStore';
 
 const RAW_BASE =
   'https://raw.githubusercontent.com/MEGA65/open-roms/master/bin';
@@ -34,19 +35,16 @@ export async function installOpenRoms(): Promise<void> {
     fetchRom(OPEN_ROM_FILES.chargen),
   ]);
   assertFirmwareSizes(kernal, basic, chargen);
-  const prev = await getFirmware();
+  // Do not pass floppy — keeps any previously selected 1541 ROM.
   await saveFirmware({
     kernal,
     basic,
     chargen,
-    // Keep a previously uploaded 1541 ROM across Open ROMs reinstall.
-    floppy: prev?.floppy ?? null,
     source: 'open-roms',
     fileNames: {
       kernal: OPEN_ROM_FILES.kernal,
       basic: OPEN_ROM_FILES.basic,
       chargen: OPEN_ROM_FILES.chargen,
-      floppy: prev?.fileNames.floppy,
     },
   });
 }

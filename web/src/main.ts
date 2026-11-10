@@ -19,13 +19,19 @@ import { installOpenRoms } from './host/openRoms';
 import {
   getFirmware,
   getGame,
+  getRomSelection,
   hasFirmware,
   listGames,
+  listRomOptions,
   mediaKindOf,
   readFileBytes,
-  saveFirmware,
+  romOptionLabel,
   saveFloppyRom,
   saveGame,
+  saveRomOption,
+  selectRomOption,
+  slotLabel,
+  type RomSlot,
   type StoredGame,
 } from './host/romStore';
 import {
@@ -70,11 +76,11 @@ const resetBtn = document.querySelector<HTMLButtonElement>('#reset-btn')!;
 const inputModeBtn = document.querySelector<HTMLButtonElement>('#input-mode-btn')!;
 const gameSelect = document.querySelector<HTMLSelectElement>('#game-select')!;
 const joystickSelect = document.querySelector<HTMLSelectElement>('#joystick-select')!;
-const setupPanel = document.querySelector<HTMLElement>('#setup-panel')!;
-const playControls = document.querySelector<HTMLElement>('#play-controls')!;
-const firmwareFields = document.querySelector<HTMLElement>('#firmware-fields')!;
-const advancedFirmware = document.querySelector<HTMLDetailsElement>('#advanced-firmware')!;
 const diskRomHint = document.querySelector<HTMLElement>('#disk-rom-hint')!;
+const kernalSelect = document.querySelector<HTMLSelectElement>('#kernal-select')!;
+const basicSelect = document.querySelector<HTMLSelectElement>('#basic-select')!;
+const chargenSelect = document.querySelector<HTMLSelectElement>('#chargen-select')!;
+const floppySelect = document.querySelector<HTMLSelectElement>('#floppy-select')!;
 const kernalInput = document.querySelector<HTMLInputElement>('#kernal-file')!;
 const basicInput = document.querySelector<HTMLInputElement>('#basic-file')!;
 const chargenInput = document.querySelector<HTMLInputElement>('#chargen-file')!;
@@ -82,6 +88,15 @@ const floppyInput = document.querySelector<HTMLInputElement>('#floppy-file')!;
 const addGameFile = document.querySelector<HTMLInputElement>('#add-game-file')!;
 const openRomsBtn = document.querySelector<HTMLButtonElement>('#open-roms-btn')!;
 const firmwareStatus = document.querySelector<HTMLElement>('#firmware-status')!;
+
+const ROM_SLOTS: RomSlot[] = ['kernal', 'basic', 'chargen', 'floppy'];
+
+const slotSelect: Record<RomSlot, HTMLSelectElement> = {
+  kernal: kernalSelect,
+  basic: basicSelect,
+  chargen: chargenSelect,
+  floppy: floppySelect,
+};
 
 const prefs = loadPrefs();
 if (prefs.joystick === '1' || prefs.joystick === '2') {
@@ -100,9 +115,6 @@ const touch = installTouchControls(app);
 let removeInput: (() => void) | null = null;
 let sessionStarted = false;
 let library: StoredGame[] = [];
-let pendingKernal: Uint8Array | null = null;
-let pendingBasic: Uint8Array | null = null;
-let pendingChargen: Uint8Array | null = null;
 
 function syncInputModeBtn(): void {
   const label = inputMode === 'keyboard' ? 'Keyboard' : 'Joystick';
@@ -184,16 +196,49 @@ function needDriveRomHint(has1541: boolean): boolean {
   return !!game && isDiskKind(mediaKindOf(game)) && !has1541;
 }
 
+function emptySlotLabel(slot: RomSlot): string {
+  return slot === 'floppy' ? 'None (optional)' : `No ${slotLabel(slot)} yet`;
+}
+
+async function refreshRomManager(): Promise<void> {
+  const selection = await getRomSelection();
+  for (const slot of ROM_SLOTS) {
+    const select = slotSelect[slot];
+    const options = await listRomOptions(slot);
+    const activeId = selection[slot];
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = emptySlotLabel(slot);
+    if (slot !== 'floppy') placeholder.disabled = true;
+
+    select.replaceChildren(
+      placeholder,
+      ...options.map((opt) => {
+        const el = document.createElement('option');
+        el.value = opt.id;
+        el.textContent = romOptionLabel(opt);
+        return el;
+      }),
+    );
+
+    if (activeId && options.some((o) => o.id === activeId)) {
+      select.value = activeId;
+    } else if (options.length === 1 && slot !== 'floppy') {
+      select.value = options[0]!.id;
+    } else {
+      select.value = '';
+    }
+    select.disabled = false;
+  }
+}
+
 async function syncReadyState(): Promise<void> {
   const fwOk = await hasFirmware();
   const hasLib = library.length > 0;
   const ready = fwOk && hasLib;
 
-  setElVisible(firmwareFields, !fwOk);
-  openRomsBtn.hidden = fwOk;
-  // One Software picker as soon as firmware is ready (empty library still shows +).
-  setElVisible(setupPanel, !fwOk);
-  setElVisible(playControls, fwOk);
+  // ROM manager stays visible after Open ROMs / user firmware install.
+  openRomsBtn.hidden = false;
 
   const fw = fwOk ? await getFirmware() : null;
   const has1541 = !!fw?.floppy?.length;
@@ -204,7 +249,7 @@ async function syncReadyState(): Promise<void> {
   if (!fwOk) {
     firmwareStatus.classList.remove('error');
     firmwareStatus.textContent =
-      'Upload your own dumps, or install Open ROMs (LGPL replacements — not Commodore originals).';
+      'Upload your own dumps per slot, or install Open ROMs (LGPL replacements — not Commodore originals).';
   } else if (!hasLib) {
     firmwareStatus.classList.remove('error');
     firmwareStatus.textContent =
@@ -212,7 +257,7 @@ async function syncReadyState(): Promise<void> {
   } else if (diskNeedsRom) {
     firmwareStatus.classList.remove('error');
     firmwareStatus.textContent =
-      'Disk selected — Start flashloads a boot PRG (clean SYS stub). Optional: Advanced → 1541 ROM for real drive / multi-file disks.';
+      'Disk selected — Start flashloads a boot PRG. Optional: upload a 1541 ROM for real drive / multi-file disks.';
   } else {
     firmwareStatus.textContent = '';
   }
@@ -222,7 +267,7 @@ async function syncReadyState(): Promise<void> {
   startBtn.disabled = !ready;
   startBtn.title = !ready
     ? hasLib
-      ? 'Install firmware first'
+      ? 'Install KERNAL, BASIC, and CHARGEN first'
       : 'Add software first'
     : 'Start the selected software';
 }
@@ -230,6 +275,7 @@ async function syncReadyState(): Promise<void> {
 async function refreshLibrary(preferId?: string): Promise<void> {
   library = await listGames();
   refreshGameSelect(preferId);
+  await refreshRomManager();
   await syncReadyState();
 }
 
@@ -288,30 +334,6 @@ if (!touchDevice) {
   setElVisible(inputModeBtn, false);
 }
 
-async function tryCommitUserFirmware(): Promise<void> {
-  if (!pendingKernal || !pendingBasic || !pendingChargen) return;
-  try {
-    await saveFirmware({
-      kernal: pendingKernal,
-      basic: pendingBasic,
-      chargen: pendingChargen,
-      source: 'user',
-      fileNames: {
-        kernal: kernalInput.files?.[0]?.name ?? 'kernal',
-        basic: basicInput.files?.[0]?.name ?? 'basic',
-        chargen: chargenInput.files?.[0]?.name ?? 'chargen',
-      },
-    });
-    pendingKernal = pendingBasic = pendingChargen = null;
-    firmwareStatus.classList.remove('error');
-    firmwareStatus.textContent = 'Firmware saved in this browser.';
-    await refreshLibrary();
-  } catch (err) {
-    firmwareStatus.classList.add('error');
-    firmwareStatus.textContent = err instanceof Error ? err.message : String(err);
-  }
-}
-
 async function importGames(files: Iterable<File>): Promise<void> {
   const list = [...files];
   if (!list.length) return;
@@ -346,7 +368,7 @@ function softwareForBoot(
   }
   if (kind === 'g64' && !has1541) {
     throw new Error(
-      'G64 disks need a 1541 drive ROM. Open Advanced, upload a 16/32 KiB 1541 ROM, then Start.',
+      'G64 disks need a 1541 drive ROM. Upload a 16/32 KiB 1541 ROM in ROMs, then Start.',
     );
   }
   return { fileName: game.fileName, data: game.data, kind };
@@ -361,7 +383,6 @@ async function bootGame(game: StoredGame): Promise<void> {
     software = softwareForBoot(game, has1541);
   } catch (err) {
     if (isDiskKind(mediaKindOf(game)) && !has1541) {
-      advancedFirmware.open = true;
       setElVisible(diskRomHint, true);
       floppyInput.focus();
     }
@@ -438,45 +459,62 @@ async function onGameSelectChange(): Promise<void> {
   }
 }
 
-kernalInput.addEventListener('change', async () => {
-  const f = kernalInput.files?.[0];
-  if (!f) return;
-  pendingKernal = await readFileBytes(f);
-  await tryCommitUserFirmware();
-});
-basicInput.addEventListener('change', async () => {
-  const f = basicInput.files?.[0];
-  if (!f) return;
-  pendingBasic = await readFileBytes(f);
-  await tryCommitUserFirmware();
-});
-chargenInput.addEventListener('change', async () => {
-  const f = chargenInput.files?.[0];
-  if (!f) return;
-  pendingChargen = await readFileBytes(f);
-  await tryCommitUserFirmware();
-});
-floppyInput.addEventListener('change', async () => {
-  const f = floppyInput.files?.[0];
+async function onRomSlotUpload(slot: RomSlot, input: HTMLInputElement): Promise<void> {
+  const f = input.files?.[0];
+  input.value = '';
   if (!f) return;
   try {
     const data = await readFileBytes(f);
-    // Guard: users often drop a .d64 here by mistake.
-    const lower = f.name.toLowerCase();
-    if (/\.(prg|d64|t64|tap|crt|g64)$/.test(lower)) {
-      throw new Error(
-        `"${f.name}" looks like software — use the Software + button instead. 1541 ROM must be a .bin/.rom (16384 or 32768 bytes).`,
-      );
+    if (slot === 'floppy') {
+      const lower = f.name.toLowerCase();
+      if (/\.(prg|d64|t64|tap|crt|g64)$/.test(lower)) {
+        throw new Error(
+          `"${f.name}" looks like software — use the Software + button instead. 1541 ROM must be a .bin/.rom (16384 or 32768 bytes).`,
+        );
+      }
+      await saveFloppyRom(data, f.name);
+      firmwareStatus.classList.remove('error');
+      firmwareStatus.textContent = `1541 drive ROM saved (${f.name}).`;
+    } else {
+      await saveRomOption(slot, data, f.name, 'user');
+      firmwareStatus.classList.remove('error');
+      firmwareStatus.textContent = `${slotLabel(slot)} saved (${f.name}).`;
     }
-    await saveFloppyRom(data, f.name);
-    firmwareStatus.classList.remove('error');
-    firmwareStatus.textContent = `1541 drive ROM saved (${f.name}). Disks can Start.`;
     await refreshLibrary();
   } catch (err) {
     firmwareStatus.classList.add('error');
     firmwareStatus.textContent = err instanceof Error ? err.message : String(err);
   }
-});
+}
+
+async function onRomSlotSelect(slot: RomSlot): Promise<void> {
+  const select = slotSelect[slot];
+  const id = select.value || null;
+  try {
+    await selectRomOption(slot, id);
+    firmwareStatus.classList.remove('error');
+    if (id) {
+      const label = select.selectedOptions[0]?.textContent ?? slotLabel(slot);
+      firmwareStatus.textContent = `${slotLabel(slot)} → ${label}`;
+    } else if (slot === 'floppy') {
+      firmwareStatus.textContent = '1541 ROM cleared for next Start.';
+    }
+    await syncReadyState();
+  } catch (err) {
+    firmwareStatus.classList.add('error');
+    firmwareStatus.textContent = err instanceof Error ? err.message : String(err);
+    await refreshRomManager();
+  }
+}
+
+for (const slot of ROM_SLOTS) {
+  slotSelect[slot].addEventListener('change', () => void onRomSlotSelect(slot));
+}
+
+kernalInput.addEventListener('change', () => void onRomSlotUpload('kernal', kernalInput));
+basicInput.addEventListener('change', () => void onRomSlotUpload('basic', basicInput));
+chargenInput.addEventListener('change', () => void onRomSlotUpload('chargen', chargenInput));
+floppyInput.addEventListener('change', () => void onRomSlotUpload('floppy', floppyInput));
 
 openRomsBtn.addEventListener('click', async () => {
   openRomsBtn.disabled = true;
@@ -485,7 +523,7 @@ openRomsBtn.addEventListener('click', async () => {
   try {
     await installOpenRoms();
     firmwareStatus.textContent =
-      'Installed Open ROMs (not Commodore originals). Add software with +, then Start.';
+      'Installed Open ROMs (not Commodore originals). Switch or upload replacements above anytime.';
     await refreshLibrary();
   } catch (err) {
     firmwareStatus.classList.add('error');

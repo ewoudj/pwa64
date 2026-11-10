@@ -380,47 +380,91 @@ button.secondary-btn {
   background: rgba(62, 207, 142, 0.35);
 }
 
+.rom-manager {
+  margin-bottom: 0.35rem;
+}
+
+.section-title {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.rom-intro {
+  margin: 0 0 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
 .firmware-grid {
   display: grid;
   gap: 0.65rem;
 }
 
-.advanced {
-  margin-top: 0.85rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  padding-top: 0.55rem;
-  color: var(--muted);
-  font-size: 0.8rem;
+.rom-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
 }
 
-.advanced summary {
-  cursor: pointer;
-  color: var(--muted);
-  font-size: 0.72rem;
-  font-weight: 600;
+.rom-slot-label {
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  list-style: none;
-}
-
-.advanced summary::-webkit-details-marker {
-  display: none;
-}
-
-.advanced summary::before {
-  content: '+ ';
-  color: var(--accent);
-}
-
-.advanced[open] summary::before {
-  content: '− ';
-}
-
-.advanced-hint {
-  margin: 0.55rem 0 0.65rem;
-  line-height: 1.4;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 600;
   color: var(--muted);
+}
+
+.rom-slot-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.rom-slot-row select {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: var(--fg);
+  background: #0a121a;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 0.55rem 0.65rem;
+  border-radius: 0;
+}
+
+.rom-upload {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.5rem;
+  width: 2.5rem;
+  background: #0a121a;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--accent);
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.rom-upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+#open-roms-btn {
+  margin-top: 0.75rem;
+}
+
+#play-controls {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .hidden {

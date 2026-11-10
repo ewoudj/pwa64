@@ -101,7 +101,7 @@ export class C64Machine {
 
     if ((kind === 'd64' || kind === 'g64') && !opts.firmware.floppy?.length) {
       throw new Error(
-        'Disk images need a 1541 drive ROM. Open Advanced under Software, upload a 16/32 KiB 1541 ROM (not a .d64), then Start again.',
+        'Disk images need a 1541 drive ROM. Upload a 16/32 KiB 1541 ROM in ROMs (not a .d64), then Start again.',
       );
     }
 

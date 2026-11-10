@@ -31,30 +31,99 @@
           <p class="tagline">Commodore 64 emulator</p>
         </header>
         <div class="menu-panel">
-          <div id="setup-panel" class="setup-panel">
+          <section id="rom-manager" class="rom-manager" aria-label="ROM manager">
+            <h2 class="section-title">ROMs</h2>
+            <p class="rom-intro">
+              Switch, replace, or upload KERNAL / BASIC / CHARGEN / 1541. Stored only in this
+              browser — no Commodore ROMs ship with the app.
+            </p>
             <div class="firmware-grid" id="firmware-fields">
-              <label class="field">
-                <span>KERNAL (8 KiB)</span>
-                <input id="kernal-file" type="file" accept=".bin,.rom,application/octet-stream" />
-              </label>
-              <label class="field">
-                <span>BASIC (8 KiB)</span>
-                <input id="basic-file" type="file" accept=".bin,.rom,application/octet-stream" />
-              </label>
-              <label class="field">
-                <span>CHARGEN (4 KiB)</span>
-                <input id="chargen-file" type="file" accept=".bin,.rom,application/octet-stream" />
-              </label>
+              <div class="rom-slot" data-slot="kernal">
+                <span class="rom-slot-label">KERNAL · 8 KiB</span>
+                <div class="rom-slot-row">
+                  <select id="kernal-select" aria-label="KERNAL ROM"></select>
+                  <label
+                    class="rom-upload"
+                    aria-label="Upload KERNAL"
+                    title="Upload or replace KERNAL"
+                  >
+                    <span aria-hidden="true">+</span>
+                    <input
+                      id="kernal-file"
+                      type="file"
+                      accept=".bin,.rom,application/octet-stream"
+                    />
+                  </label>
+                </div>
+              </div>
+              <div class="rom-slot" data-slot="basic">
+                <span class="rom-slot-label">BASIC · 8 KiB</span>
+                <div class="rom-slot-row">
+                  <select id="basic-select" aria-label="BASIC ROM"></select>
+                  <label
+                    class="rom-upload"
+                    aria-label="Upload BASIC"
+                    title="Upload or replace BASIC"
+                  >
+                    <span aria-hidden="true">+</span>
+                    <input
+                      id="basic-file"
+                      type="file"
+                      accept=".bin,.rom,application/octet-stream"
+                    />
+                  </label>
+                </div>
+              </div>
+              <div class="rom-slot" data-slot="chargen">
+                <span class="rom-slot-label">CHARGEN · 4 KiB</span>
+                <div class="rom-slot-row">
+                  <select id="chargen-select" aria-label="CHARGEN ROM"></select>
+                  <label
+                    class="rom-upload"
+                    aria-label="Upload CHARGEN"
+                    title="Upload or replace CHARGEN"
+                  >
+                    <span aria-hidden="true">+</span>
+                    <input
+                      id="chargen-file"
+                      type="file"
+                      accept=".bin,.rom,application/octet-stream"
+                    />
+                  </label>
+                </div>
+              </div>
+              <div class="rom-slot" data-slot="floppy">
+                <span class="rom-slot-label">1541 · 16/32 KiB</span>
+                <div class="rom-slot-row">
+                  <select id="floppy-select" aria-label="1541 drive ROM"></select>
+                  <label
+                    class="rom-upload"
+                    aria-label="Upload 1541 ROM"
+                    title="Upload or replace 1541 drive ROM"
+                  >
+                    <span aria-hidden="true">+</span>
+                    <input
+                      id="floppy-file"
+                      type="file"
+                      accept=".bin,.rom,application/octet-stream"
+                    />
+                  </label>
+                </div>
+              </div>
             </div>
             <button id="open-roms-btn" class="secondary-btn" type="button">
               Install MEGA65 Open ROMs
             </button>
-          </div>
+            <p id="disk-rom-hint" class="setup-status hidden" hidden>
+              Disk selected — Start flashloads a boot PRG without 1541. Upload a 1541 ROM above for
+              real drive / multi-file disks (.g64 always needs it).
+            </p>
+          </section>
           <p id="firmware-status" class="setup-status">
             Upload your own dumps, or install Open ROMs (LGPL replacements — not Commodore
             originals).
           </p>
-          <div id="play-controls" class="controls hidden" hidden>
+          <div id="play-controls" class="controls">
             <div class="field game-field">
               <span>Software</span>
               <div class="game-row">
@@ -82,22 +151,6 @@
               </select>
             </label>
             <button id="start-btn" type="button" disabled>Start</button>
-            <details id="advanced-firmware" class="advanced">
-              <summary>Advanced — 1541 drive ROM</summary>
-              <p class="advanced-hint">
-                Optional for most .d64 (Start loads the first PRG without it). Needed for real 1541
-                / multi-file disks and .g64. Not included in Open ROMs — upload a 16/32 KiB 1541 DOS
-                ROM here (not software).
-              </p>
-              <label class="field floppy-field">
-                <span>1541 drive ROM</span>
-                <input id="floppy-file" type="file" accept=".bin,.rom,application/octet-stream" />
-              </label>
-              <p id="disk-rom-hint" class="setup-status hidden" hidden>
-                Optional for .d64 — Start already loads the first PRG. Upload a 1541 ROM here for
-                real drive / multi-file disks (.g64 always needs it).
-              </p>
-            </details>
           </div>
           <aside class="legend legend-desktop">
             <p>
