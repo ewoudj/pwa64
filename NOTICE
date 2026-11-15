@@ -1,15 +1,24 @@
-PWA64 is licensed under the GNU General Public License v3.0 (see LICENSE).
+PWA64
+Copyright (c) Ewoud van den Boom and contributors
 
-This application embeds a prebuilt browser build of vc64web / VirtualC64:
+PWA64 is a fork of vc64web / virtualc64web and is licensed under the
+GNU General Public License v3.0 (see LICENSE).
 
-  https://github.com/vc64web/virtualc64web
-  https://github.com/vc64web/vc64web.github.io
+Upstream projects:
 
-VirtualC64 is Copyright (c) Dirk W. Hoffmann and contributors, and is licensed
-under GPL-3.0. Corresponding source for the vendored runtime under
-web/public/vc64/ is available from the repositories above (see also
-web/public/vc64/SOURCE.md).
+  vc64web / virtualc64web
+    https://github.com/vc64web/virtualc64web
+    Copyright (c) the vc64web authors
 
-Optional MEGA65 Open ROMs are fetched at runtime from
-https://github.com/MEGA65/open-roms and are not redistributed in this repository
-(LGPL). Commodore ROM dumps are never shipped with this app.
+  VirtualC64
+    https://github.com/dirkwhoffmann/VirtualC64
+    Copyright (c) Dirk W. Hoffmann and contributors
+
+Published browser binaries (vc64.js / vc64.wasm / index.html) correspond to
+builds published at https://github.com/vc64web/vc64web.github.io and are
+included so the fork runs without a local Emscripten toolchain. Corresponding
+source is in this repository.
+
+Optional MEGA65 Open ROMs under roms/ are LGPL replacements from
+https://github.com/MEGA65/open-roms and are not original Commodore ROM dumps.
+Commodore ROM dumps must never be committed to this repository.

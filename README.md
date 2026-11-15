@@ -1,67 +1,42 @@
 # PWA64
 
-Mobile-first **Commodore 64** Progressive Web App. Emulation core is
-[vc64web / VirtualC64](https://github.com/vc64web/virtualc64web) (**GPL-3.0**),
-self-hosted under `web/public/vc64/`. The TypeScript host mirrors the UX of
-[ewoudj/videopac](https://github.com/ewoudj/videopac): start overlay, IndexedDB
-firmware + software library, joystick port select, virtual stick, gamepad,
-keyboard↔joystick toggle, orientation letterboxing, offline PWA shell.
+Commodore 64 Progressive Web App. **PWA64** is a clear fork of
+[vc64web / virtualc64web](https://github.com/vc64web/virtualc64web)
+(VirtualC64 WASM web port, **GPL-3.0**). Upstream UI is kept initially and will
+be transformed progressively.
 
-**This repository does not ship Commodore KERNAL/BASIC/CHARGEN/1541 ROMs.**
-Supply your own dumps, or optionally install [MEGA65 Open ROMs](https://github.com/MEGA65/open-roms/tree/master/bin)
-(LGPL replacements — clearly labeled, not originals). Open ROMs do **not** include
-a 1541 ROM; for disks, upload a 1541 DOS ROM (16 or 32 KiB) in the always-visible **ROMs** manager.
+## Upstream
+
+| | |
+|---|---|
+| Source fork | https://github.com/vc64web/virtualc64web |
+| Upstream tip at reset | `68b837ac2260d69d8137aff143fa131f0597002a` |
+| Matching published WASM | https://github.com/vc64web/vc64web.github.io @ `469b63818d1a8f4d654fd3985b82aeb4e03fabba` |
+| Native VirtualC64 | https://github.com/dirkwhoffmann/VirtualC64 |
+
+`index.html`, `vc64.js`, and `vc64.wasm` are the published browser build (so
+the app runs without a local Emscripten rebuild). Source for that build lives
+in this tree (`shell.html`, `js/`, `Emulator/`, `mainsdl.cpp`, …). Rebuild with
+Emscripten + CMake when changing the C++ core (see `CMakeLists.txt`).
 
 ## Run
 
 ```bash
-cd web
-npm install
-npm run dev
+./start.sh
+# or: python3 -m http.server 8080
 ```
 
-Open http://localhost:5173/. Use the **ROMs** manager to upload or switch KERNAL /
-BASIC / CHARGEN / 1541 (or tap **Install MEGA65 Open ROMs**), add software with the
-**Software** picker (+), then **Start**. Esc opens the host menu (no hamburger overlay).
+Open **http://localhost:8080/**
 
-### Software by type
+## ROMs
 
-| Extension | On Start | Notes |
-|-----------|----------|--------|
-| `.prg` / `.bin` | Native VirtualC64 load + run | Immediate |
-| `.t64` / `.tap` | Native tape insert | Auto-confirm insert / play when possible |
-| `.d64` / `.g64` | Real 1541 mount + `LOAD "*",8,1` + `RUN` | ROMs → 1541 in IndexedDB (optional for .d64 flashload) |
-| `.crt` | Cartridge attach | Supported by core |
-
-### Open ROMs mapping
-
-Fetched from `raw.githubusercontent.com/MEGA65/open-roms/master/bin/`:
-
-| Slot    | File                   | Size  |
-|---------|------------------------|-------|
-| KERNAL  | `kernal_generic.rom`   | 8192  |
-| BASIC   | `basic_generic.rom`    | 8192  |
-| CHARGEN | `chargen_openroms.rom` | 4096  |
-
-Offline after first install (stored in IndexedDB). Requires network only for the optional install fetch.
-
-## Architecture
-
-```
-web/public/vc64/   Self-hosted vc64web **legacy** runtime (WASM + UI) — GPL-3.0
-                   (no WebAssembly exnref requirement; broader mobile browsers)
-web/src/emu/       Thin adapter (iframe + postMessage)
-web/src/host/      IndexedDB, letterbox, input, touch, gamepad, PWA
-```
-
-## Deferred (not v1)
-
-- Full on-screen C64 keyboard (vc64web can show one; host keeps Videopac chrome)
-- VIC-20 / C128 (possible later via VICE / EmulatorJS — not chips)
-- WebRTC multiplayer
+This repository ships **MEGA65 Open ROMs** under `roms/` (LGPL replacements —
+not original Commodore dumps). The upstream UI can also install Open ROMs from
+the settings dialog. For disks that need a real 1541 DOS ROM, supply your own
+dump via the SYSTEM ROMS dialog (never commit Commodore ROM dumps).
 
 ## License
 
-- Entire distributed app (host + VirtualC64 runtime): **GPL-3.0** — see `LICENSE`
-- Vendored runtime attribution: `web/public/vc64/SOURCE.md`, `NOTICE`
-- Open ROMs (optional runtime fetch): LGPL — not redistributed in this repo
+GNU General Public License v3.0 — see `LICENSE` and `NOTICE`.
+VirtualC64 is Copyright (c) Dirk W. Hoffmann and contributors.
+vc64web is Copyright (c) the vc64web authors.
