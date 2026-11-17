@@ -3369,49 +3369,21 @@ $('.layer').change( function(event) {
         $("#output_row").hide();
     });
 //---    
-    $('#modal_reset').keydown(event => {
-        if(event.key === "Enter")
+    function after_reset_action() {
+        reset_keyboard();
+        if(!is_running())
         {
-            $( "#button_reset_confirmed" ).click();                        
+            app.button_run_click();
         }
-        return true;
     }
-    );
-    add_click('button_reset',function() {
-        if(Module._wasm_expansion_port_info()) $("#button_detach_cartridge").show();
-        else $("#button_detach_cartridge").hide();
-        $("#modal_reset").modal('show');
-    });
-    document.getElementById('button_soft_reset_confirmed').onclick = function() {
+    add_click('button_soft_reset', function() {
         Module._wasm_soft_reset();
-        reset_keyboard();
-
-        if(!is_running())
-        {
-            app.button_run_click();
-        }
-        $("#modal_reset").modal('hide').blur();
-    }
-    document.getElementById('button_reset_confirmed').onclick = function() {
+        after_reset_action();
+    });
+    add_click('button_hard_reset', function() {
         Module._wasm_hard_reset();
-        reset_keyboard();
-
-        if(!is_running())
-        {
-            app.button_run_click();
-        }
-        $("#modal_reset").modal('hide').blur();
-    }
-    document.getElementById('button_detach_cartridge').onclick = function() {
-        Module._wasm_detach_cartridge();
-        reset_keyboard();
-
-        if(!is_running())
-        {
-            app.button_run_click();
-        }
-        $("#modal_reset").modal('hide').blur();
-    }
+        after_reset_action();
+    });
 //---
     running=true;
     emulator_currently_runs=false;
