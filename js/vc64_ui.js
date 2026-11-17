@@ -3371,6 +3371,8 @@ $('.layer').change( function(event) {
 //---    
     function after_reset_action() {
         reset_keyboard();
+        // Close the menu panel and leave the emulator running (not paused behind a closed panel).
+        $('#navbar').collapse('hide');
         if(!is_running())
         {
             app.button_run_click();
