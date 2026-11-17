@@ -3409,8 +3409,20 @@ $('.layer').change( function(event) {
         check_wake_lock();
     };
 
-    add_click("button_ff",()=> {
-        action('toggle_warp'); 
+    sync_max_speed_switch = function() {
+        try {
+            let mode = wasm_get_config("OPT_C64_WARP_MODE");
+            $('#max_speed_switch').prop('checked', mode === 2 /* WARP_ALWAYS */);
+        } catch (e) {}
+    };
+    sync_max_speed_switch();
+    $('#max_speed_switch').change(function () {
+        let mode = wasm_get_config("OPT_C64_WARP_MODE");
+        let is_always = mode === 2;
+        if (this.checked !== is_always) {
+            action('toggle_warp');
+        }
+        sync_max_speed_switch();
         hide_all_tooltips();
     });
 

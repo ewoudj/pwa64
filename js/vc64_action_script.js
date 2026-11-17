@@ -232,6 +232,7 @@ async function execute_single_action(cmd, execute=true, execution_id=-1)
             let mode = wasm_get_config("OPT_C64_WARP_MODE");
             if(mode <= 1) auto_or_never_warp_mode = mode ==0 ?"WARP_AUTO":"WARP_NEVER";
             wasm_configure('OPT_C64_WARP_MODE', mode<=1 ? 2/*'WARP_ALWAYS'*/: auto_or_never_warp_mode==="WARP_AUTO"?0:1);
+            if(typeof sync_max_speed_switch === 'function') sync_max_speed_switch();
         }
     }
     else if(cmd == 'toggle_speed')
