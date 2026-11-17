@@ -5454,21 +5454,9 @@ function scaleVMCanvas() {
             $("#canvas").css("width", "100%");
             $("#canvas").css("height", Math.round(reducedHeight)+'px');
             var chromeInset = chrome_top_inset_px();
-
-            if($("#virtual_keyboard").is(":hidden"))
-            {
-                topPos = chromeInset;
-            }
-            else
-            {
-                var keyb_height= $("#virtual_keyboard").innerHeight();
-                // Stack above keyboard, but never under the floating chrome.
-                topPos=Math.round(window.innerHeight-reducedHeight-keyb_height);
-                if(topPos < chromeInset)
-                {
-                    topPos = chromeInset;
-                }
-            }
+            // Keep top-aligned under floating chrome whether keyboard/vjoy
+            // occupy the bottom — do not recenter into leftover space.
+            topPos = chromeInset;
             if(topPos<0)
             {
                 topPos=0;
