@@ -56,6 +56,8 @@
     position:fixed;
     left:0;
     right:0;
+    margin-left: auto;
+    margin-right: auto;
     user-select: none;
     -webkit-user-select: none;
     outline: none;
@@ -254,64 +256,116 @@ color: #aaa !important;
     color: white;
 }
 
+/* Full-screen menu panel (former top toolbar contents) */
 #navbar {
-    background-color: var(--lightbg);
-
-    position: fixed; 
-    top:0; 
-    left:0; 
-    opacity: 0.85; backdrop-filter: blur(6px);
-
-    width: 100vw;
-}
-#button_show_menu {
-    position: fixed; 
-    top:6px; 
-    left:calc(env(safe-area-inset-left) / 2);
-    z-index:200;    
-}
-#navgrid {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 2px;
+    background-color: var(--lighterbg);
+    position: fixed;
+    inset: 0;
     width: 100%;
+    height: 100%;
+    z-index: 1050;
+    opacity: 1;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    padding:
+        calc(env(safe-area-inset-top, 0px) + 3.25rem)
+        calc(env(safe-area-inset-right, 0px) + 0.75rem)
+        calc(env(safe-area-inset-bottom, 0px) + 0.75rem)
+        calc(env(safe-area-inset-left, 0px) + 0.75rem);
+    box-sizing: border-box;
+}
+/* Bootstrap collapse animates height — keep panel instantly full-screen */
+#navbar.collapsing {
+    height: 100% !important;
+    transition: none !important;
+}
+#navbar.collapse.show {
+    height: 100% !important;
+}
+
+/* Floating pause/play (menu) — always above the panel */
+#button_show_menu {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 6px);
+    left: calc(env(safe-area-inset-left, 0px) + 6px);
+    z-index: 1100;
+    opacity: 1 !important;
+}
+
+/* Floating keyboard — same look as before; independent of the menu panel */
+#button_keyboard {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 6px);
+    right: calc(env(safe-area-inset-right, 0px) + 6px);
+    z-index: 1000;
+}
+
+/* Wide: controls sit in the side gutters beside the centered emulator */
+body.layout-wide #button_show_menu {
+    top: calc(env(safe-area-inset-top, 0px) + 6px);
+    left: calc(env(safe-area-inset-left, 0px) + 6px);
+}
+body.layout-wide #button_keyboard {
+    top: calc(env(safe-area-inset-top, 0px) + 6px);
+    right: calc(env(safe-area-inset-right, 0px) + 6px);
+}
+
+/* When the menu panel is open, hide everything underneath */
+body.menu-panel-open #canvas,
+body.menu-panel-open #div_canvas,
+body.menu-panel-open #virtual_keyboard,
+body.menu-panel-open #button_keyboard {
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+#navgrid {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: 100%;
+    max-width: 52rem;
+    margin: 0 auto;
 }
 
 .left {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(36px, auto)); /* Responsive grid for left side */
-    gap: 0px;
-    justify-content: start;
-    margin-left: calc(env(safe-area-inset-left) / 2);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.5rem;
+    justify-content: flex-start;
+    align-items: center;
 }
 
 .left > *, .right > * {
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 45px;
+    min-height: 45px;
 }
 .left > * {
     min-width: 45px;
-    margin-left: 4px;
-    margin-right: 4px;
 }
 #theFileInput {
-    grid-column: span 2;
+    flex: 1 1 12rem;
+    min-width: 10rem;
 }
 
 .right {
-    display: grid;
-    grid-template-columns: repeat(2, auto);
-    gap: 1px;
-    justify-content: end;
-    padding-right: 2px;
-    margin-right: calc(env(safe-area-inset-right) / 2);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: flex-start;
+    align-items: center;
+}
+
+#navbar #port1,
+#navbar #port2 {
+    width: min(18rem, 100%);
 }
 
 
 [data-theme="dark"] #navbar {
-    background-color:var(--darkbg);
+    background-color: #181818;
 }
 
 #div_toast {
@@ -1127,7 +1181,8 @@ input[type="range"]::-moz-range-thumb {
 #retro_shell_buttons .btn[key-state=""] {
   animation: action_buttons_release_anim 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55) forwards;
 }
-/* keep the top navbar (and its burger button) above the RetroShell overlay,
+/* keep the floating chrome above the RetroShell overlay,
    but still below all other dialogs/modals */
 body.retro-shell-open #navbar { z-index: 40; }
 body.retro-shell-open #button_show_menu { z-index: 41; }
+body.retro-shell-open #button_keyboard { z-index: 41; }

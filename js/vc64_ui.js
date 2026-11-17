@@ -420,8 +420,11 @@ function message_handler_queue_worker(msg, data1, data2)
                 }
                 if(call_param_navbar=='hidden')
                 {
+                    // Menu starts closed; ensure it stays closed for navbar=hidden.
                     setTimeout(function(){
-                    app.button_show_menu_click();
+                        $('#navbar').collapse('hide');
+                        document.body.classList.remove('menu-panel-open');
+                        if(typeof set_menu_toggle_icon === 'function') set_menu_toggle_icon(false);
                     },500);
                 }
                 if(call_param_wide != null)
@@ -2399,17 +2402,42 @@ function InitWrappers() {
       setTimeout( scaleVMCanvas, 500);
     });
     
+    const menu_toggle_pause_svg = `<svg class="bi bi-pause-fill" width="1.6em" height="auto" viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+        <path d="M5.5 3.5A1.5 1.5 0 0 1 7 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5zm5 0A1.5 1.5 0 0 1 12 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5z"/>
+      </svg>`;
+    const menu_toggle_play_svg = `<svg class="bi bi-play-fill" width="1.6em" height="auto" viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+        <path d="M11.596 8.697l-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z"/>
+      </svg>`;
+
+    set_menu_toggle_icon = function(menu_open) {
+        const btn = document.getElementById("button_show_menu");
+        if(!btn) return;
+        btn.innerHTML = menu_open ? menu_toggle_play_svg : menu_toggle_pause_svg;
+        btn.setAttribute("aria-expanded", menu_open ? "true" : "false");
+        const tip = menu_open ? "close menu" : "menu";
+        $(btn).attr("title", tip).attr("data-original-title", tip);
+    };
+
     $('#navbar').on('hide.bs.collapse', function () {
         //close all open tooltips on hiding navbar
         hide_all_tooltips();
+        document.body.classList.remove('menu-panel-open');
+        set_menu_toggle_icon(false);
     });
 
-    $('#navbar').on('shown.bs.collapse', function () { 
+    $('#navbar').on('show.bs.collapse', function () {
+        document.body.classList.add('menu-panel-open');
+        set_menu_toggle_icon(true);
+    });
+
+    $('#navbar').on('shown.bs.collapse', function () {
     });
 
     add_click("button_show_menu", function() {
         $('#navbar').collapse('toggle');
     });
+
+    // Floating chrome stays visible; no fade-out (replaces old burger fade).
     burger_time_out_handle=null
     burger_button=null;
     menu_button_fade_in = function () {
@@ -2417,28 +2445,10 @@ function InitWrappers() {
         {
             burger_button = $("#button_show_menu");
         }
-        
-        burger_button.fadeTo( "slow", 1.0 );
-        
-        if(burger_time_out_handle != null)
-        {
-            clearTimeout(burger_time_out_handle);
-        }
-        burger_time_out_handle = setTimeout(function() {
-            if($("#navbar").is(":hidden"))
-            {
-                burger_button.fadeTo( "slow", 0.0 );
-            }
-        },4500);    
+        burger_button.stop(true, true).css("opacity", 1);
     };
-
-    //make the menubutton not visible until a click or a touch
     menu_button_fade_in();
-    burger_button.hover(function(){ menu_button_fade_in();});
-
-    window.addEventListener("pointerdown", function() {
-        menu_button_fade_in();
-    });
+    set_menu_toggle_icon(false);
 
 
 
@@ -5085,7 +5095,8 @@ release_key('ControlLeft');`;
         //install_custom_keys();
     }
 
-    app.button_show_menu_click();
+    // Start with the floating chrome only; menu panel stays closed until toggled.
+    set_menu_toggle_icon(false);
     return;
 }
 
@@ -5401,6 +5412,29 @@ function setTheme() {
 }
   
 PAL_VIC=true;
+function chrome_top_inset_px() {
+        // Leave room for floating pause/play + keyboard buttons + notch/safe-area.
+        var safeTop = 0;
+        try {
+            var probe = getComputedStyle(document.documentElement).getPropertyValue('env(safe-area-inset-top)');
+            // env() often empty on desktop; fall back to body padding via a CSS var if set.
+        } catch (e) {}
+        var btn = document.getElementById('button_show_menu');
+        var btnH = btn ? Math.max(btn.offsetHeight, 40) : 40;
+        // Match CSS: env(safe-area-inset-top) + 6px offset + button height + small gap.
+        var cssSafe = parseFloat(getComputedStyle(document.body).getPropertyValue('--pwa64-safe-top')) || 0;
+        if (!cssSafe) {
+            // Read from a floating button's computed top when available.
+            if (btn) {
+                var topStr = getComputedStyle(btn).top;
+                var topPx = parseFloat(topStr);
+                if (!isNaN(topPx)) {
+                    return Math.round(topPx + btnH + 8);
+                }
+            }
+        }
+        return Math.round(cssSafe + 6 + btnH + 8);
+    }
 function scaleVMCanvas() {
         var src_width=428 -2*33;// PAL=362
         var src_height=276 /*NTSC +40*/+(PAL_VIC?-6:4);// PAL=240
@@ -5409,22 +5443,31 @@ function scaleVMCanvas() {
         var wratio = window.innerWidth / window.innerHeight;
 
         var topPos=0;
-        if(wratio < src_ratio)
+        var isNarrow = wratio < src_ratio;
+        document.body.classList.toggle('layout-narrow', isNarrow);
+        document.body.classList.toggle('layout-wide', !isNarrow);
+
+        if(isNarrow)
         {
             var reducedHeight=window.innerWidth*inv_src_ratio;
-            //alles was kleiner 1.6
+            // Narrow / portrait: full width, aspect preserved, top-aligned under chrome.
             $("#canvas").css("width", "100%");
             $("#canvas").css("height", Math.round(reducedHeight)+'px');
-            
+            var chromeInset = chrome_top_inset_px();
+
             if($("#virtual_keyboard").is(":hidden"))
-            {   //center vertical, if virtual keyboard and navbar not present
-                topPos=Math.round((window.innerHeight-reducedHeight)/2);
+            {
+                topPos = chromeInset;
             }
             else
-            {//virtual keyboard is present
-                var keyb_height= $("#virtual_keyboard").innerHeight();          
-                //positioning directly stacked onto keyboard          
+            {
+                var keyb_height= $("#virtual_keyboard").innerHeight();
+                // Stack above keyboard, but never under the floating chrome.
                 topPos=Math.round(window.innerHeight-reducedHeight-keyb_height);
+                if(topPos < chromeInset)
+                {
+                    topPos = chromeInset;
+                }
             }
             if(topPos<0)
             {
@@ -5433,19 +5476,20 @@ function scaleVMCanvas() {
         }
         else
         {
-            //alles was größer als 1.6
+            // Wide: fill vertical height, center horizontally; side gutters for chrome.
             if(use_wide_screen)
             {
-                $("#canvas").css("width", "100%"); 
+                $("#canvas").css("width", "100%");
             }
             else
             {
                  $("#canvas").css("width", Math.round((window.innerHeight*src_ratio)) +'px');
             }
-            $("#canvas").css("height", "100%"); 
+            $("#canvas").css("height", "100%");
+            topPos = 0;
         }
 
-        $("#canvas").css("top", topPos + 'px');   
+        $("#canvas").css("top", topPos + 'px');
 
         //durchsichtiges div über alles legen zum scrollen
 
