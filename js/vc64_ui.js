@@ -2428,14 +2428,6 @@ function InitWrappers() {
     $('#navbar').on('show.bs.collapse', function () {
         document.body.classList.add('menu-panel-open');
         set_menu_toggle_icon(true);
-        if(typeof wasm_has_disk === 'function' && wasm_has_disk("drive8"))
-        {
-            $("#button_export_disk8").show();
-        }
-        else
-        {
-            $("#button_export_disk8").hide();
-        }
     });
 
     $('#navbar').on('shown.bs.collapse', function () {
