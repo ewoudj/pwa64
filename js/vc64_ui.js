@@ -83,6 +83,7 @@ async function load_all_sounds()
 }
 load_all_sounds();
 
+steamos_settings_focus = function(){};
 add_click=function(element, handler) {
     window.app = window.app || {};
     Object.defineProperty(window.app, element+"_click", {
@@ -2022,7 +2023,7 @@ function InitWrappers() {
         let audio_device=$(this).text();
         set_audio_device(audio_device);
         save_setting('audio_device',audio_device)
-        $("#modal_settings").focus();
+        steamos_settings_focus();
     });    
     set_audio_device(load_setting('audio_device', 'mono audio'));
 
@@ -2431,7 +2432,82 @@ function InitWrappers() {
     });
 
     $('#navbar').on('shown.bs.collapse', function () {
+        refresh_steamos_settings_panel();
     });
+
+    // SteamOS settings: left section nav
+    steamos_show_section = function(sectionId) {
+        const items = document.querySelectorAll('.sd-nav-item');
+        const panels = document.querySelectorAll('.sd-panel');
+        items.forEach((el) => {
+            const on = el.getAttribute('data-sd-section') === sectionId;
+            el.classList.toggle('active', on);
+        });
+        panels.forEach((el) => {
+            const on = el.getAttribute('data-sd-section') === sectionId;
+            el.classList.toggle('active', on);
+            if(on) el.removeAttribute('hidden');
+            else el.setAttribute('hidden', '');
+        });
+        const content = document.querySelector('.sd-content');
+        if(content) content.scrollTop = 0;
+        if(sectionId === 'drives' || sectionId === 'performance' || sectionId === 'about')
+            refresh_steamos_settings_panel();
+    };
+
+    refresh_steamos_settings_panel = function() {
+        try { show_drive_config(); } catch(e) {}
+        for(var dn=8; dn<=9; dn++)
+        {
+            try {
+                if(wasm_has_disk("drive"+dn))
+                    $("#button_eject_drive"+dn).show();
+                else
+                    $("#button_eject_drive"+dn).hide();
+            } catch(e) {}
+        }
+        try {
+            let traits = JSON.parse(wasm_rom_info());
+            if(traits.crt.startsWith("REU"))
+            {
+                let mem=traits.crt.replace("REU","")/1024;
+                mem = mem<1024 ? `${mem} KB`:`${mem/1024} MB` ;
+                $("#button_expansion_ram").text("RAM expansion = REU "+mem);
+            }
+            else if(traits.crt.startsWith("GeoRam"))
+            {
+              let mem=traits.crt.replace("GeoRam","")/1024;
+              mem = mem<1024 ? `${mem} KB`:`${mem/1024} MB` ;
+              $("#button_expansion_ram").text("RAM expansion = GeoRAM "+mem);
+            }
+            else
+            {
+                $("#button_expansion_ram").text("RAM expansion = none");
+            }
+        } catch(e) {}
+        try { show_browser_storage_info(); } catch(e) {}
+    };
+
+    document.querySelectorAll('.sd-nav-item').forEach((btn) => {
+        btn.addEventListener('click', function() {
+            steamos_show_section(this.getAttribute('data-sd-section'));
+        });
+    });
+
+    // Bind eject once (previously re-bound each time modal_settings opened)
+    for(var dn=8; dn<=9; dn++)
+    {
+        $('#button_eject_drive'+dn).off('click.steamos').on('click.steamos', function() {
+            let n = this.id.at(-1);
+            wasm_eject_disk("drive"+n);
+            $("#button_eject_drive"+n).hide();
+        });
+    }
+
+    steamos_settings_focus = function() {
+        const nav = document.getElementById('navbar');
+        if(nav) { nav.focus({preventScroll:true}); }
+    };
 
     add_click("button_show_menu", function() {
         $('#navbar').collapse('toggle');
@@ -2481,15 +2557,19 @@ $('#choose_floppy_drive_count a').click(function ()
     let drive_count=drive_count_text==="one" ? 1 : 2;
     set_floppy_drive_count(drive_count);
     save_setting('floppy_drive_count',drive_count);
-    $("#modal_settings").focus();
+    steamos_settings_focus();
 });
 
 
 
 
-    add_click("button_settings", function() {
-        $('#modal_settings').modal('show');        
-    });
+    // Legacy gear opened modal_settings; controls now live in the SteamOS panel.
+    if(document.getElementById('button_settings')) {
+        add_click("button_settings", function() {
+            steamos_show_section('about');
+            $('#navbar').collapse('show');
+        });
+    }
 
 //------ RetroShell console (modeled after vAmigaWeb / vAmigaNet, touch-enabled)
 // NOTE: the key codes below must match the RSKEY enum order of the VirtualC64
@@ -2901,7 +2981,7 @@ $('#modal_retro_shell').on('hidden.bs.modal', function() {
     {
         let choice=$(this).text();
         set_vbk_choice(choice);
-        $("#modal_settings").focus();
+        steamos_settings_focus();
     });
 //---
 let set_vjoy_choice = function (choice) {
@@ -2958,7 +3038,7 @@ $(`#choose_vjoy_touch a`).click(function ()
 {
     let choice=$(this).text();
     set_vjoy_choice(choice);
-    $("#modal_settings").focus();
+    steamos_settings_focus();
 });
 //---
 set_vjoy_dead_zone(load_setting('vjoy_dead_zone', 14));
@@ -2971,7 +3051,7 @@ $('#choose_vjoy_dead_zone a').click(function ()
     var vjoy_dead_zone=$(this).text();
     set_vjoy_dead_zone(vjoy_dead_zone);
     save_setting('vjoy_dead_zone',vjoy_dead_zone);
-    $("#modal_settings").focus();
+    steamos_settings_focus();
 });
 
 //--
@@ -2985,7 +3065,7 @@ $('#choose_keycap_size a').click(function ()
     var keycap_size=$(this).text();
     set_keycap_size(keycap_size);
     save_setting('keycap_size',keycap_size);
-    $("#modal_settings").focus();
+    steamos_settings_focus();
 });
 //--
 set_keyboard_bottom_margin(load_setting('keyboard_bottom_margin_', 'auto'));
@@ -3000,7 +3080,7 @@ $('#choose_keyboard_bottom_margin a').click(function ()
     var keyboard_bottom_margin=$(this).text();
     set_keyboard_bottom_margin(keyboard_bottom_margin);
     save_setting('keyboard_bottom_margin_',keyboard_bottom_margin);
-    $("#modal_settings").focus();
+    steamos_settings_focus();
 });
 //----
 set_keyboard_sound_volume(load_setting('keyboard_sound_volume', '50'));
@@ -3013,7 +3093,7 @@ $('#choose_keyboard_sound_volume a').click(function ()
     var sound_volume=$(this).text();
     set_keyboard_sound_volume(sound_volume);
     save_setting('keyboard_sound_volume',sound_volume);
-    $("#modal_settings").focus();
+    steamos_settings_focus();
 });
 //----
 set_keyboard_transparency(load_setting('keyboard_transparency', '0'));
@@ -3026,7 +3106,7 @@ $('#choose_keyboard_transparency a').click(function ()
     let val=$(this).text();
     set_keyboard_transparency(val);
     save_setting('keyboard_transparency',val);
-    $("#modal_settings").focus();
+    steamos_settings_focus();
 });
 //---
 key_haptic_feedback_switch = $('#key_haptic_feedback');
@@ -3060,7 +3140,7 @@ $(`#choose_csdb_count a`).click(function ()
 {
     let choice=$(this).text();
     set_csdb_count(choice);
-    $("#modal_settings").focus();
+    steamos_settings_focus();
 });
 
 
@@ -3739,7 +3819,7 @@ This discrepancy can lead to stuttering or jumpy movement, depending on the cont
     {
         selected_speed=$(this).text();
         set_speed(selected_speed);
-        $("#modal_settings").focus();
+        steamos_settings_focus();
     });
     
     add_click('button_speed_toggle', function () 
@@ -3769,7 +3849,7 @@ This discrepancy can lead to stuttering or jumpy movement, depending on the cont
         wasm_configure("OPT_C64_SPEED_BOOST", 
             current_speed);
 
-        $("#modal_settings").focus();
+        steamos_settings_focus();
     });
     set_speed(load_setting("frame_sync","100%"));
     app.button_speed_toggle_click();
@@ -3784,7 +3864,7 @@ $('#choose_run_ahead a').click(function ()
 {
     var run_ahead=$(this).text();
     set_run_ahead(run_ahead);
-    $("#modal_settings").focus();
+    steamos_settings_focus();
 });
 //--- REU
 set_expansion_ram = function (expansion) {
@@ -3807,7 +3887,7 @@ $('#choose_expansion_ram a').click(function ()
     var expansion_ram=$(this).text();
     set_expansion_ram(expansion_ram);
     save_setting('expansion_ram',expansion_ram)
-    $("#modal_settings").focus();
+    steamos_settings_focus();
 });
 
 //---
@@ -3824,7 +3904,7 @@ $('#choose_vic_rev a').click(function ()
     var vic_rev=$(this).text();
     set_vic_rev(vic_rev);
     save_setting('vic_rev',vic_rev)
-    $("#modal_settings").focus();
+    steamos_settings_focus();
 });
 
     set_sid_model = function (sid_model) {
@@ -3838,7 +3918,7 @@ $('#choose_vic_rev a').click(function ()
         var sid_model=$(this).text();
         set_sid_model(sid_model);
         save_setting('sid_model',sid_model)
-        $("#modal_settings").focus();
+        steamos_settings_focus();
     });
 
     set_2nd_sid = function (sid_addr) {
@@ -3856,7 +3936,7 @@ $('#choose_vic_rev a').click(function ()
     {
         var sid_addr=$(this).text();
         set_2nd_sid(sid_addr);
-        $("#modal_settings").focus();
+        steamos_settings_focus();
     });
 
 
@@ -3870,7 +3950,7 @@ $('#choose_vic_rev a').click(function ()
         var sid_engine=$(this).text();
         set_sid_engine(sid_engine);
         save_setting('sid_engine',sid_engine);
-        $("#modal_settings").focus();
+        steamos_settings_focus();
     });
 
 
@@ -3885,7 +3965,7 @@ $('#choose_vic_rev a').click(function ()
         var color_palette=$(this).text();
         set_color_palette(color_palette);
         save_setting('color_palette',color_palette);
-        $("#modal_settings").focus();
+        steamos_settings_focus();
     });
 
     setup_browser_interface();
@@ -4068,9 +4148,8 @@ $('#choose_vic_rev a').click(function ()
 
 //---- rom dialog start
    document.getElementById('button_rom_dialog').addEventListener("click", function(e) {
-     $('#modal_settings').modal('hide');
      load_roms(false); //update to current roms
-     setTimeout(function() { $('#modal_roms').modal('show');}, 500);
+     $('#modal_roms').modal('show');
    }, false);
 
 

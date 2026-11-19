@@ -256,25 +256,37 @@ color: #aaa !important;
     color: white;
 }
 
-/* Full-screen menu panel (former top toolbar contents) */
+/* Steam Deck / SteamOS–style full-screen settings panel */
+:root {
+    --sd-bg: #0e141b;
+    --sd-sidebar: #161b22;
+    --sd-sidebar-active: #2a3340;
+    --sd-row-hover: #1c2430;
+    --sd-row-focus: #243044;
+    --sd-text: #f5f6f8;
+    --sd-muted: #9aa3ad;
+    --sd-accent: #1a9fff;
+    --sd-control: #2b3542;
+    --sd-control-border: #3a4656;
+    --sd-group: #8b949e;
+}
+
 #navbar {
-    background-color: var(--lighterbg);
+    --sd-top-pad: calc(env(safe-area-inset-top, 0px) + 3.25rem);
+    background-color: var(--sd-bg);
+    color: var(--sd-text);
     position: fixed;
     inset: 0;
     width: 100%;
     height: 100%;
     z-index: 1050;
     opacity: 1;
-    overflow: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding:
-        calc(env(safe-area-inset-top, 0px) + 3.25rem)
-        calc(env(safe-area-inset-right, 0px) + 0.75rem)
-        calc(env(safe-area-inset-bottom, 0px) + 0.75rem)
-        calc(env(safe-area-inset-left, 0px) + 0.75rem);
+    padding: var(--sd-top-pad) 0 0 0;
     box-sizing: border-box;
 }
-/* Bootstrap collapse animates height — keep panel instantly full-screen */
 #navbar.collapsing {
     height: 100% !important;
     transition: none !important;
@@ -283,7 +295,6 @@ color: #aaa !important;
     height: 100% !important;
 }
 
-/* Floating pause/play (menu) — always above the panel */
 #button_show_menu {
     position: fixed;
     top: calc(env(safe-area-inset-top, 0px) + 6px);
@@ -292,7 +303,6 @@ color: #aaa !important;
     opacity: 1 !important;
 }
 
-/* Floating keyboard — same look as before; independent of the menu panel */
 #button_keyboard {
     position: fixed;
     top: calc(env(safe-area-inset-top, 0px) + 6px);
@@ -300,7 +310,6 @@ color: #aaa !important;
     z-index: 1000;
 }
 
-/* Wide: controls sit in the side gutters beside the centered emulator */
 body.layout-wide #button_show_menu {
     top: calc(env(safe-area-inset-top, 0px) + 6px);
     left: calc(env(safe-area-inset-left, 0px) + 6px);
@@ -310,7 +319,6 @@ body.layout-wide #button_keyboard {
     right: calc(env(safe-area-inset-right, 0px) + 6px);
 }
 
-/* When the menu panel is open, hide everything underneath */
 body.menu-panel-open #canvas,
 body.menu-panel-open #div_canvas,
 body.menu-panel-open #virtual_keyboard,
@@ -319,53 +327,373 @@ body.menu-panel-open #button_keyboard {
     pointer-events: none !important;
 }
 
-#navgrid {
+#navgrid.sd-settings,
+.sd-settings {
     display: flex;
-    flex-direction: column;
-    gap: 1rem;
+    flex-direction: row;
+    align-items: flex-start;
     width: 100%;
-    max-width: 52rem;
-    margin: 0 auto;
+    min-height: calc(100% - 0px);
+    max-width: none;
+    margin: 0;
+    gap: 0;
 }
 
-.left {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem 0.5rem;
-    justify-content: flex-start;
-    align-items: center;
+.sd-sidebar {
+    flex: 0 0 13.5rem;
+    width: 13.5rem;
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: calc(100vh - var(--sd-top-pad));
+    max-height: calc(100dvh - var(--sd-top-pad));
+    background: var(--sd-sidebar);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding:
+        0.5rem 0.4rem
+        calc(env(safe-area-inset-bottom, 0px) + 0.75rem)
+        calc(env(safe-area-inset-left, 0px) + 0.35rem);
+    box-sizing: border-box;
+    border-right: 1px solid rgba(255,255,255,0.04);
 }
 
-.left > *, .right > * {
+.sd-nav-item {
     display: flex;
     align-items: center;
-    justify-content: center;
-    min-height: 45px;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.55rem 0.75rem;
+    margin: 0.1rem 0;
+    border: 0;
+    border-radius: 0.35rem;
+    background: transparent;
+    color: var(--sd-text);
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
 }
-.left > * {
-    min-width: 45px;
+.sd-nav-item:hover,
+.sd-nav-item:focus {
+    background: rgba(255,255,255,0.06);
+    outline: none;
 }
-#theFileInput {
-    flex: 1 1 12rem;
+.sd-nav-item.active {
+    background: var(--sd-sidebar-active);
+}
+.sd-icon {
+    width: 1.35rem;
+    height: 1.35rem;
+    flex: 0 0 1.35rem;
+    color: var(--sd-text);
+}
+.sd-nav-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sd-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: visible;
+    padding:
+        0.75rem 1.25rem
+        calc(env(safe-area-inset-bottom, 0px) + 1.5rem)
+        1.25rem;
+    background: var(--sd-bg);
+}
+
+.sd-panel[hidden] { display: none !important; }
+.sd-title {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin: 0 0 1rem 0;
+    color: var(--sd-text);
+    letter-spacing: -0.01em;
+}
+
+.sd-group {
+    margin-bottom: 1.5rem;
+}
+.sd-group-title {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sd-group);
+    margin: 0 0 0.35rem 0.15rem;
+}
+
+.sd-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 3.4rem;
+    padding: 0.65rem 0.85rem;
+    border-radius: 0.35rem;
+    margin: 0.15rem 0;
+}
+.sd-row:hover,
+.sd-row:focus-within {
+    background: var(--sd-row-hover);
+}
+.sd-row-stack {
+    flex-direction: column;
+    align-items: stretch;
+}
+.sd-row-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.sd-row-label {
+    color: var(--sd-text);
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.25;
+}
+.sd-row-desc {
+    color: var(--sd-muted);
+    font-size: 0.82rem;
+    line-height: 1.35;
+    margin-top: 0.2rem;
+}
+.sd-row-control {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    max-width: 55%;
+}
+.sd-row-stack .sd-row-control {
+    max-width: none;
+    width: 100%;
+    justify-content: stretch;
+}
+
+.sd-inline-help {
+    color: var(--sd-muted);
+    font-size: 0.82rem;
+    line-height: 1.4;
+    padding: 0.15rem 0.85rem 0.65rem 0.85rem;
+}
+.sd-inline-help.help_text,
+.sd-inline-help.setting_text,
+.sd-inline-help.vbk_choice_text,
+.sd-inline-help.vjoy_choice_text {
+    font-size: 0.82rem;
+}
+
+.sd-btn {
+    appearance: none;
+    border: 1px solid var(--sd-control-border);
+    background: var(--sd-control);
+    color: var(--sd-text);
+    border-radius: 0.3rem;
+    min-height: 2.4rem;
+    padding: 0.4rem 0.9rem;
+    font-size: 0.92rem;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.sd-btn:hover,
+.sd-btn:focus {
+    filter: brightness(1.12);
+    outline: none;
+}
+.sd-btn-accent {
+    background: var(--sd-accent);
+    border-color: transparent;
+    color: #fff;
+}
+.sd-icon-btn {
+    background: var(--sd-control) !important;
+    border: 1px solid var(--sd-control-border) !important;
+    color: var(--sd-text) !important;
+    min-width: 2.6rem;
+    min-height: 2.6rem;
+}
+.sd-dropdown.btn,
+#navbar .sd-dropdown.btn-primary {
+    background: var(--sd-control) !important;
+    border: 1px solid var(--sd-control-border) !important;
+    color: var(--sd-text) !important;
+    min-height: 2.4rem;
+    max-width: 16rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    box-shadow: none !important;
+}
+.sd-select.custom-select {
+    background-color: var(--sd-control);
+    color: var(--sd-text);
+    border: 1px solid var(--sd-control-border);
+    min-height: 2.4rem;
     min-width: 10rem;
+    max-width: 16rem;
 }
-
-.right {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    justify-content: flex-start;
-    align-items: center;
-}
-
 #navbar #port1,
 #navbar #port2 {
-    width: min(18rem, 100%);
+    width: min(16rem, 100%);
 }
 
+/* SteamOS-like switches */
+#navbar .sd-switch.custom-switch {
+    padding-left: 3.1rem;
+    min-height: 1.7rem;
+}
+#navbar .sd-switch .custom-control-label::before {
+    width: 2.6rem;
+    height: 1.45rem;
+    border-radius: 1rem;
+    background: #3a4452;
+    border: 0;
+    left: -3.1rem;
+    top: 0.05rem;
+}
+#navbar .sd-switch .custom-control-label::after {
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 50%;
+    background: #fff;
+    left: calc(-3.1rem + 0.18rem);
+    top: 0.2rem;
+}
+#navbar .sd-switch .custom-control-input:checked ~ .custom-control-label::before {
+    background: var(--sd-accent);
+    border-color: var(--sd-accent);
+}
+#navbar .sd-switch .custom-control-input:checked ~ .custom-control-label::after {
+    transform: translateX(1.15rem);
+}
+
+.sd-slider-wrap {
+    width: 100%;
+    padding: 0.25rem 0 0.5rem;
+}
+#navbar #volume-slider,
+#navbar #drive_loudness_slider {
+    width: 100%;
+    accent-color: var(--sd-accent);
+}
+
+.sd-drop,
+#navbar #drop_zone {
+    min-width: 8rem !important;
+    min-height: 2.6rem !important;
+    height: auto !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    background: var(--sd-control) !important;
+    border: 1px dashed var(--sd-control-border) !important;
+    color: var(--sd-muted) !important;
+    padding: 0.35rem 0.75rem;
+}
+
+.sd-sprite-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
+    padding: 0.25rem 0 0.5rem;
+}
+.sd-sprite-grid .custom-control-label {
+    color: var(--sd-muted) !important;
+}
+
+.sd-about-brand {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    padding: 0.5rem 0.85rem 1rem;
+}
+.sd-about-logo {
+    height: 3rem;
+    width: auto;
+}
+.sd-core-badge {
+    color: #d2691e;
+    font-size: 0.75rem;
+    vertical-align: super;
+}
+.sd-sponsor {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.35rem;
+    color: var(--sd-text);
+}
+.sd-links {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.5rem 0.85rem 1rem;
+}
+.sd-links a {
+    color: var(--sd-accent);
+    font-size: 1.05rem;
+}
+.sd-disclaimer {
+    display: block;
+    color: var(--sd-muted);
+    font-size: 0.75rem;
+    line-height: 1.45;
+    padding: 0.5rem 0.85rem 1.5rem;
+}
+.sd-disclaimer a { color: var(--sd-accent); }
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0,0,0,0);
+    border: 0;
+}
+
+/* Narrow / iPhone: sidebar collapses to Fluent icons only */
+@media (max-width: 720px) {
+    .sd-sidebar {
+        flex: 0 0 3.6rem;
+        width: 3.6rem;
+        padding-left: calc(env(safe-area-inset-left, 0px) + 0.2rem);
+        padding-right: 0.2rem;
+    }
+    .sd-nav-item {
+        justify-content: center;
+        padding: 0.65rem 0.35rem;
+        gap: 0;
+    }
+    .sd-nav-label {
+        display: none;
+    }
+    .sd-content {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+    .sd-row {
+        flex-wrap: wrap;
+    }
+    .sd-row-control {
+        max-width: 100%;
+        width: 100%;
+        justify-content: flex-start;
+    }
+    .sd-title {
+        font-size: 1.45rem;
+    }
+}
 
 [data-theme="dark"] #navbar {
-    background-color: #181818;
+    background-color: var(--sd-bg);
 }
 
 #div_toast {
@@ -929,8 +1257,14 @@ margin-right: 0.15em;
 #volumetext , #drive_loudness_text
 {
     display: flex;
-    justify-content: center;
-    margin-bottom: -5px;
+    justify-content: flex-start;
+    margin-bottom: 0;
+}
+#navbar #volumetext,
+#navbar #drive_loudness_text {
+    color: var(--sd-text);
+    font-size: 1rem;
+    font-weight: 500;
 }
 #volume-slider, #drive_loudness_slider {
     --c: #007bff; /* active color */
