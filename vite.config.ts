@@ -39,7 +39,12 @@ function transpileAppBundle(): string {
     target: "es2022",
     tsconfigRaw: {
       compilerOptions: {
+        // Keep typecheck strict in `tsc`, but do not emit "use strict" here:
+        // the classic app bundle assigns many undeclared browser globals
+        // (`wasm_*`, steamos_settings_focus, …). Strict mode aborts the script
+        // mid-file so boot.ts never runs and the page sticks on the boot UI.
         strict: true,
+        alwaysStrict: false,
         target: "ES2022",
         useDefineForClassFields: false,
       },
@@ -57,11 +62,13 @@ function injectAppScript(html: string, scriptSrc: string): string {
       .replaceAll(`<script src="${APP_SCRIPT_DEV_URL}"></script>`, tag)
       .replaceAll(`<script src="${APP_SCRIPT_PROD_PATH}"></script>`, tag);
   }
-  if (/<script\b[^>]*type=["']module["'][^>]*>/i.test(html)) {
-    return html.replace(/(<script\b[^>]*type=["']module["'][^>]*>)/i, `${tag}\n    $1`);
-  }
-  if (/<script[^>]*\svc64\.js/i.test(html)) {
-    return html.replace(/(<script[^>]*\svc64\.js[^>]*>)/i, `${tag}\n    $1`);
+  // Must run after jquery (head) and body DOM, and before vc64.js defines/starts
+  // the WASM runtime. Do NOT inject before the first type=module script: Vite's
+  // post-transform HTML already has /@vite/client at the top of <head>, which
+  // would put the classic app bundle ahead of jquery and abort boot.
+  // Match src="/vc64.js" / src='vc64.js' (no reliance on whitespace before the name).
+  if (/<script\b[^>]*vc64\.js[^>]*>/i.test(html)) {
+    return html.replace(/(<script\b[^>]*vc64\.js[^>]*>)/i, `${tag}\n    $1`);
   }
   return html.replace(/<\/body>/i, `    ${tag}\n  </body>`);
 }

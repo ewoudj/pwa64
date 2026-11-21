@@ -16,6 +16,7 @@ esbuild.transformSync(source, {
   tsconfigRaw: {
     compilerOptions: {
       strict: true,
+      alwaysStrict: false,
       target: "ES2022",
       useDefineForClassFields: false,
     },
