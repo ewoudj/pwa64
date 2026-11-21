@@ -261,8 +261,9 @@ color: #aaa !important;
     --sd-bg: #0e141b;
     --sd-sidebar: #161b22;
     --sd-sidebar-active: #2a3340;
-    --sd-row-hover: #1c2430;
-    --sd-row-focus: #243044;
+    --sd-row: #232a33;
+    --sd-row-hover: #2c3540;
+    --sd-row-focus: #3a4452;
     --sd-text: #f5f6f8;
     --sd-muted: #9aa3ad;
     --sd-accent: #1a9fff;
@@ -434,13 +435,18 @@ body.menu-panel-open #button_keyboard {
     justify-content: space-between;
     gap: 1rem;
     min-height: 3.4rem;
-    padding: 0.65rem 0.85rem;
-    border-radius: 0.35rem;
-    margin: 0.15rem 0;
+    padding: 0.7rem 0.95rem;
+    border-radius: 0.45rem;
+    margin: 0 0 0.55rem 0;
+    background: var(--sd-row);
+    box-sizing: border-box;
 }
-.sd-row:hover,
-.sd-row:focus-within {
+.sd-row:hover {
     background: var(--sd-row-hover);
+}
+.sd-row:focus-within {
+    background: var(--sd-row-focus);
+    outline: none;
 }
 .sd-row-stack {
     flex-direction: column;
