@@ -235,13 +235,6 @@ async function execute_single_action(cmd, execute=true, execution_id=-1)
             if(typeof sync_max_speed_switch === 'function') sync_max_speed_switch();
         }
     }
-    else if(cmd == 'toggle_speed')
-    {
-        if(execute)
-        {
-            $('#button_speed_toggle').click();
-        }
-    }    
     else if(cmd.match(/^[0-9]+ms$/) != null)
     {
         if(execute)
