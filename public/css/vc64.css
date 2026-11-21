@@ -685,14 +685,8 @@ body.menu-panel-open #button_keyboard {
         padding-left: 0.75rem;
         padding-right: 0.75rem;
     }
-    .sd-row {
-        flex-wrap: wrap;
-    }
-    .sd-row-control {
-        max-width: 100%;
-        width: 100%;
-        justify-content: flex-start;
-    }
+    /* Keep Steam Deck horizontal rows (label left, control right).
+       Only the sidebar collapses to icons; stacking is opt-in via .sd-row-stack. */
     .sd-title {
         font-size: 1.45rem;
     }
