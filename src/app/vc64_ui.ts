@@ -315,11 +315,6 @@ var parameter_link__already_checked=false;
 
 function load_parameter_link()
 {
-    if($('#modal_roms').is(":visible"))
-    {
-        return;
-    }
-
     if(parameter_link__already_checked)
       return;
     
@@ -449,19 +444,13 @@ function message_handler_queue_worker(msg, data1, data2)
     }
     else if(msg == "MSG_ROM_MISSING")
     {        
-        //try to load roms from local storage
+        // Load from local storage; if still missing, install MEGA65 Open ROMs
+        // automatically so first boot never shows a chooser.
         setTimeout(async function() {
             if(load_roms(true) == false)
             {
                 get_parameter_link(); //just make sure the parameters are set
-                if(call_param_openROMS==true)
-                {
-                    await fetchOpenROMS();        
-                }
-                else if(call_param_dialog_on_missing_roms != false)
-                {
-                    $('#modal_roms').modal();
-                }
+                await fetchOpenROMS();
             }
         },0);
  
@@ -551,47 +540,84 @@ function message_handler_queue_worker(msg, data1, data2)
 rs232_message = "";
 //rs232_message=[];
 
-async function fetchOpenROMS(){
-    installer = async response => {
-        try{
-            var arrayBuffer = await response.arrayBuffer();
-            var byteArray = new Uint8Array(arrayBuffer);
-            var rom_url_path = response.url.split('/');
-            var rom_name = rom_url_path[rom_url_path.length-1];
-
-            var romtype = wasm_loadfile(rom_name, byteArray, byteArray.byteLength);
-            if(romtype != "")
-            {
-                local_storage_set(romtype+".bin", ToBase64(byteArray));
-                load_roms(false);
-            }
-        } catch {
-            console.log ("could not install system rom file");
-        }  
+async function installRomBytes(rom_name, byteArray){
+    var romtype = wasm_loadfile(rom_name, byteArray, byteArray.byteLength);
+    if(romtype != "")
+    {
+        local_storage_set(romtype+".bin", ToBase64(byteArray));
+        return true;
     }
-    
-    fetch("https://mega65.github.io/open-roms/bin/basic_generic.rom").then( installer );
-    fetch("https://mega65.github.io/open-roms/bin/kernal_generic.rom").then( installer );
-//    fetch("https://mega65.github.io/open-roms/bin/chargen_openroms.rom").then( installer );
-    fetch("https://mega65.github.io/open-roms/bin/chargen_pxlfont_2.3.rom").then( installer );
+    return false;
+}
 
+async function fetchOpenROMS(){
+    // Prefer bundled MEGA65 Open ROMs under /roms/; fall back to upstream bin.
+    const open_rom_sources = [
+        { local: "roms/basic_generic.rom", remote: "https://mega65.github.io/open-roms/bin/basic_generic.rom" },
+        { local: "roms/kernal_generic.rom", remote: "https://mega65.github.io/open-roms/bin/kernal_generic.rom" },
+        { local: "roms/chargen_openroms.rom", remote: "https://mega65.github.io/open-roms/bin/chargen_pxlfont_2.3.rom" },
+    ];
+
+    await Promise.all(open_rom_sources.map(async (src) => {
+        const try_urls = [src.local, src.remote];
+        let installed = false;
+        for (const url of try_urls) {
+            try {
+                const response = await fetch(url);
+                if(!response.ok)
+                {
+                    continue;
+                }
+                var arrayBuffer = await response.arrayBuffer();
+                var byteArray = new Uint8Array(arrayBuffer);
+                var rom_url_path = response.url.split('/');
+                var rom_name = rom_url_path[rom_url_path.length-1].split('?')[0];
+                if(await installRomBytes(rom_name, byteArray))
+                {
+                    installed = true;
+                    break;
+                }
+            } catch (e) {
+                console.log("could not install system rom file", url, e);
+            }
+        }
+        if(!installed)
+        {
+            console.log("failed to install open rom", src.local);
+        }
+    }));
+    load_roms(false);
 }
 
 
 /**
-* load_roms
-  if we open ROM-Dialog then we could 
-        A) show current roms in c64 instance,
-        or
-        B) saved roms in local storage ... 
-    
-        we choose A) because there is no method in the core for B) , 
+ * load_roms
+ * Install stored ROMs into the core (optional) and refresh Firmware panel status.
  *
- * 
- * @param {*} install_to_core true when we should load roms from local storage into the core. 
- *
- * TODO: maybe split up functionality into load_roms() and refresh_rom_dialog() 
+ * @param {*} install_to_core true when we should load roms from local storage into the core.
  */
+function refresh_firmware_panel_status(){
+    var set_status = function(el_id, storage_key, info_key, empty_text){
+        var el = document.getElementById(el_id);
+        if(!el) return;
+        if(local_storage_get(storage_key) == null)
+        {
+            el.textContent = empty_text;
+            return;
+        }
+        try {
+            var title = JSON.parse(wasm_rom_info())[info_key];
+            el.textContent = (title && String(title).trim()) ? String(title) : "Installed";
+        } catch (e) {
+            el.textContent = "Installed";
+        }
+    };
+    set_status("firmware_kernal_status", "kernal_rom.bin", "kernal", "Not installed");
+    set_status("firmware_basic_status", "basic_rom.bin", "basic", "Not installed");
+    set_status("firmware_chargen_status", "char_rom.bin", "charset", "Not installed");
+    set_status("firmware_1541_status", "vc1541_rom.bin", "drive_rom", "Not installed (optional for .prg/.crt/.tap)");
+}
+
 function load_roms(install_to_core){
     var loadStoredItem= function (item_name){
         var stored_item = local_storage_get(item_name); 
@@ -617,51 +643,15 @@ function load_roms(install_to_core){
     
     var all_fine = true;
     try{
-        var the_rom=loadStoredItem('basic_rom.bin');
-        if (the_rom==null){
+        if (loadStoredItem('basic_rom.bin')==null){
             all_fine=false;
-            $("#rom_basic").attr("src", "img/rom_empty.png");
-            $("#button_delete_basic").hide();
         }
-        else
-        {
-            $("#rom_basic").attr("src", JSON.parse(wasm_rom_info()).basic.startsWith("M.E.G.A") ?
-            "img/rom_mega65.png":"img/rom.png");
-        
-            $("#button_delete_basic").show();
-        }
-
-        var the_rom=loadStoredItem('kernal_rom.bin');
-        if (the_rom==null){
+        if (loadStoredItem('kernal_rom.bin')==null){
             all_fine=false;
-            $("#rom_kernal").attr("src", "img/rom_empty.png");
-            $("#button_delete_kernal").hide();
         }
-        else
-        {
-            let kernal_title =JSON.parse(wasm_rom_info()).kernal; 
-            $("#rom_kernal").attr("src", 
-            kernal_title.startsWith("M.E.G.A") ? "img/rom_mega65.png":
-            kernal_title.startsWith("Patched") ? "img/rom_patched.png":
-            "img/rom.png");
-            $("#button_delete_kernal").show();
-        }
-
-        var the_rom=loadStoredItem('char_rom.bin');
-        if (the_rom==null){
+        if (loadStoredItem('char_rom.bin')==null){
             all_fine=false;
-            $("#rom_charset").attr("src", "img/rom_empty.png");
-            $("#button_delete_char_rom").hide();
         }
-        else
-        {
-            $("#rom_charset").attr("src", 
-            //wasm_rom_classifier(the_rom, the_rom.byteLength).startsWith("M.E.G.A") ?
-            JSON.parse(wasm_rom_info()).charset.startsWith("M.E.G.A") ?
-            "img/rom_mega65.png":"img/rom.png");
-            $("#button_delete_char_rom").show();
-        }
-
         var the_rom=loadStoredItem('vc1541_rom.bin'); 
         if (the_rom==null){
             var param_link=get_parameter_link();
@@ -671,18 +661,10 @@ function load_roms(install_to_core){
             )
             {
                 all_fine=false;
-            }            
-            $("#rom_disk_drive").attr("src", "img/rom_empty.png");
-            $("#button_delete_disk_drive_rom").hide();
-        }
-        else
-        {
-            let drive_rom =JSON.parse(wasm_rom_info()).drive_rom; 
-            $("#rom_disk_drive").attr("src", 
-            drive_rom.startsWith("Patched") ? "img/rom_patched.png":"img/rom.png");
-            $("#button_delete_disk_drive_rom").show();
+            }
         }
     } catch(e){}
+    try { refresh_firmware_panel_status(); } catch(e){}
     return all_fine;
 }
 
@@ -793,17 +775,6 @@ function configure_file_dialog(reset=false)
     reset_before_load=reset;
 
     try{
-        if($("#modal_roms").is(":visible"))
-        {
-            var romtype = wasm_loadfile(file_slot_file_name, file_slot_file, file_slot_file.byteLength);
-            if(romtype != "")
-            {
-                local_storage_set(romtype+".bin", ToBase64(file_slot_file));
-                load_roms(false);
-            }
-        }
-        else
-        {
             $("#file_slot_dialog_label").html(" "+file_slot_file_name);
             //configure file_slot
 
@@ -1018,7 +989,6 @@ function configure_file_dialog(reset=false)
             {
                 insert_file();
             }
-        }    
 
     } catch (e: any) {
         console.log(e);
@@ -2124,16 +2094,6 @@ function InitWrappers() {
     dark_switch = document.getElementById('dark_switch');
 
 
-    $('#modal_roms').on('hidden.bs.modal', async function () {
-        //check again if required roms are there when user decides to exit rom-dialog 
-        if(required_roms_loaded == false)
-        {//if they are still missing ... we make the decision for the user and 
-         //just load the open roms for him instead ...
-            await fetchOpenROMS();
-        }
-        load_parameter_link();
-    });
-
     loadTheme();
     dark_switch.addEventListener('change', () => {
         setTheme();
@@ -2410,6 +2370,10 @@ function InitWrappers() {
     });
 
     steamos_show_section = function(sectionId: any) {
+        if(sectionId === 'firmware')
+        {
+            try { refresh_firmware_panel_status(); } catch (e) {}
+        }
         const leaving_state = steamos_active_section === 'state' && sectionId !== 'state';
         const items = document.querySelectorAll('.sd-nav-item');
         const panels = document.querySelectorAll('.sd-panel');
@@ -2521,7 +2485,7 @@ function InitWrappers() {
             ${drv8_connected?"<span style='display:inline-block'>drive 8 <svg style='width:1.5em;height:1.5em'><use xlink:href='img/sprites.svg#floppy_cable'/></svg></span>":""} 
             ${drv9_connected?"<span style='display:inline-block'>drive 9 <svg style='width:1.5em;height:1.5em'><use xlink:href='img/sprites.svg#floppy_cable'/></svg></span><br>"
                 +"<b style='color:#d2691e'>WARNING</b> - Most modern disk based demos require a single drive on the bus. These demos are not compatible with two drives connected.":""} 
-            ${local_storage_get('vc1541_rom.bin')==null?"<span>1541 ROM</span>is missing, Please provide a rom under 'C64 system roms' to connect floppy drives":""}
+            ${local_storage_get('vc1541_rom.bin')==null?"<span>1541 ROM</span>is missing. Provide one under Firmware to connect floppy drives":""}
         `);
         document.getElementById("button_floppy_drive_count").disabled = local_storage_get('vc1541_rom.bin')==null;
     }
@@ -4031,47 +3995,53 @@ $('#choose_vic_rev a').click(function ()
 
 
 
-//---- rom dialog start
-   document.getElementById('button_rom_dialog').addEventListener("click", function(e: any) {
-     load_roms(false); //update to current roms
-     $('#modal_roms').modal('show');
-   }, false);
-
-
+//---- firmware panel ROM pickers
    document.getElementById('button_fetch_open_roms').addEventListener("click", function(e: any) {
        fetchOpenROMS();
    }, false);
 
-   
-   var bindROMUI = function (id_dropzone: any, id_delete: any, id_local_storage: any) 
-   {
-        document.getElementById(id_dropzone).addEventListener("click", function(e: any) {
-            document.getElementById('theFileInput').elements['theFileDialog'].click();
+   var bindFirmwareRomPicker = function (button_id: any, input_id: any, forced_rom_name: any) {
+        var button = document.getElementById(button_id);
+        var input = document.getElementById(input_id) as HTMLInputElement;
+        if(!button || !input) return;
+
+        button.addEventListener("click", function() {
+            input.click();
         }, false);
 
-        document.getElementById(id_dropzone).addEventListener("dragover", function(e: any) {
-            dragover_handler(e);
+        input.addEventListener("change", async function() {
+            var file = input.files && input.files[0];
+            input.value = "";
+            if(!file) return;
+            try {
+                var arrayBuffer = await file.arrayBuffer();
+                var byteArray = new Uint8Array(arrayBuffer);
+                var ok = await installRomBytes(forced_rom_name || file.name, byteArray);
+                if(ok)
+                {
+                    load_roms(false);
+                    if(typeof required_roms_loaded !== 'undefined' && required_roms_loaded)
+                    {
+                        try { wasm_reset(); reset_keyboard(); } catch (e) {}
+                    }
+                }
+                else
+                {
+                    console.log("could not install rom from file", file.name);
+                }
+            } catch (e) {
+                console.log("could not read rom file", e);
+            }
         }, false);
+   };
 
-        document.getElementById(id_dropzone).addEventListener("drop", function(e: any) {
-            drop_handler(e);
-        }, false);
+   bindFirmwareRomPicker('button_firmware_kernal', 'firmware_kernal_file', 'kernal.rom');
+   bindFirmwareRomPicker('button_firmware_basic', 'firmware_basic_file', 'basic.rom');
+   bindFirmwareRomPicker('button_firmware_chargen', 'firmware_chargen_file', 'charset.rom');
+   bindFirmwareRomPicker('button_firmware_1541', 'firmware_1541_file', '1541.rom');
+   try { refresh_firmware_panel_status(); } catch (e) {}
 
-        document.getElementById(id_delete).addEventListener("click", function(e: any) {
-            save_setting(id_local_storage, null);
-            load_roms(true);
-        }, false);
-    }
-    bindROMUI('rom_basic', 'button_delete_basic', "basic_rom.bin");
-   
-    bindROMUI('rom_kernal', 'button_delete_kernal', "kernal_rom.bin");
-   
-    bindROMUI('rom_charset', 'button_delete_char_rom', "char_rom.bin");
-   
-    bindROMUI('rom_disk_drive', 'button_delete_disk_drive_rom', "vc1541_rom.bin");
-   
-
-//---- rom dialog end
+//---- firmware panel ROM pickers end
 
     document.addEventListener('keyup', keyup, false);
     document.addEventListener('keydown', keydown, false);

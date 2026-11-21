@@ -1,1 +1,1 @@
-place your roms which should be embedded here
+Bundled MEGA65 Open ROMs (KERNAL/BASIC/CHARGEN). Never ship Commodore proprietary dumps.
