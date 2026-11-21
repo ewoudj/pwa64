@@ -327,7 +327,7 @@ function load_parameter_link()
     if(parameter_link != null)
     {
         setTimeout(() => {
-            get_data_collector("csdb").run_link("call_parameter", 0,parameter_link);            
+            run_media_link("call_parameter", 0, parameter_link);
         }, 200);
     }
 }
@@ -707,47 +707,7 @@ async function drop_handler(ev) {
             }
             else if (item.kind == "string") 
             {
-                var dropped_uri = dt.getData("text"); //dt.getData("text/uri-list");
-                //e.g. dropped_uri=https://csdb.dk/release/download.php?id=244060"
-
-/*   old way ...
-                var dropped_html = dt.getData("text/html");
-                //              e.g. dropped_html =
-                //                "<meta http-equiv="Content-Type" content="text/html;charset=UTF-8">
-                //                <a href="https://csdb.dk/release/download.php?id=244060">http://csdb.dk/getinternalfile.php/205910/joyride.prg</a>"
-                var dropped_id_and_name = dropped_html.match(`id=([0-9]+)">(https?://csdb.dk/getinternalfile.php/.*?)</a>`); 
-                if(dropped_id_and_name != null && dropped_id_and_name.length>1)
-                {
-                    var id = dropped_id_and_name[1];
-                    var title_name = dropped_id_and_name[2].split("/");
-                    title_name = title_name[title_name.length-1];
-                    var parameter_link = dropped_id_and_name[2];
-                    setTimeout(() => {
-                        get_data_collector("csdb").run_link(title_name, id ,parameter_link);            
-                    }, 200);
-                }
-*/
-                if(dropped_uri.startsWith("https://csdb.dk/release/download.php?id="))
-                {
-                    setTimeout(() => {
-                        get_data_collector("csdb").run_link("call_parameter", -1,dropped_uri);            
-                    }, 150);
-                }
-                else if(dropped_uri.startsWith("https://csdb.dk/release/?id="))
-                {
-                    $('#snapshotModal').modal('show');                    
-
-                    //current_browser_datasource
-                    await switch_collector("csdb");
-                    current_browser_datasource="csdb";
-
-                    $('#search').val(dropped_uri);
-                    document.getElementById('search_symbol').click();
-                }
-                else
-                {
-                    alert("Sorry only C64-Files, CSDb-release-links or CSDb-download-links are currently supported by vc64web ...");
-                }
+                alert("Sorry only C64 files (.g64 .d64 .t64 .crt .prg .tap .vc64 .zip) are currently supported.");
                 break;
             }
         }
@@ -2421,9 +2381,16 @@ function InitWrappers() {
         $(btn).attr("title", tip).attr("data-original-title", tip);
     };
 
+    // SteamOS settings: left section nav
+    var steamos_active_section = 'system';
+
     $('#navbar').on('hide.bs.collapse', function () {
         //close all open tooltips on hiding navbar
         hide_all_tooltips();
+        if(steamos_active_section === 'state' && is_running())
+        {
+            try{wasm_run();} catch (e: any) {}
+        }
         document.body.classList.remove('menu-panel-open');
         set_menu_toggle_icon(false);
     });
@@ -2435,10 +2402,14 @@ function InitWrappers() {
 
     $('#navbar').on('shown.bs.collapse', function () {
         refresh_steamos_settings_panel();
+        if(steamos_active_section === 'state')
+        {
+            try { load_browser('snapshots'); } catch (e: any) { console.error(e); }
+        }
     });
 
-    // SteamOS settings: left section nav
     steamos_show_section = function(sectionId: any) {
+        const leaving_state = steamos_active_section === 'state' && sectionId !== 'state';
         const items = document.querySelectorAll('.sd-nav-item');
         const panels = document.querySelectorAll('.sd-panel');
         items.forEach((el: any) => {
@@ -2453,6 +2424,15 @@ function InitWrappers() {
         });
         const content = document.querySelector('.sd-content');
         if(content) content.scrollTop = 0;
+        steamos_active_section = sectionId;
+        if(leaving_state && is_running())
+        {
+            try{wasm_run();} catch (e: any) {}
+        }
+        if(sectionId === 'state')
+        {
+            try { load_browser('snapshots'); } catch (e: any) { console.error(e); }
+        }
         if(sectionId === 'drives' || sectionId === 'performance' || sectionId === 'about')
             refresh_steamos_settings_panel();
     };
@@ -3128,24 +3108,6 @@ key_haptic_feedback_switch.change( function() {
     set_key_haptic_feedback(this.checked);
 });
 
-//--
-let set_csdb_count = function (choice: any) {
-    $(`#button_csdb_count`).text('each chart category shows = '+choice);
-    current_csdb_count=choice;
-    get_data_collector("csdb").loaded_feeds=null; //reset feed cache
-    save_setting("csdb_count",choice);   
-}
-current_csdb_count=load_setting("csdb_count", "25");
-set_csdb_count(current_csdb_count);
-
-$(`#choose_csdb_count a`).click(function () 
-{
-    let choice=$(this).text();
-    set_csdb_count(choice);
-    steamos_settings_focus();
-});
-
-
 //----
     webgl_switch = $('#webgl_switch');
     var use_webgl=load_setting('use_webgl', false);
@@ -3751,7 +3713,10 @@ $('.layer').change( function(event: any) {
         save_snapshot(app_name, snapshot_buffer.slice(0,snap_obj.size));
    
         $("#modal_take_snapshot").modal('hide');
-        //document.getElementById('canvas').focus();
+        if(document.querySelector('#sd-section-state.active'))
+        {
+            try { load_browser('snapshots'); } catch (e: any) { console.error(e); }
+        }
     });
 
     $('#modal_settings').on('show.bs.modal', function() 

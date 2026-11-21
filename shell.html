@@ -128,6 +128,9 @@
     <button type="button" class="sd-nav-item active" data-sd-section="system" aria-label="System" title="System">
   <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5h-4.3l1.4 2.5H16a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2h1.4L10.8 16H6.5A2.5 2.5 0 0 1 4 13.5v-7Z" stroke="currentColor" stroke-width="1.5"/><path d="M7 8.5h10M7 11.5h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
   <span class="sd-nav-label">System</span>
+</button><button type="button" class="sd-nav-item" data-sd-section="state" aria-label="State" title="State">
+  <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="7.5" width="14" height="11" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M5 10H3.75A1.25 1.25 0 0 1 2.5 8.75v-2A1.25 1.25 0 0 1 3.75 5.5h13A1.25 1.25 0 0 1 18 6.75V8.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M9 12.5h6M9 15.5h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+  <span class="sd-nav-label">State</span>
 </button><button type="button" class="sd-nav-item" data-sd-section="display" aria-label="Display" title="Display">
   <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M8 19.5h8M12 16.5v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
   <span class="sd-nav-label">Display</span>
@@ -178,31 +181,12 @@
           <input type="checkbox" class="custom-control-input" id="max_speed_switch" />
           <label class="custom-control-label" for="max_speed_switch"></label>
         </div></div>
-</div></div><div class="sd-group"><div class="sd-group-title">STATE & MEDIA</div><div class="sd-row ">
-  <div class="sd-row-text">
-    <div class="sd-row-label">Save state</div>
-    <div class="sd-row-desc">Capture a snapshot of the running machine</div>
-  </div>
-  <div class="sd-row-control"><button type="button" id="button_take_snapshot" class="sd-btn sd-btn-accent" >Save state</button></div>
-</div><div class="sd-row ">
+</div></div><div class="sd-group"><div class="sd-group-title">MEDIA</div><div class="sd-row ">
   <div class="sd-row-text">
     <div class="sd-row-label">Export disk 8</div>
     <div class="sd-row-desc">Save the disk currently in drive 8</div>
   </div>
   <div class="sd-row-control"><button type="button" id="button_export_disk8" class="sd-btn" title="export the current state of disk in drive 8" >Export</button></div>
-</div><div class="sd-row ">
-  <div class="sd-row-text">
-    <div class="sd-row-label">Snapshots / CSDb</div>
-    <div class="sd-row-desc">Browse saved snapshots and CSDb charts</div>
-  </div>
-  <div class="sd-row-control"><span data-toggle="modal" data-target="#snapshotModal">
-        <button type="button" id="button_snapshots" class="btn btn-sm icon sd-icon-btn" data-toggle="tooltip" data-placement="top" title="snapshot / scene browser">
-          <svg class="bi bi-collection-fill" width="1.6em" height="auto" viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-            <rect width="16" height="10" rx="1.5" transform="matrix(1 0 0 -1 0 14.5)"/>
-            <path fill-rule="evenodd" d="M2 3a.5.5 0 0 0 .5.5h11a.5.5 0 0 0 0-1h-11A.5.5 0 0 0 2 3zm2-2a.5.5 0 0 0 .5.5h7a.5.5 0 0 0 0-1h-7A.5.5 0 0 0 4 1z"/>
-          </svg>
-        </button>
-      </span></div>
 </div><div class="sd-row ">
   <div class="sd-row-text">
     <div class="sd-row-label">Action buttons</div>
@@ -220,7 +204,7 @@
     <div class="sd-row-desc">Drop or pick .g64 .d64 .t64 .crt .prg .tap .vc64 .zip</div>
   </div>
   <div class="sd-row-control"><form id="theFileInput">
-        <div id="drop_zone" class="px-1 sd-drop" data-toggle="tooltip" data-placement="bottom" title="drop .g64 .d64 .t64 .crt .prg .tap .vc64 .zip files or links from CSDb.dk into here, or just click into the drop zone">
+        <div id="drop_zone" class="px-1 sd-drop" data-toggle="tooltip" data-placement="bottom" title="drop .g64 .d64 .t64 .crt .prg .tap .vc64 .zip files here, or click to pick a file">
           file slot
         </div>
         <input id="filedialog" name="theFileDialog" type="file" style="position:absolute;left:-9999px;" >
@@ -270,6 +254,27 @@
         <option value="mouse">mouse</option>
       </select></div>
 </div></div>
+</section><section class="sd-panel" id="sd-section-state" data-sd-section="state" hidden>
+  <h2 class="sd-title">State</h2>
+  <div class="sd-group"><div class="sd-group-title">SAVE</div><div class="sd-row ">
+  <div class="sd-row-text">
+    <div class="sd-row-label">Save state</div>
+    <div class="sd-row-desc">Capture a snapshot of the running machine</div>
+  </div>
+  <div class="sd-row-control"><button type="button" id="button_take_snapshot" class="sd-btn sd-btn-accent" >Save state</button></div>
+</div></div>
+  <div class="sd-group"><div class="sd-group-title">SNAPSHOTS</div>
+  <div class="sd-state-search input-group">
+    <div class="input-group-prepend">
+      <span class="input-group-text" id="search_symbol" role="button" tabindex="0" aria-label="Search snapshots"><svg width="1.2em" height="1.2em" viewBox="0 0 16 16" class="bi bi-search" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+        <path fill-rule="evenodd" d="M10.442 10.442a1 1 0 0 1 1.415 0l3.85 3.85a1 1 0 0 1-1.414 1.415l-3.85-3.85a1 1 0 0 1 0-1.415z"/>
+        <path fill-rule="evenodd" d="M6.5 12a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM13 6.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0z"/>
+      </svg></span>
+    </div>
+    <input id="search" type="text" class="form-control" placeholder="search snapshots (local browser storage)" aria-label="search snapshots">
+  </div>
+  <div id="container_snapshots" class="container scrollx-group sd-state-list"></div>
+</div>
 </section><section class="sd-panel" id="sd-section-display" data-sd-section="display" hidden>
   <h2 class="sd-title">Display</h2>
   <div class="sd-group"><div class="sd-group-title">APPEARANCE</div><div class="sd-row ">
@@ -747,23 +752,12 @@
 </div><div class="sd-row ">
   <div class="sd-row-text">
     <div class="sd-row-label">Save auto snapshots</div>
-    <div class="sd-row-desc">Auto snapshots appear in the first row of the snapshot browser</div>
+    <div class="sd-row-desc">Auto snapshots appear in the first row of the State section</div>
   </div>
   <div class="sd-row-control"><div class="custom-control custom-switch sd-switch">
   <input type="checkbox" class="custom-control-input" id="auto_snapshot_switch" />
   <label class="custom-control-label" for="auto_snapshot_switch"></label>
 </div></div>
-</div></div><div class="sd-group"><div class="sd-group-title">SCENE BROWSER</div><div class="sd-row">
-  <div class="sd-row-text"><div class="sd-row-label">CSDb chart entries</div><div class="sd-row-desc">Entries shown per chart category in the scene browser</div></div>
-  <div class="sd-row-control"><div class="dropdown">
-    <button id="button_csdb_count" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">each chart category shows = 25 entries</button>
-    <div id="choose_csdb_count" class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
-      <a class="dropdown-item" href="#">25 entries</a>
-      <a class="dropdown-item" href="#">50 entries</a>
-      <a class="dropdown-item" href="#">75 entries</a>
-      <a class="dropdown-item" href="#">100 entries</a>
-    </div>
-  </div></div>
 </div></div>
 </section><section class="sd-panel" id="sd-section-about" data-sd-section="about" hidden>
   <h2 class="sd-title">About</h2>
@@ -824,61 +818,12 @@ The operators or creators of external web resources are soley responsible for th
 </div>
 
 
-    <!-- Modal snapshot-->
-    <div class="modal fade" id="snapshotModal" tabindex="-1" role="dialog"  aria-hidden="true">
-      <div id="view_detail" style="display: none;" tabindex="-1" >
-        <button type="button" id="detail_back">
-<svg width="1.6em" height="1.6em" viewBox="0 0 16 16" class="bi bi-arrow-left" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-  <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"/>
-</svg>
-        </button>
-        <div id="detail_content"></div>
-      </div>
-      <div class="modal-dialog modal-xl" role="document">
-        <div class="modal-content">
-          <div class="modal-header">           
-            <div class="row" style="width: 100%">
-              <div class="col-sm mt-2 btn-group btn-group-toggle" data-toggle="buttons">
-                <label class="btn btn-primary active">
-                  <input type="radio" name="options" id="sel_browser_snapshots" checked> snapshots
-                </label>
-                <label class="btn btn-secondary">
-                  <input type="radio" name="options" id="sel_browser_csdb"> CSDb.dk
-                </label>
-              </div>
-              <div class="col-sm mt-2 input-group">
-                <div class="input-group-prepend">
-                  <span class="input-group-text" id="search_symbol"><svg width="1.2em" height="1.2em" viewBox="0 0 16 16" class="bi bi-search" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-                    <path fill-rule="evenodd" d="M10.442 10.442a1 1 0 0 1 1.415 0l3.85 3.85a1 1 0 0 1-1.414 1.415l-3.85-3.85a1 1 0 0 1 0-1.415z"/>
-                    <path fill-rule="evenodd" d="M6.5 12a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM13 6.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0z"/>
-                  </svg></span>
-                </div>
-                <input id="search" type="text" class="form-control" placeholder="search snapshots (local browser storage)" aria-label="search">
-              </div>
-            </div>
-            <div id="div_like" class="mt-2 mr-1"></div>
-            <button type="button" class="close px-1 py-0" data-dismiss="modal" aria-label="Close">
-              <span aria-hidden="true">&times;</span>
-            </button>
-          </div>
-          <div class="modal-body">
-          <div id="container_snapshots" class="container scrollx-group">
-          </div><!-- container end-->
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
-          </div>
-        </div>
-      </div>
-    </div>
-    <!-- end of Modal snapshot-->
-
     <!-- modal roms-->
-    <div class="modal fade" id="modal_roms" tabindex="-1" role="dialog" aria-labelledby="snapshotModalLabel" aria-hidden="true">
+    <div class="modal fade" id="modal_roms" tabindex="-1" role="dialog" aria-labelledby="romsModalLabel" aria-hidden="true">
       <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
           <div class="modal-header">
-            <h5 class="modal-title" id="snapshotModalLabel"><img src="img/vc64web.png" style="height: 50px;" />&nbsp;SYSTEM ROMS</h5>
+            <h5 class="modal-title" id="romsModalLabel"><img src="img/vc64web.png" style="height: 50px;" />&nbsp;SYSTEM ROMS</h5>
             <button type="button" class="close" data-dismiss="modal" aria-label="Close">
               <span aria-hidden="true">&times;</span>
             </button>

@@ -921,6 +921,31 @@ button[id^="detail_run"] {
     background-color: #0062cc;
     border: none;
     color: var(--light);
+    cursor: pointer;
+}
+
+.sd-state-search {
+    margin: 0.35rem 0 0.75rem;
+    max-width: 28rem;
+}
+.sd-state-search #search {
+    min-height: 2.75rem;
+    font-size: 1rem;
+}
+.sd-state-search #search_symbol {
+    min-width: 2.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.sd-state-list {
+    padding-left: 0;
+    padding-right: 0;
+    max-width: 100%;
+}
+.sd-state-list .card {
+    background: var(--sd-row, #21262d);
+    border: 1px solid rgba(255,255,255,0.06);
 }
 
 #alert_wait {
