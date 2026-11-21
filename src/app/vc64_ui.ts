@@ -96,6 +96,7 @@ add_click=function(element: any, handler: any) {
     });
 
     let btn =document.getElementById(element)
+    if(!btn) return;
     let animating = false;
     btn.addEventListener('animationend', () => {
         btn.classList.remove('pop');
@@ -2757,10 +2758,6 @@ function retro_shell_touchmove(e: any)
     e.preventDefault();
 }
 
-add_click("button_retro_shell", function() {
-    $('#modal_retro_shell').modal('toggle');
-});
-
 $('#modal_retro_shell').on('shown.bs.modal', function() {
     document.body.classList.add('retro-shell-open');
     // this overlay is chrome-less and meant to coexist with the top navbar, so
@@ -2855,27 +2852,6 @@ $('#modal_retro_shell').on('hidden.bs.modal', function() {
     symbolic_mapping_switch.change( function() {
         use_symbolic_map=this.checked;
         save_setting('use_symbolic_map', use_symbolic_map);
-    });
-
-//------ RetroShell enabled (shows/hides the top-bar icon)
-    retro_shell_enabled_switch = $('#retro_shell_enabled_switch');
-    set_retro_shell_enabled = function(value: any){
-        if(value)
-        {
-            $('#button_retro_shell').show();
-            $('#retro_shell_enabled_help').text('The RetroShell icon is now shown in the menu bar. Open RetroShell to debug, explore the c64 chipset, tweak settings, and more.');
-        }
-        else
-        {
-            $('#button_retro_shell').hide();
-            $('#retro_shell_enabled_help').text('The RetroShell icon is hidden from the menu bar.');
-        }
-        retro_shell_enabled_switch.prop('checked', value);
-    }
-    set_retro_shell_enabled(load_setting('retro_shell_enabled', false));
-    retro_shell_enabled_switch.change( function() {
-        save_setting('retro_shell_enabled', this.checked);
-        set_retro_shell_enabled(this.checked);
     });
 
 //----
@@ -3309,35 +3285,13 @@ wake_lock_switch.change( function() {
     save_setting('wake_lock', use_wake_lock);
 });
 //---
-fullscreen_switch = $('#button_fullscreen');
-if(document.fullscreenEnabled)
-{
-    fullscreen_switch.show();
-    svg_fs_on=`<path d="M1.5 1a.5.5 0 0 0-.5.5v4a.5.5 0 0 1-1 0v-4A1.5 1.5 0 0 1 1.5 0h4a.5.5 0 0 1 0 1h-4zM10 .5a.5.5 0 0 1 .5-.5h4A1.5 1.5 0 0 1 16 1.5v4a.5.5 0 0 1-1 0v-4a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 1-.5-.5zM.5 10a.5.5 0 0 1 .5.5v4a.5.5 0 0 0 .5.5h4a.5.5 0 0 1 0 1h-4A1.5 1.5 0 0 1 0 14.5v-4a.5.5 0 0 1 .5-.5zm15 0a.5.5 0 0 1 .5.5v4a1.5 1.5 0 0 1-1.5 1.5h-4a.5.5 0 0 1 0-1h4a.5.5 0 0 0 .5-.5v-4a.5.5 0 0 1 .5-.5z"/>`;
-    $('#svg_fullscreen').html(svg_fs_on);
-
-    addEventListener("fullscreenchange", () => {
-        $('#svg_fullscreen').html(
-            document.fullscreenElement?
-            `<path d="M5.5 0a.5.5 0 0 1 .5.5v4A1.5 1.5 0 0 1 4.5 6h-4a.5.5 0 0 1 0-1h4a.5.5 0 0 0 .5-.5v-4a.5.5 0 0 1 .5-.5zm5 0a.5.5 0 0 1 .5.5v4a.5.5 0 0 0 .5.5h4a.5.5 0 0 1 0 1h-4A1.5 1.5 0 0 1 10 4.5v-4a.5.5 0 0 1 .5-.5zM0 10.5a.5.5 0 0 1 .5-.5h4A1.5 1.5 0 0 1 6 11.5v4a.5.5 0 0 1-1 0v-4a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 1-.5-.5zm10 1a1.5 1.5 0 0 1 1.5-1.5h4a.5.5 0 0 1 0 1h-4a.5.5 0 0 0-.5.5v4a.5.5 0 0 1-1 0v-4z"/>`:
-            svg_fs_on
-        );
-        $('#svg_fullscreen').attr("data-original-title",
-            document.fullscreenElement? "exit fullscreen":"fullscreen"
-        );
-    });
-
-    add_click("button_fullscreen",()=>{	
-        if(!document.fullscreenElement)
-            document.documentElement.requestFullscreen({navigationUI: "hide"});
-        else
-            document.exitFullscreen();            
-    });
-}
-else
-{
-    fullscreen_switch.hide();
-}
+add_click("button_fullscreen",()=>{
+    if(!document.fullscreenEnabled) return;
+    if(!document.fullscreenElement)
+        document.documentElement.requestFullscreen({navigationUI: "hide"});
+    else
+        document.exitFullscreen();
+});
 //------
 
 $('.layer').change( function(event: any) {
