@@ -528,7 +528,7 @@ function message_handler_queue_worker(msg, data1, data2)
 //        wasm_get_config= Module.cwrap('wasm_get_config', 'number', ['string']);
         let vic = wasm_get_config("OPT_VIC_REVISION");
         let vic_rev=["PAL 50Hz 6569","PAL 50Hz 6569 R3","PAL 50Hz 8565","NTSC 60Hz 6567 R56A","NTSC 60Hz 6567","NTSC 60Hz 8562"];
-        if(0 <= vic && vic<vic_rev.length) $("#button_vic_rev").text("vicII rev "+ vic_rev[vic]);
+        if(0 <= vic && vic<vic_rev.length) $("#button_vic_rev").text(vic_rev[vic]);
     }
     else if(msg == "MSG_CPU_JAMMED")
     {
@@ -2491,17 +2491,17 @@ function InitWrappers() {
             {
                 let mem=traits.crt.replace("REU","")/1024;
                 mem = mem<1024 ? `${mem} KB`:`${mem/1024} MB` ;
-                $("#button_expansion_ram").text("RAM expansion = REU "+mem);
+                $("#button_expansion_ram").text("REU "+mem);
             }
             else if(traits.crt.startsWith("GeoRam"))
             {
               let mem=traits.crt.replace("GeoRam","")/1024;
               mem = mem<1024 ? `${mem} KB`:`${mem/1024} MB` ;
-              $("#button_expansion_ram").text("RAM expansion = GeoRAM "+mem);
+              $("#button_expansion_ram").text("GeoRAM "+mem);
             }
             else
             {
-                $("#button_expansion_ram").text("RAM expansion = none");
+                $("#button_expansion_ram").text("none");
             }
         } catch (e: any) {}
         try { show_browser_storage_info(); } catch (e: any) {}
@@ -2552,7 +2552,7 @@ function InitWrappers() {
         let drv8_connected = wasm_get_config("DRIVE_CONNECT",8)==1;
         let drv9_connected = wasm_get_config("DRIVE_CONNECT",9)==1;
 
-        $("#button_floppy_drive_count").text(`connected drives = ${drv8_connected && drv9_connected ? "two" : "one"}`);
+        $("#button_floppy_drive_count").text(drv8_connected && drv9_connected ? "two" : "one");
         $('#div_drives').html(`
             ${drv8_connected?"<span style='display:inline-block'>drive 8 <svg style='width:1.5em;height:1.5em'><use xlink:href='img/sprites.svg#floppy_cable'/></svg></span>":""} 
             ${drv9_connected?"<span style='display:inline-block'>drive 9 <svg style='width:1.5em;height:1.5em'><use xlink:href='img/sprites.svg#floppy_cable'/></svg></span><br>"
@@ -2566,7 +2566,7 @@ set_floppy_drive_count(load_setting('floppy_drive_count', '1'));
 
 
 function set_floppy_drive_count(drive_count: any) {
-    $("#button_floppy_drive_count").text(`connected drives = ${drive_count==1?"one":"two"}`);
+    $("#button_floppy_drive_count").text(drive_count==1?"one":"two");
     wasm_configure("DRIVE9_CONNECT",  drive_count==2);
     show_drive_config();
 }
@@ -2958,7 +2958,7 @@ $('#modal_retro_shell').on('hidden.bs.modal', function() {
 //----
 
   let set_vbk_choice = function (choice: any) {
-        $(`#button_vbk_touch`).text('keycap touch behaviour='+choice);
+        $(`#button_vbk_touch`).text(choice);
         current_vbk_touch=choice;
         save_setting("vbk_touch",choice);   
 
@@ -2979,7 +2979,7 @@ $('#modal_retro_shell').on('hidden.bs.modal', function() {
     });
 //---
 let set_vjoy_choice = function (choice: any) {
-    $(`#button_vjoy_touch`).text('positioning='+choice);
+    $(`#button_vjoy_touch`).text(choice);
     current_vjoy_touch=choice;
     
     let need_re_register=false;
@@ -3038,7 +3038,7 @@ $(`#choose_vjoy_touch a`).click(function ()
 set_vjoy_dead_zone(load_setting('vjoy_dead_zone', 14));
 function set_vjoy_dead_zone(vjoy_dead_zone: any) {
     rest_zone=vjoy_dead_zone;
-    $("#button_vjoy_dead_zone").text(`virtual joysticks dead zone=${vjoy_dead_zone}`);
+    $("#button_vjoy_dead_zone").text(String(vjoy_dead_zone));
 }
 $('#choose_vjoy_dead_zone a').click(function () 
 {
@@ -3052,7 +3052,7 @@ $('#choose_vjoy_dead_zone a').click(function ()
 set_keycap_size(load_setting('keycap_size', '1.00'));
 function set_keycap_size(keycap_size: any) {
     document.querySelector(':root').style.setProperty('--keycap_zoom', keycap_size);
-    $("#button_keycap_size").text(`keycap size=${keycap_size}`);
+    $("#button_keycap_size").text(String(keycap_size));
 }
 $('#choose_keycap_size a').click(function () 
 {
@@ -3067,7 +3067,7 @@ function set_keyboard_bottom_margin(keyboard_bottom_margin: any) {
     document.querySelector(':root').style.
         setProperty('--keyboard_bottom_margin', 
             keyboard_bottom_margin==='auto' ? 'env(safe-area-inset-bottom)':keyboard_bottom_margin);
-    $("#button_keyboard_bottom_margin").text(`keyboard bottom margin=${keyboard_bottom_margin}`);
+    $("#button_keyboard_bottom_margin").text(String(keyboard_bottom_margin));
 }
 $('#choose_keyboard_bottom_margin a').click(function () 
 {
@@ -3080,7 +3080,7 @@ $('#choose_keyboard_bottom_margin a').click(function ()
 set_keyboard_sound_volume(load_setting('keyboard_sound_volume', '50'));
 function set_keyboard_sound_volume(volumne: any) {
     keyboard_sound_volume = 0.01 * volumne;
-    $("#button_keyboard_sound_volume").text(`key press sound volume=${volumne}%`);
+    $("#button_keyboard_sound_volume").text(`${volumne}%`);
 }
 $('#choose_keyboard_sound_volume a').click(function () 
 {
@@ -3093,7 +3093,7 @@ $('#choose_keyboard_sound_volume a').click(function ()
 set_keyboard_transparency(load_setting('keyboard_transparency', '0'));
 function set_keyboard_transparency(value: any) {
     document.querySelector(':root').style.setProperty('--keyboard_opacity', `${100-value}%`);
-    $("#button_keyboard_transparency").text(`keyboard transparency=${value}%`);
+    $("#button_keyboard_transparency").text(`${value}%`);
 }
 $('#choose_keyboard_transparency a').click(function () 
 {
@@ -3716,17 +3716,17 @@ $('.layer').change( function(event: any) {
         {
             let mem=traits.crt.replace("REU","")/1024;
             mem = mem<1024 ? `${mem} KB`:`${mem/1024} MB` ;
-            $("#button_expansion_ram").text("RAM expansion = REU "+mem);
+            $("#button_expansion_ram").text("REU "+mem);
         }
         else if(traits.crt.startsWith("GeoRam"))
         {
           let mem=traits.crt.replace("GeoRam","")/1024;
           mem = mem<1024 ? `${mem} KB`:`${mem/1024} MB` ;
-          $("#button_expansion_ram").text("RAM expansion = GeoRAM "+mem);
+          $("#button_expansion_ram").text("GeoRAM "+mem);
         }
         else
         {
-            $("#button_expansion_ram").text("RAM expansion = none");
+            $("#button_expansion_ram").text("none");
         }
         
     });
@@ -3752,7 +3752,7 @@ This discrepancy can lead to stuttering or jumpy movement, depending on the cont
 
     current_speed=100;
     set_speed = function (new_speed: any) {
-        $("#button_speed").text("speed & frame sync = "+new_speed);
+        $("#button_speed").text(new_speed);
         $('#speed_text').html(speed_text[new_speed]);
 
         selected_speed = new_speed.replaceAll("%","").replaceAll(" ","");
@@ -3776,7 +3776,7 @@ This discrepancy can lead to stuttering or jumpy movement, depending on the cont
     set_speed(load_setting("frame_sync","100%"));
 //--
 set_run_ahead = function (run_ahead: any) {
-    $("#button_run_ahead").text("run ahead = "+run_ahead);
+    $("#button_run_ahead").text(run_ahead);
     wasm_configure("OPT_EMU_RUN_AHEAD", 
         run_ahead.toString().replace("frames","").replace("frame",""));
 }
@@ -3789,7 +3789,7 @@ $('#choose_run_ahead a').click(function ()
 });
 //--- REU
 set_expansion_ram = function (expansion: any) {
-    $("#button_expansion_ram").text("RAM expansion = "+expansion);
+    $("#button_expansion_ram").text(expansion);
     let isREU = expansion.includes("REU");
 
     let value = expansion.replace("REU","").replace("GeoRAM","").replace("KB","").trim();
@@ -3813,7 +3813,7 @@ $('#choose_expansion_ram a').click(function ()
 
 //---
 set_vic_rev = function (vic_rev: any) {
-    $("#button_vic_rev").text("vicII rev "+vic_rev);
+    $("#button_vic_rev").text(vic_rev);
     wasm_configure(vic_rev);
     PAL_VIC=vic_rev.includes("PAL");;
     scaleVMCanvas();
@@ -3829,7 +3829,7 @@ $('#choose_vic_rev a').click(function ()
 });
 
     set_sid_model = function (sid_model: any) {
-        $("#button_sid_model").text("sid model "+sid_model);
+        $("#button_sid_model").text(sid_model);
         wasm_set_sid_model(parseInt(sid_model));
     }
     set_sid_model(load_setting('sid_model', '8580'));
@@ -3843,7 +3843,7 @@ $('#choose_vic_rev a').click(function ()
     });
 
     set_2nd_sid = function (sid_addr: any) {
-        $("#button_2nd_sid").text("2nd sid "+sid_addr);
+        $("#button_2nd_sid").text(sid_addr);
         if(sid_addr == "disabled")
         {
             wasm_set_2nd_sid(0);
