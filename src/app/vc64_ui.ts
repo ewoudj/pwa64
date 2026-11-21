@@ -540,11 +540,87 @@ function message_handler_queue_worker(msg, data1, data2)
 rs232_message = "";
 //rs232_message=[];
 
-async function installRomBytes(rom_name, byteArray){
+function rom_meta_key(storage_key){
+    return storage_key + ".meta";
+}
+
+function set_rom_slot_meta(storage_key, meta){
+    try {
+        local_storage_set(rom_meta_key(storage_key), JSON.stringify(meta));
+    } catch (e) {}
+}
+
+function get_rom_slot_meta(storage_key){
+    try {
+        var raw = local_storage_get(rom_meta_key(storage_key));
+        if(raw == null) return null;
+        return JSON.parse(raw);
+    } catch (e) {
+        return null;
+    }
+}
+
+function clear_rom_slot_meta(storage_key){
+    try { local_storage_remove(rom_meta_key(storage_key)); } catch (e) {}
+}
+
+function format_open_roms_status(fileName){
+    var name = (fileName && String(fileName).trim()) ? String(fileName).trim() : "";
+    return name ? ("MEGA65 Open ROMs · " + name) : "MEGA65 Open ROMs";
+}
+
+function format_firmware_rom_status(storage_key, info_key, empty_text){
+    if(local_storage_get(storage_key) == null)
+    {
+        return empty_text;
+    }
+
+    var meta = get_rom_slot_meta(storage_key);
+    if(meta)
+    {
+        if(meta.source === "open-roms")
+        {
+            return format_open_roms_status(meta.fileName);
+        }
+        if(meta.fileName && String(meta.fileName).trim())
+        {
+            return String(meta.fileName).trim();
+        }
+        if(meta.label && String(meta.label).trim())
+        {
+            return String(meta.label).trim();
+        }
+    }
+
+    try {
+        var title = JSON.parse(wasm_rom_info())[info_key];
+        var title_text = (title && String(title).trim()) ? String(title).trim() : "";
+        if(title_text && title_text !== "Unknown ROM")
+        {
+            // Older installs have no meta — map Open ROM core titles to a clear identity.
+            if(title_text.startsWith("M.E.G.A") || /open\s*rom/i.test(title_text))
+            {
+                return "MEGA65 Open ROMs";
+            }
+            return title_text;
+        }
+    } catch (e) {}
+
+    return "Installed";
+}
+
+async function installRomBytes(rom_name, byteArray, meta){
     var romtype = wasm_loadfile(rom_name, byteArray, byteArray.byteLength);
     if(romtype != "")
     {
-        local_storage_set(romtype+".bin", ToBase64(byteArray));
+        var storage_key = romtype + ".bin";
+        local_storage_set(storage_key, ToBase64(byteArray));
+        var slot_meta = meta || { source: "file", fileName: rom_name };
+        if(!slot_meta.fileName && rom_name)
+        {
+            slot_meta.fileName = rom_name;
+        }
+        set_rom_slot_meta(storage_key, slot_meta);
         return true;
     }
     return false;
@@ -572,7 +648,11 @@ async function fetchOpenROMS(){
                 var byteArray = new Uint8Array(arrayBuffer);
                 var rom_url_path = response.url.split('/');
                 var rom_name = rom_url_path[rom_url_path.length-1].split('?')[0];
-                if(await installRomBytes(rom_name, byteArray))
+                if(await installRomBytes(rom_name, byteArray, {
+                    source: "open-roms",
+                    fileName: rom_name,
+                    label: "MEGA65 Open ROMs"
+                }))
                 {
                     installed = true;
                     break;
@@ -587,6 +667,7 @@ async function fetchOpenROMS(){
         }
     }));
     load_roms(false);
+    try { refresh_firmware_panel_status(); } catch(e){}
 }
 
 
@@ -600,17 +681,7 @@ function refresh_firmware_panel_status(){
     var set_status = function(el_id, storage_key, info_key, empty_text){
         var el = document.getElementById(el_id);
         if(!el) return;
-        if(local_storage_get(storage_key) == null)
-        {
-            el.textContent = empty_text;
-            return;
-        }
-        try {
-            var title = JSON.parse(wasm_rom_info())[info_key];
-            el.textContent = (title && String(title).trim()) ? String(title) : "Installed";
-        } catch (e) {
-            el.textContent = "Installed";
-        }
+        el.textContent = format_firmware_rom_status(storage_key, info_key, empty_text);
     };
     set_status("firmware_kernal_status", "kernal_rom.bin", "kernal", "Not installed");
     set_status("firmware_basic_status", "basic_rom.bin", "basic", "Not installed");
@@ -630,6 +701,7 @@ function load_roms(install_to_core){
                 if(!romtype.endsWith("rom"))
                 {//in case the core thinks rom is not valid anymore delete it
                     local_storage_remove(item_name);
+                    clear_rom_slot_meta(item_name);
                     return null;
                 }
             }
@@ -4016,10 +4088,14 @@ $('#choose_vic_rev a').click(function ()
             try {
                 var arrayBuffer = await file.arrayBuffer();
                 var byteArray = new Uint8Array(arrayBuffer);
-                var ok = await installRomBytes(forced_rom_name || file.name, byteArray);
+                var ok = await installRomBytes(forced_rom_name || file.name, byteArray, {
+                    source: "file",
+                    fileName: file.name
+                });
                 if(ok)
                 {
                     load_roms(false);
+                    try { refresh_firmware_panel_status(); } catch (e) {}
                     if(typeof required_roms_loaded !== 'undefined' && required_roms_loaded)
                     {
                         try { wasm_reset(); reset_keyboard(); } catch (e) {}
