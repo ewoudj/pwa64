@@ -1,11 +1,13 @@
+// @ts-nocheck
+/** Classic vc64web host script — migrate off @ts-nocheck incrementally. */
 function register_updater()
 {
-    set_settings_cache_value = async function (key, value)
+    set_settings_cache_value = async function (key: any, value: any)
     {
         let settings = await caches.open('settings');
         await settings.put(key, new Response(value) );
     }
-    get_settings_cache_value= async function (key)
+    get_settings_cache_value= async function (key: any)
     {
         try {
             let settings = await caches.open('settings');
@@ -14,7 +16,7 @@ function register_updater()
                 return null;
             return await response.text();    
         }
-        catch(e){
+        catch (e: any){
             console.error(e);
             return "can't read version";
         }
@@ -27,7 +29,7 @@ function register_updater()
         {//no version management then clear all caches
             let keys = await caches.keys();
             console.log('deleting cache files:'+keys);
-            await Promise.all(keys.map(key => caches.delete(key)));
+            await Promise.all(keys.map((key: any) => caches.delete(key)));
         }
         if(typeof sw_version != 'undefined')
         {
@@ -46,7 +48,7 @@ function register_updater()
         $("#div_toast").hide();
     });
 
-    has_installed_version=async function (cache_name){
+    has_installed_version=async function (cache_name: any){
         let cache_names=await caches.keys();
         for(c_name of cache_names)
             if(c_name == cache_name)
@@ -66,13 +68,13 @@ function register_updater()
 
     try{
         //when the serviceworker talks with us ...  
-        navigator.serviceWorker.addEventListener("message", async (evt) => {
+        navigator.serviceWorker.addEventListener("message", async (evt: any) => {
             await get_current_ui_version();
             let cache_names=null;
             try{
                 cache_names=await caches.keys();
             }
-            catch(e)
+            catch (e: any)
             {
                 console.error(e);
                 return;
@@ -234,7 +236,7 @@ function register_updater()
         // ask service worker to send us a version message
         // wait until it is active
         navigator.serviceWorker.ready
-        .then( (registration) => {
+        .then( (registration: any) => {
             if (registration.active) {
                 registration.active.postMessage('version');
             }
@@ -246,7 +248,7 @@ function register_updater()
                 let get_core_version = Module.cwrap('wasm_get_core_version', 'string');
                 return get_core_version();
             }
-            catch(e){
+            catch (e: any){
                 return e.message; 
             }
         }
@@ -263,7 +265,7 @@ function register_updater()
             );
         };
         init_version_display();
-    } catch(e)
+    } catch (e: any)
     {
         console.error(e.message);
     }
@@ -275,7 +277,7 @@ function register_updater()
 {
     while(typeof(Module) === 'undefined')
     {
-        const sleep = (milliseconds) => new Promise(resolve => setTimeout(resolve, milliseconds));
+        const sleep = (milliseconds: any) => new Promise((resolve: any) => setTimeout(resolve, milliseconds));
         await sleep(1000);
     }
     register_updater();

@@ -1,10 +1,12 @@
+// @ts-nocheck
+/** Classic vc64web host script — migrate off @ts-nocheck incrementally. */
 //-- indexedDB API
 _db = null;
 _db_init_called=false;
 _db_wait_counter=0;
 _db_retries=0;
-const _sleep = (milliseconds) => {
-  return new Promise(resolve => setTimeout(resolve, milliseconds));
+const _sleep = (milliseconds: any) => {
+  return new Promise((resolve: any) => setTimeout(resolve, milliseconds));
 }
 async function db(){
   let me_called_init=false;
@@ -46,14 +48,14 @@ async function db(){
 
 
 function initDB() {  
-  window.addEventListener('unhandledrejection', function(event) {
+  window.addEventListener('unhandledrejection', function(event: any) {
     alert("Error: " + event.reason.message);
   });
 
   
   let openReq =  indexedDB.open('vc64db', 4);
 
-  openReq.onupgradeneeded = function (event){
+  openReq.onupgradeneeded = function (event: any){
       let _db = openReq.result;
       switch (event.oldVersion) {
           case 0:
@@ -91,7 +93,7 @@ function initDB() {
 }
 
 
-async function save_snapshot(the_name, the_data) {
+async function save_snapshot(the_name: any, the_data: any) {
   //beim laden in die drop zone den Titel merken
   //dann beim take snapshot, den titel automatisch mitgeben
   //im Snapshotbrowser jeden titel als eigene row darstellen
@@ -105,7 +107,7 @@ async function save_snapshot(the_name, the_data) {
 
   let tx_apps = (await db()).transaction('apps', 'readwrite');
   let req_apps = tx_apps.objectStore('apps').put({title: the_name});
-  req_apps.onsuccess= function(e){ 
+  req_apps.onsuccess= function(e: any){ 
         console.log("wrote app with id="+e.target.result)        
   };
 
@@ -120,13 +122,13 @@ async function save_snapshot(the_name, the_data) {
  
   try {
     let req = tx.objectStore('snapshots').add(the_snapshot);
-    req.onsuccess= function(e){ 
+    req.onsuccess= function(e: any){ 
         console.log("wrote snapshot with id="+e.target.result)        
     };
-    req.onerror = function(e){ 
+    req.onerror = function(e: any){ 
         console.error("could not write snapshot: ",  req.error) 
     };
-  } catch(err) {
+  } catch (err: any) {
     if (err.name == 'ConstraintError') {
       alert("Such snapshot exists already");
     } else {
@@ -135,7 +137,7 @@ async function save_snapshot(the_name, the_data) {
   }
 }
 
-async function get_stored_app_titles(callback_fn)
+async function get_stored_app_titles(callback_fn: any)
 {
   let transaction = (await db()).transaction("apps"); // readonly
   let apps = transaction.objectStore("apps");
@@ -152,16 +154,16 @@ async function get_stored_app_titles(callback_fn)
 }
 
 function stored_app_titles() {
-  return new Promise((resolve, reject) => {
-    get_stored_app_titles((result) => {
+  return new Promise((resolve: any, reject: any) => {
+    get_stored_app_titles((result: any) => {
         resolve(result);
     });
   });
 }
 
-function get_snapshots_for_app_title(app_title)
+function get_snapshots_for_app_title(app_title: any)
 {
-    return new Promise(async (resolve, reject) => {
+    return new Promise(async (resolve: any, reject: any) => {
       let transaction = (await db()).transaction("snapshots"); 
       let snapshots = transaction.objectStore("snapshots");
       let titleIndex = snapshots.index("title");
@@ -174,7 +176,7 @@ function get_snapshots_for_app_title(app_title)
 }
 
 
-async function get_snapshot_per_id(the_id, callback_fn)
+async function get_snapshot_per_id(the_id: any, callback_fn: any)
 {
     let transaction = (await db()).transaction("snapshots"); 
     let snapshots = transaction.objectStore("snapshots");
@@ -186,16 +188,16 @@ async function get_snapshot_per_id(the_id, callback_fn)
     };
 }
 
-function delete_snapshot_per_id(the_id)
+function delete_snapshot_per_id(the_id: any)
 {
   get_snapshot_per_id(the_id, 
-  async function(the_snapshot) {
+  async function(the_snapshot: any) {
     let transaction = (await db()).transaction("snapshots", 'readwrite'); 
     let snapshots = transaction.objectStore("snapshots");
     snapshots.delete(parseInt(the_id));
     //check if this was the last snapshot of the game title 
     get_snapshots_for_app_title(0, the_snapshot.title, 
-      async function (ctx, app_title, snapshot_list) {
+      async function (ctx: any, app_title: any, snapshot_list: any) {
         if(snapshot_list.length == 0)
         {//when it was the last one, then also delete the app title
           let tx_apps = (await db()).transaction("apps", 'readwrite'); 
@@ -211,28 +213,28 @@ function delete_snapshot_per_id(the_id)
 //--- local storage API ---
 
 
-function local_storage_get(name) {
+function local_storage_get(name: any) {
   try{
     return localStorage.getItem(name);
   } 
-  catch(e) {
+  catch (e: any) {
     console.error(e.message);
     return null;
   }  
 }
-function local_storage_set(name, value) {
+function local_storage_set(name: any, value: any) {
   try{
     localStorage.setItem(name,value);
   } 
-  catch(e) {
+  catch (e: any) {
     console.error(e.message);
   }  
 }
-function local_storage_remove(name) {
+function local_storage_remove(name: any) {
   try{
     localStorage.removeItem(name);
   } 
-  catch(e) {
+  catch (e: any) {
     console.error(e.message);
   }  
 }
@@ -240,7 +242,7 @@ function local_storage_remove(name) {
 
 
 
-function load_setting(name, default_value) {
+function load_setting(name: any, default_value: any) {
     var value = local_storage_get(name);
     if(value === null)
     {
@@ -257,7 +259,7 @@ function load_setting(name, default_value) {
     }
 }
 
-function save_setting(name, value) {
+function save_setting(name: any, value: any) {
     if (value!= null) {
       local_storage_set(name, value);
     } else {
@@ -272,15 +274,15 @@ function save_setting(name, value) {
 
 //-------------- custom buttons
 
-function save_new_empty_group(the_name) {
+function save_new_empty_group(the_name: any) {
   save_custom_buttons_scope(the_name, []);
 }
 
-function save_custom_buttons(the_name, the_data) {
+function save_custom_buttons(the_name: any, the_data: any) {
   var app_specific_data=[];
   var global_data=[];
 
-  for(button_def_id in the_data)
+  for (const button_def_id in the_data)
   {
     var button_def=the_data[button_def_id];
     if(button_def.transient !== undefined && button_def.transient)
@@ -302,7 +304,7 @@ function save_custom_buttons(the_name, the_data) {
 
 
 
-async function save_custom_buttons_scope(the_name, the_data) {
+async function save_custom_buttons_scope(the_name: any, the_data: any) {
   let the_custom_buttons = {
     title: the_name,
     data: the_data 
@@ -310,7 +312,7 @@ async function save_custom_buttons_scope(the_name, the_data) {
 
   let tx_apps = (await db()).transaction('apps', 'readwrite');
   let req_apps = tx_apps.objectStore('apps').put({title: the_name});
-  req_apps.onsuccess= function(e){ 
+  req_apps.onsuccess= function(e: any){ 
         console.log("wrote app with id="+e.target.result)        
   };
 
@@ -325,13 +327,13 @@ async function save_custom_buttons_scope(the_name, the_data) {
  
   try {
     let req = tx.objectStore('custom_buttons').put(the_custom_buttons);
-    req.onsuccess= function(e){ 
+    req.onsuccess= function(e: any){ 
         console.log("wrote custom_buttons with id="+e.target.result)        
     };
-    req.onerror = function(e){ 
+    req.onerror = function(e: any){ 
         console.error("could not write custom_buttons: ",  req.error) 
     };
-  } catch(err) {
+  } catch (err: any) {
       throw err;
   }
 }
@@ -339,18 +341,18 @@ async function save_custom_buttons_scope(the_name, the_data) {
 
 
 var buttons_from_mixed_scopes = null;
-function get_custom_buttons(the_app_title, callback_fn)
+function get_custom_buttons(the_app_title: any, callback_fn: any)
 {
   get_custom_buttons_app_scope(the_app_title, 
-    function(the_buttons) {
+    function(the_buttons: any) {
       buttons_from_mixed_scopes = the_buttons;
 
       //add globals
       get_custom_buttons_app_scope('__global_scope__', 
-          function(the_global_buttons) {
+          function(the_global_buttons: any) {
 
               var last_id_in_appscope= buttons_from_mixed_scopes.data.length-1;
-              for(gb_id in the_global_buttons.data)
+              for (const gb_id in the_global_buttons.data)
               {
                 var gb = the_global_buttons.data[gb_id];
                 last_id_in_appscope++;
@@ -365,7 +367,7 @@ function get_custom_buttons(the_app_title, callback_fn)
 }
 
 
-async function get_custom_buttons_app_scope(the_app_title, callback_fn)
+async function get_custom_buttons_app_scope(the_app_title: any, callback_fn: any)
 {
 //  if(_db === undefined)
 //    return;
@@ -379,7 +381,7 @@ async function get_custom_buttons_app_scope(the_app_title, callback_fn)
     request.onsuccess = function() {
         if(request.result !== undefined)
         {
-          for(button_id in request.result.data)
+          for (const button_id in request.result.data)
           {
             var action_button = request.result.data[button_id];
             if(action_button.app_scope === undefined)
@@ -414,7 +416,7 @@ async function get_custom_buttons_app_scope(the_app_title, callback_fn)
         }
     };
   }
-  catch(e)
+  catch (e: any)
   {
     console.error(e.message);
     let empty_custom_buttons = {
@@ -425,7 +427,7 @@ async function get_custom_buttons_app_scope(the_app_title, callback_fn)
   }
 }
 
-async function get_stored_groups(callback_fn)
+async function get_stored_groups(callback_fn: any)
 {
   let transaction = (await db()).transaction("custom_buttons"); // readonly
   let custom_buttons = transaction.objectStore("custom_buttons");
@@ -441,14 +443,14 @@ async function get_stored_groups(callback_fn)
   };    
 }
 function stored_groups() {
-  return new Promise((resolve, reject) => {
-    get_stored_groups((result) => {
+  return new Promise((resolve: any, reject: any) => {
+    get_stored_groups((result: any) => {
         resolve(result);
     });
   });
 }
 
-async function delete_button_group(key)
+async function delete_button_group(key: any)
 {
   let tx_apps = (await db()).transaction("custom_buttons", 'readwrite'); 
   let custom_buttons = tx_apps.objectStore("custom_buttons");

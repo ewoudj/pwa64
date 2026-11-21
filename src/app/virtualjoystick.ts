@@ -1,4 +1,11 @@
-var VirtualJoystick	= function(opts)
+// @ts-nocheck
+/** Classic vc64web host script — migrate off @ts-nocheck incrementally. */
+type VirtualJoystickCtor = ((this: any, opts?: any) => void) & {
+  touchScreenAvailable?: any;
+  prototype: any;
+  [key: string]: any;
+};
+var VirtualJoystick: VirtualJoystickCtor = function(this: any, opts: any)
 {
 	opts			= opts			|| {};
 	this._container		= opts.container	|| document.body;
@@ -55,7 +62,7 @@ var VirtualJoystick	= function(opts)
 	}
 }
 
-VirtualJoystick.prototype.destroy	= function()
+VirtualJoystick.prototype.destroy	= function(this: any)
 {
 	this._container.removeChild(this._baseEl);
 	this._container.removeChild(this._stickEl);
@@ -109,10 +116,10 @@ VirtualJoystick.touchScreenAvailable	= function()
 //										//
 //////////////////////////////////////////////////////////////////////////////////
 
-VirtualJoystick.prototype.deltaX	= function(){ return this._stickX - this._baseX;	}
-VirtualJoystick.prototype.deltaY	= function(){ return this._stickY - this._baseY;	}
+VirtualJoystick.prototype.deltaX	= function(this: any){ return this._stickX - this._baseX;	}
+VirtualJoystick.prototype.deltaY	= function(this: any){ return this._stickY - this._baseY;	}
 rest_zone=12;
-VirtualJoystick.prototype.up	= function(){
+VirtualJoystick.prototype.up	= function(this: any){
 	if( this._pressed === false )	return false;
 	//var deltaX	= this.deltaX();
 	var deltaY	= this.deltaY();
@@ -120,7 +127,7 @@ VirtualJoystick.prototype.up	= function(){
 	//if( Math.abs(deltaX) > 2*Math.abs(deltaY) )	return false;
 	return Math.abs(deltaY)>rest_zone;
 }
-VirtualJoystick.prototype.down	= function(){
+VirtualJoystick.prototype.down	= function(this: any){
 	if( this._pressed === false )	return false;
 	//var deltaX	= this.deltaX();
 	var deltaY	= this.deltaY();
@@ -128,7 +135,7 @@ VirtualJoystick.prototype.down	= function(){
 	//if( Math.abs(deltaX) > 2*Math.abs(deltaY) )	return false;
 	return Math.abs(deltaY)>rest_zone;
 }
-VirtualJoystick.prototype.right	= function(){
+VirtualJoystick.prototype.right	= function(this: any){
 	if( this._pressed === false )	return false;
 	var deltaX	= this.deltaX();
 	//var deltaY	= this.deltaY();
@@ -136,7 +143,7 @@ VirtualJoystick.prototype.right	= function(){
 	//if( Math.abs(deltaY) > 2*Math.abs(deltaX) )	return false;
 	return Math.abs(deltaX)>rest_zone;	
 }
-VirtualJoystick.prototype.left	= function(){
+VirtualJoystick.prototype.left	= function(this: any){
 	if( this._pressed === false )	return false;
 	var deltaX	= this.deltaX();
 	//var deltaY	= this.deltaY();
@@ -149,7 +156,7 @@ VirtualJoystick.prototype.left	= function(){
 //										//
 //////////////////////////////////////////////////////////////////////////////////
 
-VirtualJoystick.prototype._onUp	= function()
+VirtualJoystick.prototype._onUp	= function(this: any)
 {
 	this._pressed	= false; 
 	this._stickEl.style.display	= "none";
@@ -162,7 +169,7 @@ VirtualJoystick.prototype._onUp	= function()
 	}
 }
 
-VirtualJoystick.prototype._onDown	= function(x, y)
+VirtualJoystick.prototype._onDown	= function(this: any, x: any, y: any)
 {
 	this._pressed	= true; 
 	if(this._stationaryBase == false){
@@ -192,7 +199,7 @@ VirtualJoystick.prototype._onDown	= function(x, y)
 	this._move(this._stickEl.style, (this._stickX - this._stickEl.width /2), (this._stickY - this._stickEl.height/2));	
 }
 
-VirtualJoystick.prototype._onMove	= function(x, y)
+VirtualJoystick.prototype._onMove	= function(this: any, x: any, y: any)
 {
 	if( this._pressed === true ){
 		this._stickX	= x;
@@ -239,12 +246,12 @@ VirtualJoystick.prototype._onMove	= function(x, y)
 //		bind touch events (and mouse events for debug)			//
 //////////////////////////////////////////////////////////////////////////////////
 
-VirtualJoystick.prototype._onMouseUp	= function(event)
+VirtualJoystick.prototype._onMouseUp	= function(this: any, event: any)
 {
 	return this._onUp();
 }
 
-VirtualJoystick.prototype._onMouseDown	= function(event)
+VirtualJoystick.prototype._onMouseDown	= function(this: any, event: any)
 {
 	var isValid	= this.dispatchEvent('touchStartValidation', event);
 	if( isValid === false )	return;
@@ -255,7 +262,7 @@ VirtualJoystick.prototype._onMouseDown	= function(event)
 	return this._onDown(x, y);
 }
 
-VirtualJoystick.prototype._onMouseMove	= function(event)
+VirtualJoystick.prototype._onMouseMove	= function(this: any, event: any)
 {
 	var x	= event.clientX;
 	var y	= event.clientY;
@@ -266,7 +273,7 @@ VirtualJoystick.prototype._onMouseMove	= function(event)
 //		comment								//
 //////////////////////////////////////////////////////////////////////////////////
 
-VirtualJoystick.prototype._onTouchStart	= function(event)
+VirtualJoystick.prototype._onTouchStart	= function(this: any, event: any)
 {
 	// if there is already a touch inprogress do nothing
 //	if( this._touchIdx !== null )	return;
@@ -293,7 +300,7 @@ VirtualJoystick.prototype._onTouchStart	= function(event)
 }
 
 //touch_check=true;
-VirtualJoystick.prototype._onTouchEnd	= function(event)
+VirtualJoystick.prototype._onTouchEnd	= function(this: any, event: any)
 {
 	// if there is no touch in progress, do nothing
 //	if( touch_check && this._touchIdx === null )	return;
@@ -315,7 +322,7 @@ VirtualJoystick.prototype._onTouchEnd	= function(event)
 	return this._onUp()
 }
 
-VirtualJoystick.prototype._onTouchMove	= function(event)
+VirtualJoystick.prototype._onTouchMove	= function(this: any, event: any)
 {
 	// if there is no touch in progress, do nothing
 //	if( touch_check && this._touchIdx === null )	return;
@@ -342,7 +349,7 @@ VirtualJoystick.prototype._onTouchMove	= function(event)
 /**
  * build the canvas for joystick base
  */
-VirtualJoystick.prototype._buildJoystickBase	= function()
+VirtualJoystick.prototype._buildJoystickBase	= function(this: any)
 {
 	var canvas	= document.createElement( 'canvas' );
 	canvas.width	= 148;
@@ -351,9 +358,9 @@ VirtualJoystick.prototype._buildJoystickBase	= function()
 	return canvas;
 }
 
-VirtualJoystick.prototype._drawJoystickBase	= function(canvas)
+VirtualJoystick.prototype._drawJoystickBase	= function(this: any, canvas: any)
 {
-	var ctx		= canvas.getContext('2d');	
+	var ctx		= canvas.getContext('2d')!;	
 	if(this._strokeStyle=='white')
 	{
 		ctx.beginPath();
@@ -390,11 +397,11 @@ VirtualJoystick.prototype._drawJoystickBase	= function(canvas)
 	}
 }
 
-VirtualJoystick.prototype.redraw_base= function(cmd)
+VirtualJoystick.prototype.redraw_base= function(this: any, cmd: any)
 {
 	if(this._strokeStyle=='white')
 	{
-		let ctx=this._baseEl.getContext('2d');	
+		let ctx=this._baseEl.getContext('2d')!;	
 		ctx.clearRect(0,0,this._baseEl.width,this._baseEl.height);
 		this._drawJoystickBase(this._baseEl);
 
@@ -446,12 +453,12 @@ VirtualJoystick.prototype.redraw_base= function(cmd)
 /**
  * build the canvas for joystick stick
  */
-VirtualJoystick.prototype._buildJoystickStick	= function()
+VirtualJoystick.prototype._buildJoystickStick	= function(this: any)
 {
 	var canvas	= document.createElement( 'canvas' );
 	canvas.width	= 92;
 	canvas.height	= 92;
-	var ctx		= canvas.getContext('2d');
+	var ctx		= canvas.getContext('2d')!;
 	
 	if(this._strokeStyle=='white')
 	{
@@ -467,7 +474,7 @@ VirtualJoystick.prototype._buildJoystickStick	= function()
 	return canvas;
 }
 
-VirtualJoystick.prototype._move = function(style, x, y)
+VirtualJoystick.prototype._move = function(this: any, style: any, x: any, y: any)
 {
 	style["transform"] = 'translate3d(' + x + 'px,' + y + 'px, 0)';
 }

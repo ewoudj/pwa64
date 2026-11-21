@@ -1,3 +1,5 @@
+// @ts-nocheck
+/** Classic vc64web host script — migrate off @ts-nocheck incrementally. */
 const default_app_title="c64 - start screen";
 let global_apptitle=default_app_title;
 let call_param_openROMS=false;
@@ -23,7 +25,7 @@ let fixed_touch_joystick_base=false;
 let stationaryBase = false;
 let left_handed = false;
 
-let load_sound = async function(url){
+let load_sound = async function(url: any){
     let response = await fetch(url);
     let buffer = await response.arrayBuffer();
     let audio_buffer= await audioContext.decodeAudioData(buffer);
@@ -32,7 +34,7 @@ let load_sound = async function(url){
 let parallel_playing=0;
 let keyboard_sound_volume=0.04;
 let key_haptic_feedback=false;
-let play_sound = function(audio_buffer, sound_volume=0.6){
+let play_sound = function(audio_buffer: any, sound_volume: any=0.6){
         if(audio_buffer== null)
         {                 
             load_all_sounds();
@@ -84,7 +86,7 @@ async function load_all_sounds()
 load_all_sounds();
 
 steamos_settings_focus = function(){};
-add_click=function(element, handler) {
+add_click=function(element: any, handler: any) {
     window.app = window.app || {};
     Object.defineProperty(window.app, element+"_click", {
         configurable: true,
@@ -115,8 +117,8 @@ add_click=function(element, handler) {
 let floppy_has_disk=false;
 let floppy_step_count=0;
 
-const load_script= (url) => {
-    return new Promise(resolve =>
+const load_script= (url: any) => {
+    return new Promise((resolve: any) =>
     {
         let script = document.createElement("script")
         script.type = "text/javascript";
@@ -126,16 +128,16 @@ const load_script= (url) => {
     });
 }
 
-function ToBase64(u8) 
+function ToBase64(u8: any) 
 {
     return btoa(String.fromCharCode.apply(null, u8));
 }
 
-function FromBase64(str) {
-    return atob(str).split('').map(function (c) { return c.charCodeAt(0); });
+function FromBase64(str: any) {
+    return atob(str).split('').map(function (c: any) { return c.charCodeAt(0); });
 }
 
-function html_encode(s) {
+function html_encode(s: any) {
     return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#39;').replace(/"/g, '&#34;');
 }
 
@@ -927,7 +929,7 @@ function configure_file_dialog(reset=false)
                 });
 
                 var zip = new JSZip();
-                zip.loadAsync(file_slot_file).then(function (zip) {
+                zip.loadAsync(file_slot_file).then(function (zip: any) {
                     var list='<ul id="ui_file_list" class="list-group">';
                     var mountable_count=0;
                     var mountable_files = [];
@@ -937,12 +939,12 @@ function configure_file_dialog(reset=false)
                     scan_files_for_sides(zip.files);
                     
                     // Helper function to check if a file is the next side
-                    function is_next_side(filename, next_side) {
-                        const entry = used_side_numbers.find(e => e.filename === filename);
+                    function is_next_side(filename: any, next_side: any) {
+                        const entry = used_side_numbers.find((e: any) => e.filename === filename);
                         return entry && entry.side === next_side;
                     }
                     
-                    zip.forEach(function (relativePath, zipfile){
+                    zip.forEach(function (relativePath: any, zipfile: any){
                         if(!relativePath.startsWith("__MACOSX"))
                         {
                             var mountable = relativePath.toLowerCase().match(/[.](zip|prg|t64|d64|g64|tap|crt|vc64)$/i);
@@ -972,7 +974,7 @@ function configure_file_dialog(reset=false)
                     
                     queueMicrotask(()=> {                   
                         // Find and select the appropriate file
-                        let file_to_select = mountable_files.find(f => f.is_next_side);
+                        let file_to_select = mountable_files.find((f: any) => f.is_next_side);
                         if(!file_to_select && mountable_count == 1)
                         {//if there is only one file is mountable, also select it, so that the user can hit mount
                             file_to_select = mountable_files[0];
@@ -983,7 +985,7 @@ function configure_file_dialog(reset=false)
                         } 
                     });
 
-                    $('#ui_file_list li').click( function (e) {
+                    $('#ui_file_list li').click( function (e: any) {
                         e.preventDefault();
                         if(typeof uncompress_progress !== 'undefined' && uncompress_progress!=null)
                         {
@@ -995,14 +997,14 @@ function configure_file_dialog(reset=false)
                         var path = $(this).text();
                         uncompress_progress='0';
                         zip.file(path).async("uint8array", 
-                            function updateCallback(metadata) {
+                            function updateCallback(metadata: any) {
                                 let current_progress=metadata.percent.toFixed(0);
                                 if(uncompress_progress != current_progress)
                                 {
                                     uncompress_progress = current_progress;
                                     $("#button_insert_file").html(`extract ${uncompress_progress}%`);
                                 }
-                            }).then(function (u8) {
+                            }).then(function (u8: any) {
                                 file_slot_file_name=path;
                                 file_slot_file=u8;
                     
@@ -1057,7 +1059,7 @@ function configure_file_dialog(reset=false)
             }
         }    
 
-    } catch(e) {
+    } catch (e: any) {
         console.log(e);
     }
 }
@@ -1075,7 +1077,7 @@ async function prompt_for_drive()
  
     let cancel=`<div id="prompt_drive_cancel" class="close" style="position:absolute;top:0.2em;right:0.4em;cursor:pointer" onclick="show_drive_select(false)">×</div>`;
     let_drive_select_stay_open=false;
-    show_drive_select=(show)=>{
+    show_drive_select=(show: any)=>{
         if(let_drive_select_stay_open)
         {
             let_drive_select_stay_open=false;
@@ -1168,7 +1170,7 @@ function is_any_text_input_active()
     }
     return active;
 }
-function serialize_key_code(e){
+function serialize_key_code(e: any){
     let mods = ""; let code = e.code;
     if(e.altKey && !code.startsWith('Alt'))
         mods+="Alt+";
@@ -1181,7 +1183,7 @@ function serialize_key_code(e){
     return mods+code;
 }
 var shift_pressed_state=false;
-function keydown(e) {
+function keydown(e: any) {
     if(is_any_text_input_active())
         return;
 
@@ -1252,7 +1254,7 @@ function keydown(e) {
 
 let key_pressed_buffer=[];
 
-function keyup(e) {
+function keyup(e: any) {
     if(is_any_text_input_active())
         return;
 
@@ -1372,7 +1374,7 @@ function draw_one_frame()
 }
 
 
-function handle_touch(portnr)
+function handle_touch(portnr: any)
 {    
     if(v_joystick == null || v_fire == null)
         return;
@@ -1420,12 +1422,12 @@ function handle_touch(portnr)
             last_touch_fire = new_touch_fire;
             emit_joystick_cmd(new_touch_fire);
         }
-    } catch (error) {
+    } catch (error: any) {
         console.error("error while handle_touch: "+ error);        
     }
 }
 
-function handleGamePad(portnr, gamepad)
+function handleGamePad(portnr: any, gamepad: any)
 {
     if(live_debug_output)
     {
@@ -1534,7 +1536,7 @@ function handleGamePad(portnr, gamepad)
 }
 
 var port_state={};
-function emit_joystick_cmd(command)
+function emit_joystick_cmd(command: any)
 {
     var port = command.substring(0,1);
     var cmd  = command.substring(1); 
@@ -1595,7 +1597,7 @@ var current_port_owner = {
     2:PORT_ACCESSOR.MANUAL,
 }; 
 
-function set_port_owner(port, new_owner)
+function set_port_owner(port: any, new_owner: any)
 {
     var previous_owner=current_port_owner[port];
     current_port_owner[port]=new_owner;
@@ -1605,7 +1607,7 @@ function set_port_owner(port, new_owner)
     }
     return previous_owner;
 }
-function send_joystick( accessor, port, command )
+function send_joystick( accessor: any, port: any, command: any )
 {
     if(accessor == current_port_owner[port])
     {
@@ -1613,7 +1615,7 @@ function send_joystick( accessor, port, command )
     }
 }
 
-function restore_manual_state(port)
+function restore_manual_state(port: any)
 {
     if(port_state[port+'x'] !== undefined && !port_state[port+'x'].includes("RELEASE")) 
     {
@@ -1683,7 +1685,7 @@ function InitWrappers() {
     wasm_eject_disk = Module.cwrap('wasm_eject_disk', 'undefined', ['string']);
 
     const drive_loudness_slider = document.getElementById('drive_loudness_slider');
-    set_drive_loudness = (new_volume)=>{
+    set_drive_loudness = (new_volume: any)=>{
         const volume = parseFloat(new_volume);
         current_sound_volume = volume*2.5;
         drive_loudness = current_sound_volume;
@@ -1691,7 +1693,7 @@ function InitWrappers() {
         $("#drive_loudness_text").text(`drive loudness = ${Math.round(volume * 100)}%`)
         save_setting('drive_loudness', new_volume);
     }
-    drive_loudness_slider.addEventListener('input', (event) => {
+    drive_loudness_slider.addEventListener('input', (event: any) => {
         set_drive_loudness(event.target.value);
     });
  
@@ -1701,7 +1703,7 @@ function InitWrappers() {
 
 
     const volumeSlider = document.getElementById('volume-slider');
-    set_volume = (new_volume)=>{
+    set_volume = (new_volume: any)=>{
         const volume = parseFloat(new_volume);
         current_sound_volume = volume*5;
         if(typeof gainNode !== "undefined") 
@@ -1710,7 +1712,7 @@ function InitWrappers() {
         $("#volumetext").text(`sound volume = ${Math.round(volume * 100)}%`)
         save_setting('master_sound_volume', new_volume);
     }
-    volumeSlider.addEventListener('input', (event) => {
+    volumeSlider.addEventListener('input', (event: any) => {
         set_volume(event.target.value);
     });
  
@@ -1722,7 +1724,7 @@ function InitWrappers() {
         try {
             await audioContext.resume();  
         }
-        catch(e) {
+        catch (e: any) {
             console.error(e); console.error("try to setup audio from scratch...");
             try {
                 await audioContext.close();
@@ -1763,7 +1765,7 @@ function InitWrappers() {
         }
 
         empty_shuttles=new RingBuffer(12);
-        worklet_node.port.onmessage = (msg) => {
+        worklet_node.port.onmessage = (msg: any) => {
             //direct c function calls with preceeding Module._ are faster than cwrap
             let samples=Module._wasm_copy_into_sound_buffer();
             let shuttle = msg.data;
@@ -1795,7 +1797,7 @@ function InitWrappers() {
                 samples-=1024;
             }            
         };
-        worklet_node.port.onmessageerror = (msg) => {
+        worklet_node.port.onmessageerror = (msg: any) => {
             console.log("audio processor error:"+msg);
         };
 
@@ -1834,7 +1836,7 @@ function InitWrappers() {
         }
 
         empty_shuttles_stereo=new RingBuffer(16);
-        worklet_node_stereo.port.onmessage = (msg) => {
+        worklet_node_stereo.port.onmessage = (msg: any) => {
             //direct c function calls with preceeding Module._ are faster than cwrap
             let samples=Module._wasm_copy_into_sound_buffer_stereo();
             let shuttle = msg.data;
@@ -1866,7 +1868,7 @@ function InitWrappers() {
                 samples-=1024;
             }            
         };
-        worklet_node_stereo.port.onmessageerror = (msg) => {
+        worklet_node_stereo.port.onmessageerror = (msg: any) => {
             console.log("audio processor error:"+msg);
         };
         gainNode = audioContext.createGain();
@@ -1878,7 +1880,7 @@ function InitWrappers() {
 
 
 //---
-    config_audio_thread = async function (audio_device)
+    config_audio_thread = async function (audio_device: any)
     {
         //close current device
         Module._wasm_close_main_thread_audio();     
@@ -1936,12 +1938,12 @@ function InitWrappers() {
             if(!is_full_screen)
             {//safari bug: goes visible=hidden when entering fullscreen
              //in that case don't disable the audio 
-                try { audioContext.suspend(); } catch(e){ console.error(e);}
+                try { audioContext.suspend(); } catch (e: any){ console.error(e);}
             }
         }
         else
         {
-            try { await unlock_WebAudio(); } catch(e){ console.error(e);}
+            try { await unlock_WebAudio(); } catch (e: any){ console.error(e);}
             add_unlock_user_action();
         }
         if(document.visibilityState === "visible" && wakeLock !== null)
@@ -2003,14 +2005,14 @@ function InitWrappers() {
                 remove_unlock_user_action();
             }
         } 
-        catch(e){ console.error(e);}
+        catch (e: any){ console.error(e);}
 
         try { 
             set_wake_lock(use_wake_lock);
-        } catch(e){ console.error(e);}
+        } catch (e: any){ console.error(e);}
     }
 
-    set_audio_device = function (audio_device) {
+    set_audio_device = function (audio_device: any) {
         if(audio_device !== 'mono audio' && audio_device !== 'stereo audio')
         {
             audio_device='mono audio';
@@ -2047,7 +2049,7 @@ function InitWrappers() {
         else
             return audioContext;
     }
-    window.addEventListener('message', event => {
+    window.addEventListener('message', (event: any) => {
         if(event.data == "poll_state")
         {
             window.parent.postMessage({ msg: 'render_run_state', value: is_running(), is_warping:  Module._wasm_is_warping() },"*");
@@ -2104,7 +2106,7 @@ function InitWrappers() {
         }
         else if(event.data.cmd == "load")
         {
-            function copy_to_local_storage(romtype, byteArray)
+            function copy_to_local_storage(romtype: any, byteArray: any)
             {
                 if(romtype != "")
                 {
@@ -2209,7 +2211,7 @@ function InitWrappers() {
                 if(has_pointer_lock_fallback) {remove_pointer_lock_fallback();}
                 await canvas.requestPointerLock();
                 try_to_lock_pointer=0;
-            } catch (error) {
+            } catch (error: any) {
                 await sleep(100);
                 await request_pointerlock();                
             }
@@ -2253,11 +2255,11 @@ function InitWrappers() {
         }
     }
     var mouse_port=1;
-    function updatePosition(e) {
+    function updatePosition(e: any) {
         if(e.movementX != 0 || e.movementY !=0)
             Module._wasm_mouse(mouse_port,e.movementX,e.movementY);
     }
-    function updatePosition_fallback(e) {
+    function updatePosition_fallback(e: any) {
         let movementX=e.screenX-window.last_mouse_x;
         let movementY=e.screenY-window.last_mouse_y;
         window.last_mouse_x=e.screenX;
@@ -2275,10 +2277,10 @@ function InitWrappers() {
           movementY=border_speed;        
         Module._wasm_mouse(mouse_port,movementX*8,movementY*8);  
     }
-    function mouseDown(e) {
+    function mouseDown(e: any) {
         Module._wasm_mouse_button(mouse_port,e.which, 1/* down */);
     }
-    function mouseUp(e) {
+    function mouseUp(e: any) {
         Module._wasm_mouse_button(mouse_port,e.which, 0/* up */);
     }
 
@@ -2288,7 +2290,7 @@ function InitWrappers() {
     mouse_touchpad_left_button_touch=null;
     mouse_touchpad_right_button_touch=null;
 
-    function emulate_mouse_touchpad_start(e)
+    function emulate_mouse_touchpad_start(e: any)
     {
         for (var i=0; i < e.changedTouches.length; i++) {
             let touch = e.changedTouches[i];
@@ -2319,7 +2321,7 @@ function InitWrappers() {
 
         }
     }
-    function emulate_mouse_touchpad_move(e)
+    function emulate_mouse_touchpad_move(e: any)
     {
         for (var i=0; i < e.changedTouches.length; i++) {
             let touch = e.changedTouches[i];
@@ -2335,7 +2337,7 @@ function InitWrappers() {
             }
         }
     }
-    function emulate_mouse_touchpad_end(e)
+    function emulate_mouse_touchpad_end(e: any)
     {
         for (var i=0; i < e.changedTouches.length; i++) {
             let touch = e.changedTouches[i];
@@ -2410,7 +2412,7 @@ function InitWrappers() {
         <path d="M11.596 8.697l-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z"/>
       </svg>`;
 
-    set_menu_toggle_icon = function(menu_open) {
+    set_menu_toggle_icon = function(menu_open: any) {
         const btn = document.getElementById("button_show_menu");
         if(!btn) return;
         btn.innerHTML = menu_open ? menu_toggle_play_svg : menu_toggle_pause_svg;
@@ -2436,14 +2438,14 @@ function InitWrappers() {
     });
 
     // SteamOS settings: left section nav
-    steamos_show_section = function(sectionId) {
+    steamos_show_section = function(sectionId: any) {
         const items = document.querySelectorAll('.sd-nav-item');
         const panels = document.querySelectorAll('.sd-panel');
-        items.forEach((el) => {
+        items.forEach((el: any) => {
             const on = el.getAttribute('data-sd-section') === sectionId;
             el.classList.toggle('active', on);
         });
-        panels.forEach((el) => {
+        panels.forEach((el: any) => {
             const on = el.getAttribute('data-sd-section') === sectionId;
             el.classList.toggle('active', on);
             if(on) el.removeAttribute('hidden');
@@ -2456,7 +2458,7 @@ function InitWrappers() {
     };
 
     refresh_steamos_settings_panel = function() {
-        try { show_drive_config(); } catch(e) {}
+        try { show_drive_config(); } catch (e: any) {}
         for(var dn=8; dn<=9; dn++)
         {
             try {
@@ -2464,7 +2466,7 @@ function InitWrappers() {
                     $("#button_eject_drive"+dn).show();
                 else
                     $("#button_eject_drive"+dn).hide();
-            } catch(e) {}
+            } catch (e: any) {}
         }
         try {
             let traits = JSON.parse(wasm_rom_info());
@@ -2484,11 +2486,11 @@ function InitWrappers() {
             {
                 $("#button_expansion_ram").text("RAM expansion = none");
             }
-        } catch(e) {}
-        try { show_browser_storage_info(); } catch(e) {}
+        } catch (e: any) {}
+        try { show_browser_storage_info(); } catch (e: any) {}
     };
 
-    document.querySelectorAll('.sd-nav-item').forEach((btn) => {
+    document.querySelectorAll('.sd-nav-item').forEach((btn: any) => {
         btn.addEventListener('click', function() {
             steamos_show_section(this.getAttribute('data-sd-section'));
         });
@@ -2528,7 +2530,7 @@ function InitWrappers() {
 
 
 
-    show_drive_config = (c)=>{
+    show_drive_config = (c: any)=>{
 
         let drv8_connected = wasm_get_config("DRIVE_CONNECT",8)==1;
         let drv9_connected = wasm_get_config("DRIVE_CONNECT",9)==1;
@@ -2546,7 +2548,7 @@ function InitWrappers() {
 set_floppy_drive_count(load_setting('floppy_drive_count', '1'));
 
 
-function set_floppy_drive_count(drive_count) {
+function set_floppy_drive_count(drive_count: any) {
     $("#button_floppy_drive_count").text(`connected drives = ${drive_count==1?"one":"two"}`);
     wasm_configure("DRIVE9_CONNECT",  drive_count==2);
     show_drive_config();
@@ -2634,10 +2636,10 @@ function retro_shell_focus_input()
     if(cap == null) return;
     cap.value = RSH_SENTINEL;
     cap.focus();
-    try { cap.setSelectionRange(RSH_SENTINEL.length, RSH_SENTINEL.length); } catch(e){}
+    try { cap.setSelectionRange(RSH_SENTINEL.length, RSH_SENTINEL.length); } catch (e: any){}
 }
 
-function retro_shell_beforeinput(e)
+function retro_shell_beforeinput(e: any)
 {
     e.preventDefault();
     switch(e.inputType)
@@ -2662,7 +2664,7 @@ function retro_shell_beforeinput(e)
     update_retro_shell();
 }
 
-function retro_shell_keydown(e)
+function retro_shell_keydown(e: any)
 {
     // characters, Enter and Backspace are handled via the beforeinput event
     // so that soft keyboards on iOS/Android work; here we only handle keys
@@ -2709,7 +2711,7 @@ function retro_shell_keydown(e)
     update_retro_shell();
 }
 
-function retro_shell_button_action(a)
+function retro_shell_button_action(a: any)
 {
     switch(a)
     {
@@ -2745,14 +2747,14 @@ function retro_shell_bind()
     cap.addEventListener('input', function() {
         if(cap.value !== RSH_SENTINEL) {
             cap.value = RSH_SENTINEL;
-            try { cap.setSelectionRange(RSH_SENTINEL.length, RSH_SENTINEL.length); } catch(e){}
+            try { cap.setSelectionRange(RSH_SENTINEL.length, RSH_SENTINEL.length); } catch (e: any){}
         }
     });
     // tapping the output summons the soft keyboard by focusing the capture field
     disp.addEventListener('click', retro_shell_focus_input);
-    document.querySelectorAll('#retro_shell_buttons [data-rsh]').forEach(function(btn) {
+    document.querySelectorAll('#retro_shell_buttons [data-rsh]').forEach(function(btn: any) {
         // press/release animation (same as the on-screen action buttons)
-        btn.addEventListener('pointerdown', function(e) {
+        btn.addEventListener('pointerdown', function(e: any) {
             e.preventDefault(); // keep focus on the capture field
             btn.setAttribute('key-state', 'pressed');
         });
@@ -2768,7 +2770,7 @@ function retro_shell_bind()
 // prevent the iOS/iPadOS page rubber-band from dragging the whole overlay up
 // and down; allow native scrolling only inside the console output and only
 // when it actually overflows
-function retro_shell_touchmove(e)
+function retro_shell_touchmove(e: any)
 {
     let pre = document.getElementById('retro_shell_textarea');
     if(pre && pre.contains(e.target) && pre.scrollHeight > pre.clientHeight) return;
@@ -2822,7 +2824,7 @@ $('#modal_retro_shell').on('hidden.bs.modal', function() {
         try
         {
             show_browser_storage_info();
-        } catch(e){
+        } catch (e: any){
             console.error(e);
         }  
     });
@@ -2877,7 +2879,7 @@ $('#modal_retro_shell').on('hidden.bs.modal', function() {
 
 //------ RetroShell enabled (shows/hides the top-bar icon)
     retro_shell_enabled_switch = $('#retro_shell_enabled_switch');
-    set_retro_shell_enabled = function(value){
+    set_retro_shell_enabled = function(value: any){
         if(value)
         {
             $('#button_retro_shell').show();
@@ -2963,7 +2965,7 @@ $('#modal_retro_shell').on('hidden.bs.modal', function() {
 
 //----
 
-  let set_vbk_choice = function (choice) {
+  let set_vbk_choice = function (choice: any) {
         $(`#button_vbk_touch`).text('keycap touch behaviour='+choice);
         current_vbk_touch=choice;
         save_setting("vbk_touch",choice);   
@@ -2984,7 +2986,7 @@ $('#modal_retro_shell').on('hidden.bs.modal', function() {
         steamos_settings_focus();
     });
 //---
-let set_vjoy_choice = function (choice) {
+let set_vjoy_choice = function (choice: any) {
     $(`#button_vjoy_touch`).text('positioning='+choice);
     current_vjoy_touch=choice;
     
@@ -3042,7 +3044,7 @@ $(`#choose_vjoy_touch a`).click(function ()
 });
 //---
 set_vjoy_dead_zone(load_setting('vjoy_dead_zone', 14));
-function set_vjoy_dead_zone(vjoy_dead_zone) {
+function set_vjoy_dead_zone(vjoy_dead_zone: any) {
     rest_zone=vjoy_dead_zone;
     $("#button_vjoy_dead_zone").text(`virtual joysticks dead zone=${vjoy_dead_zone}`);
 }
@@ -3056,7 +3058,7 @@ $('#choose_vjoy_dead_zone a').click(function ()
 
 //--
 set_keycap_size(load_setting('keycap_size', '1.00'));
-function set_keycap_size(keycap_size) {
+function set_keycap_size(keycap_size: any) {
     document.querySelector(':root').style.setProperty('--keycap_zoom', keycap_size);
     $("#button_keycap_size").text(`keycap size=${keycap_size}`);
 }
@@ -3069,7 +3071,7 @@ $('#choose_keycap_size a').click(function ()
 });
 //--
 set_keyboard_bottom_margin(load_setting('keyboard_bottom_margin_', 'auto'));
-function set_keyboard_bottom_margin(keyboard_bottom_margin) {
+function set_keyboard_bottom_margin(keyboard_bottom_margin: any) {
     document.querySelector(':root').style.
         setProperty('--keyboard_bottom_margin', 
             keyboard_bottom_margin==='auto' ? 'env(safe-area-inset-bottom)':keyboard_bottom_margin);
@@ -3084,7 +3086,7 @@ $('#choose_keyboard_bottom_margin a').click(function ()
 });
 //----
 set_keyboard_sound_volume(load_setting('keyboard_sound_volume', '50'));
-function set_keyboard_sound_volume(volumne) {
+function set_keyboard_sound_volume(volumne: any) {
     keyboard_sound_volume = 0.01 * volumne;
     $("#button_keyboard_sound_volume").text(`key press sound volume=${volumne}%`);
 }
@@ -3097,7 +3099,7 @@ $('#choose_keyboard_sound_volume a').click(function ()
 });
 //----
 set_keyboard_transparency(load_setting('keyboard_transparency', '0'));
-function set_keyboard_transparency(value) {
+function set_keyboard_transparency(value: any) {
     document.querySelector(':root').style.setProperty('--keyboard_opacity', `${100-value}%`);
     $("#button_keyboard_transparency").text(`keyboard transparency=${value}%`);
 }
@@ -3110,7 +3112,7 @@ $('#choose_keyboard_transparency a').click(function ()
 });
 //---
 key_haptic_feedback_switch = $('#key_haptic_feedback');
-set_key_haptic_feedback = function(value){
+set_key_haptic_feedback = function(value: any){
     if ('vibrate' in navigator) {
         key_haptic_feedback = value;
         $('#key_haptic_feedback').prop('checked', value);
@@ -3127,7 +3129,7 @@ key_haptic_feedback_switch.change( function() {
 });
 
 //--
-let set_csdb_count = function (choice) {
+let set_csdb_count = function (choice: any) {
     $(`#button_csdb_count`).text('each chart category shows = '+choice);
     current_csdb_count=choice;
     get_data_collector("csdb").loaded_feeds=null; //reset feed cache
@@ -3173,7 +3175,7 @@ $(`#choose_csdb_count a`).click(function ()
 //----------
 
     pixel_art_switch = $('#pixel_art_switch');
-    set_pixel_art = function(value){
+    set_pixel_art = function(value: any){
         if(value)
         {
             $("#canvas").addClass("pixel_art");
@@ -3290,7 +3292,7 @@ requestWakeLock = async () => {
       wake_lock_switch.prop('checked', true);
 
       // listen for our release event
-      wakeLock.onrelease = function(ev) {
+      wakeLock.onrelease = function(ev: any) {
         console.log(ev);
       }
       wakeLock.addEventListener('release', () => {
@@ -3302,7 +3304,7 @@ requestWakeLock = async () => {
         wake_lock_switch.prop('checked', false);
 
       });
-    } catch (err) {
+    } catch (err: any) {
       // if wake lock request fails - usually system related, such as battery
       $("#wake_lock_status").text(`(no wake lock, system will probably auto off and sleep after a while). ${err.name}, ${err.message}`);
       wake_lock_switch.prop('checked', false);
@@ -3311,7 +3313,7 @@ requestWakeLock = async () => {
     }
 }
 
-set_wake_lock = (use_wake_lock)=>{
+set_wake_lock = (use_wake_lock: any)=>{
     if (! ('wakeLock' in navigator)) {
         wake_lock_switch.prop('disabled', true);
         $("#wake_lock_status").text("(wake lock is not supported on this browser, your system will decide when it turns your device off)");
@@ -3376,7 +3378,7 @@ else
 }
 //------
 
-$('.layer').change( function(event) {
+$('.layer').change( function(event: any) {
     //recompute stencil cut out layer value
     const layers={
         sprite0: 0x01,
@@ -3483,7 +3485,7 @@ $('.layer').change( function(event) {
             //have to catch an intentional "unwind" exception here, which is thrown
             //by emscripten_set_main_loop() after emscripten_cancel_main_loop();
             //to simulate infinity gamelloop see emscripten API for more info ...
-            try{wasm_run();} catch(e) {}
+            try{wasm_run();} catch (e: any) {}
             running = true;
         }
         check_wake_lock();
@@ -3493,7 +3495,7 @@ $('.layer').change( function(event) {
         try {
             let mode = wasm_get_config("OPT_C64_WARP_MODE");
             $('#max_speed_switch').prop('checked', mode === 2 /* WARP_ALWAYS */);
-        } catch (e) {}
+        } catch (e: any) {}
     };
     sync_max_speed_switch();
     $('#max_speed_switch').change(function () {
@@ -3510,7 +3512,7 @@ $('.layer').change( function(event) {
         $("#filedialog").val(''); //clear file slot after file has been loaded
     });
 
-    $( "#modal_file_slot" ).keydown(event => {
+    $( "#modal_file_slot" ).keydown((event: any) => {
             if(event.key === "Enter" && $("#button_insert_file").attr("disabled")!=true)
             {
                 //insert_file();
@@ -3522,7 +3524,7 @@ $('.layer').change( function(event) {
     );
 
     reset_before_load=false;
-    insert_file = function(drive=0) 
+    insert_file = function(drive: any=0) 
     {   
         selected_drive=drive;
         last_selected_drive=drive;
@@ -3539,7 +3541,7 @@ $('.layer').change( function(event) {
 
         $('#modal_file_slot').modal('hide');
 
-        var execute_load = async function(drive){
+        var execute_load = async function(drive: any){
             var filetype = wasm_loadfile(file_slot_file_name, file_slot_file, file_slot_file.byteLength, drive);
 
             // Update current_side based on the mounted file
@@ -3559,7 +3561,7 @@ $('.layer').change( function(event) {
                 }
 
                 get_custom_buttons(global_apptitle, 
-                    function(the_buttons) {
+                    function(the_buttons: any) {
                         custom_keys = the_buttons;
                         for(let param_button of call_param_buttons)
                         {
@@ -3675,16 +3677,16 @@ $('.layer').change( function(event) {
     }
     
     document.querySelector("#button_insert_file").addEventListener("click",
-        (event)=>{event.stopPropagation(); prompt_for_drive();}
+        (event: any)=>{event.stopPropagation(); prompt_for_drive();}
     )
     //$("#button_insert_file").click(insert_file);
     
     $('#modal_take_snapshot').on('hidden.bs.modal', function () {
         if(is_running())
         {
-            setTimeout(function(){try{wasm_run();} catch(e) {}},200);
+            setTimeout(function(){try{wasm_run();} catch (e: any) {}},200);
         }
-    }).keydown(event => {
+    }).keydown((event: any) => {
             if(event.key === "Enter")
             {
                 $( "#button_save_snapshot" ).click();                        
@@ -3710,7 +3712,7 @@ $('.layer').change( function(event) {
         }        
     });
 
-    let export_disk_in_drive = function(drive) 
+    let export_disk_in_drive = function(drive: any) 
     {
         let d64_json = wasm_export_disk(drive);
         let d64_obj = JSON.parse(d64_json);
@@ -3794,7 +3796,7 @@ This discrepancy can lead to stuttering or jumpy movement, depending on the cont
     }
 
     current_speed=100;
-    set_speed = function (new_speed) {
+    set_speed = function (new_speed: any) {
         $("#button_speed").text("speed & frame sync = "+new_speed);
         $('#speed_text').html(speed_text[new_speed]);
 
@@ -3818,7 +3820,7 @@ This discrepancy can lead to stuttering or jumpy movement, depending on the cont
     });
     set_speed(load_setting("frame_sync","100%"));
 //--
-set_run_ahead = function (run_ahead) {
+set_run_ahead = function (run_ahead: any) {
     $("#button_run_ahead").text("run ahead = "+run_ahead);
     wasm_configure("OPT_EMU_RUN_AHEAD", 
         run_ahead.toString().replace("frames","").replace("frame",""));
@@ -3831,7 +3833,7 @@ $('#choose_run_ahead a').click(function ()
     steamos_settings_focus();
 });
 //--- REU
-set_expansion_ram = function (expansion) {
+set_expansion_ram = function (expansion: any) {
     $("#button_expansion_ram").text("RAM expansion = "+expansion);
     let isREU = expansion.includes("REU");
 
@@ -3855,7 +3857,7 @@ $('#choose_expansion_ram a').click(function ()
 });
 
 //---
-set_vic_rev = function (vic_rev) {
+set_vic_rev = function (vic_rev: any) {
     $("#button_vic_rev").text("vicII rev "+vic_rev);
     wasm_configure(vic_rev);
     PAL_VIC=vic_rev.includes("PAL");;
@@ -3871,7 +3873,7 @@ $('#choose_vic_rev a').click(function ()
     steamos_settings_focus();
 });
 
-    set_sid_model = function (sid_model) {
+    set_sid_model = function (sid_model: any) {
         $("#button_sid_model").text("sid model "+sid_model);
         wasm_set_sid_model(parseInt(sid_model));
     }
@@ -3885,7 +3887,7 @@ $('#choose_vic_rev a').click(function ()
         steamos_settings_focus();
     });
 
-    set_2nd_sid = function (sid_addr) {
+    set_2nd_sid = function (sid_addr: any) {
         $("#button_2nd_sid").text("2nd sid "+sid_addr);
         if(sid_addr == "disabled")
         {
@@ -3905,7 +3907,7 @@ $('#choose_vic_rev a').click(function ()
 
 
     set_sid_engine(load_setting('sid_engine', 'ReSID - Fast'));
-    function set_sid_engine(sid_engine) {
+    function set_sid_engine(sid_engine: any) {
         $("#button_sid_engine").text(sid_engine);
         wasm_set_sid_engine(sid_engine);
     }
@@ -3920,7 +3922,7 @@ $('#choose_vic_rev a').click(function ()
 
 
     set_color_palette(load_setting('color_palette', 'color'));
-    function set_color_palette(color_palette) {
+    function set_color_palette(color_palette: any) {
         $("#button_color_palette").text(color_palette.replace("_", " "));
         wasm_set_color_palette(color_palette);
     }
@@ -4072,12 +4074,12 @@ $('#choose_vic_rev a').click(function ()
         touch_swap_move_button_switch.addEventListener('change', updateTouchLayoutOptions);
     }
 
-    document.getElementById('theFileInput').addEventListener("submit", function(e) {
+    document.getElementById('theFileInput').addEventListener("submit", function(e: any) {
         e.preventDefault();
         handleFileInput();
     }, false);
 
-    add_click('drop_zone', function(e) {
+    add_click('drop_zone', function(e: any) {
         if(last_zip_archive_name != null)
         {
             file_slot_file_name = last_zip_archive_name;
@@ -4090,20 +4092,20 @@ $('#choose_vic_rev a').click(function ()
         }
     });
 
-    document.getElementById('drop_zone').addEventListener("dragover", function(e) {
+    document.getElementById('drop_zone').addEventListener("dragover", function(e: any) {
         dragover_handler(e);
     }, false);
 
-    document.getElementById('drop_zone').addEventListener("drop", function(e) {
+    document.getElementById('drop_zone').addEventListener("drop", function(e: any) {
         drop_handler(e);
     }, false);
-    document.getElementById('filedialog').addEventListener("change", function(e) {
+    document.getElementById('filedialog').addEventListener("change", function(e: any) {
           handleFileInput();
           this.value=null; //to be able to load the same file again on change
     }, false);
 
-    $("html").on('dragover', function(e) {dragover_handler(e.originalEvent); return false;}) 
-    .on('drop', function (e) {
+    $("html").on('dragover', function(e: any) {dragover_handler(e.originalEvent); return false;}) 
+    .on('drop', function (e: any) {
         drop_handler( e.originalEvent );
         return false;
     });
@@ -4111,32 +4113,32 @@ $('#choose_vic_rev a').click(function ()
 
 
 //---- rom dialog start
-   document.getElementById('button_rom_dialog').addEventListener("click", function(e) {
+   document.getElementById('button_rom_dialog').addEventListener("click", function(e: any) {
      load_roms(false); //update to current roms
      $('#modal_roms').modal('show');
    }, false);
 
 
-   document.getElementById('button_fetch_open_roms').addEventListener("click", function(e) {
+   document.getElementById('button_fetch_open_roms').addEventListener("click", function(e: any) {
        fetchOpenROMS();
    }, false);
 
    
-   var bindROMUI = function (id_dropzone, id_delete, id_local_storage) 
+   var bindROMUI = function (id_dropzone: any, id_delete: any, id_local_storage: any) 
    {
-        document.getElementById(id_dropzone).addEventListener("click", function(e) {
+        document.getElementById(id_dropzone).addEventListener("click", function(e: any) {
             document.getElementById('theFileInput').elements['theFileDialog'].click();
         }, false);
 
-        document.getElementById(id_dropzone).addEventListener("dragover", function(e) {
+        document.getElementById(id_dropzone).addEventListener("dragover", function(e: any) {
             dragover_handler(e);
         }, false);
 
-        document.getElementById(id_dropzone).addEventListener("drop", function(e) {
+        document.getElementById(id_dropzone).addEventListener("drop", function(e: any) {
             drop_handler(e);
         }, false);
 
-        document.getElementById(id_delete).addEventListener("click", function(e) {
+        document.getElementById(id_delete).addEventListener("click", function(e: any) {
             save_setting(id_local_storage, null);
             load_roms(true);
         }, false);
@@ -4155,7 +4157,7 @@ $('#choose_vic_rev a').click(function ()
     document.addEventListener('keyup', keyup, false);
     document.addEventListener('keydown', keydown, false);
 
-    window.addEventListener("gamepadconnected", function(e) {
+    window.addEventListener("gamepadconnected", function(e: any) {
         var gp = navigator.getGamepads()[e.gamepad.index];
         console.log("Gamepad connected at index %d: %s. %d buttons, %d axes.",
             gp.index, gp.id,
@@ -4173,7 +4175,7 @@ $('#choose_vic_rev a').click(function ()
         opt2.value = e.gamepad.index; 
         sel2.appendChild(opt2); 
     });
-    window.addEventListener("gamepaddisconnected", (event) => {
+    window.addEventListener("gamepaddisconnected", (event: any) => {
         console.log("A gamepad disconnected:");
         console.log(event.gamepad);
         var sel1 = document.getElementById('port1');       
@@ -4208,7 +4210,7 @@ $('#choose_vic_rev a').click(function ()
     {
         create_new_custom_key = false;
         add_click("button_custom_key",
-            function(e) 
+            function(e: any) 
             {  
                 create_new_custom_key = true;
                 $('#input_button_text').val('');
@@ -4219,7 +4221,7 @@ $('#choose_vic_rev a').click(function ()
         );
 
         _cm6_current_lang = 'action_sequence';
-        reconfig_editor = function(new_lang){
+        reconfig_editor = function(new_lang: any){
             if(typeof editor !== 'undefined' )
             {
                 const isJs = new_lang === 'javascript';
@@ -4256,7 +4258,7 @@ $('#choose_vic_rev a').click(function ()
         button_delete_shortcut=$("#button_delete_shortcut");
         short_cut_input.addEventListener(
             'keydown',
-            (e)=>{
+            (e: any)=>{
                 e.preventDefault();
                 e.stopPropagation();
                 short_cut_input.value=serialize_key_code(e);
@@ -4266,14 +4268,14 @@ $('#choose_vic_rev a').click(function ()
         );
         short_cut_input.addEventListener(
             'keyup',
-            (e)=>{
+            (e: any)=>{
                 e.preventDefault();
                 e.stopPropagation();
             }
         );
         short_cut_input.addEventListener(
             'blur',
-            (e)=>{
+            (e: any)=>{
                 e.preventDefault();
                 e.stopPropagation();
                 short_cut_input.value=short_cut_input.value.replace('^','').replace('^','');
@@ -4291,7 +4293,7 @@ $('#choose_vic_rev a').click(function ()
         });
         // Prevent modal from closing when Escape is pressed while the CM6 editor has focus.
         // hide.bs.modal is cancelable via preventDefault() and fires before the modal actually hides.
-        $('#modal_custom_key').on('hide.bs.modal', function(e) {
+        $('#modal_custom_key').on('hide.bs.modal', function(e: any) {
             if (typeof editor !== 'undefined' && editor.hasFocus) {
                 e.preventDefault();
             }
@@ -4307,7 +4309,7 @@ $('#choose_vic_rev a').click(function ()
                  $('#button_opacity').text('btn opacity = '+ $(this).text() ); 
             });
 
-            function set_script_language(script_language) {
+            function set_script_language(script_language: any) {
                 $("#button_script_language").text(script_language);;
             }
             $('#choose_script_language a').click(function () 
@@ -4342,7 +4344,7 @@ $('#choose_vic_rev a').click(function ()
             }
             
             group_list = await stored_groups();
-            group_list = group_list.filter((g)=> g !== '__global_scope__');
+            group_list = group_list.filter((g: any)=> g !== '__global_scope__');
             if(!group_list.includes(global_apptitle))
             {
                 group_list.push(global_apptitle);
@@ -4386,7 +4388,7 @@ $('#choose_vic_rev a').click(function ()
                 );
 
                 document.getElementById("button_delete_group").addEventListener("click",
-                    (e)=>{
+                    (e: any)=>{
                         e.stopPropagation();
                         if(confirm(`delete all actions specific to group ${global_apptitle}?`))
                         {
@@ -4396,7 +4398,7 @@ $('#choose_vic_rev a').click(function ()
                     }, false
                 );
                 document.getElementById("button_new_group").addEventListener("click",
-                    (e)=>{
+                    (e: any)=>{
                         e.stopPropagation();    
                         let new_group_name = prompt(`group name`);
                         if(new_group_name!==null)
@@ -4436,7 +4438,7 @@ $('#choose_vic_rev a').click(function ()
                 else
                 {
                     create_new_custom_key=false;
-                    var btn_def = custom_keys.find(el=>el.id == btn_id);
+                    var btn_def = custom_keys.find((el: any) =>el.id == btn_id);
                    
                     haptic_touch_selected= {id: 'ck'+btn_def.id};
                 }
@@ -4445,12 +4447,12 @@ $('#choose_vic_rev a').click(function ()
             });
 
 
-            switch_to_other_group=(title)=>
+            switch_to_other_group=(title: any)=>
             {
                 global_apptitle = title; 
              
                 get_custom_buttons(global_apptitle, 
-                    function(the_buttons) {
+                    function(the_buttons: any) {
                         custom_keys = the_buttons;
                         for(let param_button of call_param_buttons)
                         {
@@ -4483,7 +4485,7 @@ $('#choose_vic_rev a').click(function ()
             }
             else
             {
-                var btn_def = custom_keys.find(el=> ('ck'+el.id) == haptic_touch_selected.id);
+                var btn_def = custom_keys.find((el: any) => ('ck'+el.id) == haptic_touch_selected.id);
 
                 $('#button_reset_position').prop('disabled', btn_def.currentX !== undefined &&
                     btn_def.currentX==0 && btn_def.currentY==0);
@@ -4554,7 +4556,7 @@ $('#choose_vic_rev a').click(function ()
             //Special Keys action
             var list_actions=['Space','Comma','F1','F3','F5','F8','runStop','restore','commodore', 'Delete','Enter','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','rightShift','ControlLeft'];
             var html_action_list='';
-            list_actions.forEach(element => {
+            list_actions.forEach((element: any) => {
                 html_action_list +='<a class="dropdown-item" href="#">'+element+'</a>';
             });
             $('#add_special_key').html(html_action_list);
@@ -4563,7 +4565,7 @@ $('#choose_vic_rev a').click(function ()
             //joystick1 action
             var list_actions=['j1fire1','j1fire0','j1down1','j1down0','j1up1','j1up0','j1right1','j1right0','j1left1','j1left0'];
             var html_action_list='';
-            list_actions.forEach(element => {
+            list_actions.forEach((element: any) => {
                 html_action_list +='<a class="dropdown-item" href="#">'+element+'</a>';
             });
             $('#add_joystick1_action').html(html_action_list);
@@ -4573,7 +4575,7 @@ $('#choose_vic_rev a').click(function ()
             //joystick2 action
             var list_actions=['j2fire1','j2fire0','j2down1','j2down0','j2up1','j2up0','j2right1','j2right0','j2left1','j2left0'];
             var html_action_list='';
-            list_actions.forEach(element => {
+            list_actions.forEach((element: any) => {
                 html_action_list +='<a class="dropdown-item" href="#">'+element+'</a>';
             });
             $('#add_joystick2_action').html(html_action_list);
@@ -4582,7 +4584,7 @@ $('#choose_vic_rev a').click(function ()
             //timer action
             var list_actions=['100ms','300ms','1000ms', 'loop2{','loop3{','loop6{', '}','await_action_button_released'];
             html_action_list='';
-            list_actions.forEach(element => {
+            list_actions.forEach((element: any) => {
                 html_action_list +='<a class="dropdown-item" href="#">'+element+'</a>';
             });
             $('#add_timer_action').html(html_action_list);
@@ -4591,7 +4593,7 @@ $('#choose_vic_rev a').click(function ()
             //system action
             var list_actions=['toggle_run','take_snapshot', 'restore_last_snapshot', 'swap_joystick', 'keyboard', 'fullscreen','menubar', 'pause', 'run', 'clipboard_paste', 'datasette_play','datasette_stop','datasette_rewind','toggle_action_buttons'];
             html_action_list='';
-            list_actions.forEach(element => {
+            list_actions.forEach((element: any) => {
                 html_action_list +='<a class="dropdown-item" href="#">'+element+'</a>';
             });
             $('#add_system_action').html(html_action_list);
@@ -4600,7 +4602,7 @@ $('#choose_vic_rev a').click(function ()
             //script action
             var list_actions=['simple while', 'peek & poke', 'API example', 'aimbot', 'keyboard combos'];
             html_action_list='';
-            list_actions.forEach(element => {
+            list_actions.forEach((element: any) => {
                 html_action_list +='<a class="dropdown-item" href="#">'+element+'</a>';
             });
             $('#add_javascript').html(html_action_list);
@@ -4663,7 +4665,7 @@ release_key('ControlLeft');`;
             _cm6_c_autocomplete = new CM6.Compartment();
 
             // jshint-based linter for CM6
-            _cm6_jshintLinter = CM6.linter((view) => {
+            _cm6_jshintLinter = CM6.linter((view: any) => {
                 const code = view.state.doc.toString();
                 if (typeof JSHINT === 'undefined') return [];
                 const wrapped = `(async function(){\n${code}\n})();`;
@@ -4688,7 +4690,7 @@ release_key('ControlLeft');`;
             });
 
             // Custom completion source: all window globals (wasm_* boosted) + property access
-            const globalCompletionSource = (context) => {
+            const globalCompletionSource = (context: any) => {
                 // Property access: console.l  /  window.document.body.s
                 const dotMatch = context.matchBefore(/[\w$]+(\.[\w$]+)*\.\w*/);
                 if (dotMatch) {
@@ -4713,7 +4715,7 @@ release_key('ControlLeft');`;
                             proto = Object.getPrototypeOf(proto);
                         }
                         return { from: dotMatch.from + lastDot + 1, options, validFor: /^[\w$]*$/ };
-                    } catch(e) {}
+                    } catch (e: any) {}
                     return null;
                 }
                 // Top-level identifier: wasm_  /  cons  /  action
@@ -4733,7 +4735,7 @@ release_key('ControlLeft');`;
                             type,
                             boost: key.startsWith('wasm_') ? 5 : 0
                         });
-                    } catch(e) {}
+                    } catch (e: any) {}
                 }
                 return { from: word.from, options, validFor: /^[\w$]*$/ };
             };
@@ -4748,8 +4750,8 @@ release_key('ControlLeft');`;
             ];
 
             // Suggests => separator right after a complete action-sequence command
-            _cm6_actionSeqSepCompletion = (context) => {
-                const word = context.matchBefore(/[^\s=>]+/);
+            _cm6_actionSeqSepCompletion = (context: any) => {
+                const word = context.matchBefore(/[^\(s: any) =>]+/);
                 if (!word) return null;
                 const w = word.text;
                 const keyNames = typeof key_translation_map !== 'undefined'
@@ -4770,7 +4772,7 @@ release_key('ControlLeft');`;
             };
 
             // Action Sequence Script autocomplete source
-            _cm6_actionSeqCompletion = (context) => {
+            _cm6_actionSeqCompletion = (context: any) => {
                 // Separator suggestion: triggered when user types '='
                 const eqMatch = context.matchBefore(/=+/);
                 if (eqMatch && eqMatch.from < eqMatch.to) {
@@ -4781,7 +4783,7 @@ release_key('ControlLeft');`;
                     };
                 }
 
-                const word = context.matchBefore(/[^\s=>]*/);
+                const word = context.matchBefore(/[^\(s: any) =>]*/);
                 if (!word || (word.from === word.to && !context.explicit)) return null;
 
                 const keyNames = typeof key_translation_map !== 'undefined'
@@ -4802,7 +4804,7 @@ release_key('ControlLeft');`;
                 options.push({ label: 'loop5{', type: 'function', detail: 'repeat N times' });
                 options.push({ label: '500ms',  type: 'variable', detail: 'wait N ms'     });
                 options.push({ label: "''",     type: 'string',   detail: 'type text',
-                    apply: (view, _c, from, to) => {
+                    apply: (view: any, _c: any, from: any, to: any) => {
                         view.dispatch({
                             changes: { from, to, insert: "''" },
                             selection: { anchor: from + 1 }
@@ -4823,7 +4825,7 @@ release_key('ControlLeft');`;
                                            detail: `port${port} ${dir} ${state ? 'press' : 'release'}` });
                         }
 
-                return { from: word.from, options, validFor: /^[^\s=>]*$/ };
+                return { from: word.from, options, validFor: /^[^\(s: any) =>]*$/ };
             };
 
             // vc64dark syntax token highlight style
@@ -4892,10 +4894,10 @@ release_key('ControlLeft');`;
                     _cm6_c_placeholder.of(CM6.placeholder("add example code with the menu button 'add'->'javascript'")),
                     _cm6_c_theme.of([]),
                     CM6.EditorView.lineWrapping,
-                    CM6.EditorView.updateListener.of((update) => {
+                    CM6.EditorView.updateListener.of((update: any) => {
                         if (update.docChanged) {
                             textarea.value = update.view.state.doc.toString();
-                            if (update.transactions.some(tr => tr.isUserEvent("input.type") || (tr.isUserEvent("input.complete") && _cm6_current_lang !== 'javascript'))) {
+                            if (update.transactions.some((tr: any) => tr.isUserEvent("input.type") || (tr.isUserEvent("input.complete") && _cm6_current_lang !== 'javascript'))) {
                                 const check_livecomplete = $('#check_livecomplete');
                                 if (check_livecomplete.is(":visible") && check_livecomplete.prop('checked')) {
                                     const pos      = update.state.selection.main.head;
@@ -4930,7 +4932,7 @@ release_key('ControlLeft');`;
             // Bubble-phase listener on editor.dom: CM6 handles Escape first (e.g. closes
             // the autocomplete popup), then we stop the event before it reaches the
             // Bootstrap modal, whose keydown handler would otherwise steal focus.
-            editor.dom.addEventListener('keydown', (event) => {
+            editor.dom.addEventListener('keydown', (event: any) => {
                 if (event.key === "Escape") {
                     event.stopPropagation();
                 }
@@ -4945,11 +4947,11 @@ release_key('ControlLeft');`;
                 editor = undefined;
             };
             editor.getDoc = () => ({
-                setValue: (val) => editor.dispatch({
+                setValue: (val: any) => editor.dispatch({
                     changes: { from: 0, to: editor.state.doc.length, insert: val }
                 }),
                 getCursor:    () => editor.state.selection.main.head,
-                replaceRange: (text, pos) => editor.dispatch({
+                replaceRange: (text: any, pos: any) => editor.dispatch({
                     changes: { from: pos, insert: text }
                 })
             });
@@ -5004,9 +5006,9 @@ release_key('ControlLeft');`;
         $('#input_action_script').keyup( function () {validate_action_script(); return true;} );
 
 
-        $('#button_reset_position').click(function(e) 
+        $('#button_reset_position').click(function(e: any) 
         {
-            var btn_def = custom_keys.find(el=> ('ck'+el.id) == haptic_touch_selected.id);
+            var btn_def = custom_keys.find((el: any) => ('ck'+el.id) == haptic_touch_selected.id);
             if(btn_def != null)
             {
                 btn_def.currentX=0;
@@ -5018,7 +5020,7 @@ release_key('ControlLeft');`;
             }
         });
 
-        $('#button_save_custom_button').click(async function(e) 
+        $('#button_save_custom_button').click(async function(e: any) 
         {
             editor.save();
             if( (await validate_custom_key_form()) == false)
@@ -5056,7 +5058,7 @@ release_key('ControlLeft');`;
             }
             else
             {
-                var btn_def = custom_keys.find(el=> ('ck'+el.id) == haptic_touch_selected.id);
+                var btn_def = custom_keys.find((el: any) => ('ck'+el.id) == haptic_touch_selected.id);
                 btn_def.title = $('#input_button_text').val();
                 btn_def.key = $('#input_button_shortcut').val();
                 btn_def.app_scope = $('#check_app_scope').prop('checked');
@@ -5078,13 +5080,13 @@ release_key('ControlLeft');`;
             save_custom_buttons(global_apptitle, custom_keys);
         });
 
-        $('#button_delete_custom_button').click(function(e) 
+        $('#button_delete_custom_button').click(function(e: any) 
         {
             let id_to_delete =haptic_touch_selected.id.substring(2);
 
             get_running_script(id_to_delete).stop_request=true;
 
-            custom_keys =custom_keys.filter(el=> +el.id != id_to_delete);            
+            custom_keys =custom_keys.filter((el: any) => +el.id != id_to_delete);            
             install_custom_keys();
             $('#modal_custom_key').modal('hide');
             save_custom_buttons(global_apptitle, custom_keys);
@@ -5094,7 +5096,7 @@ release_key('ControlLeft');`;
         action_scripts= {};
 
         get_custom_buttons(global_apptitle, 
-            function(the_buttons) {
+            function(the_buttons: any) {
                 custom_keys = the_buttons;                
                 for(let param_button of call_param_buttons)
                 {
@@ -5121,7 +5123,7 @@ release_key('ControlLeft');`;
         $(".custom_key").remove();
         
         //insert the new buttons
-        custom_keys.forEach(function (element, i) {
+        custom_keys.forEach(function (element: any, i: any) {
             element.id = element.transient !== undefined && element.transient ? element.id : i;
 
             if(element.transient && element.title == undefined ||
@@ -5167,7 +5169,7 @@ release_key('ControlLeft');`;
             if(!movable_action_buttons)
             {//when action buttons locked
              //process the mouse/touch events immediatly, there is no need to guess the gesture
-                let action_function = function(e) 
+                let action_function = function(e: any) 
                 {
                     e.stopImmediatePropagation();
                     e.preventDefault();
@@ -5184,7 +5186,7 @@ release_key('ControlLeft');`;
                     execute_script(element.id, element.lang, action_script);
 
                 };
-                let mark_as_released = function(e) 
+                let mark_as_released = function(e: any) 
                 {
                     e.stopImmediatePropagation();
                     e.preventDefault();
@@ -5192,19 +5194,19 @@ release_key('ControlLeft');`;
                     custom_key_el.setAttribute('key-state', '');
                 };
 
-                custom_key_el.addEventListener("pointerdown", (e)=>{
+                custom_key_el.addEventListener("pointerdown", (e: any)=>{
                     custom_key_el.setPointerCapture(e.pointerId);
                     action_function(e);
                 },false);
                 custom_key_el.addEventListener("pointerup", mark_as_released,false);
                 custom_key_el.addEventListener("lostpointercapture", mark_as_released);
-                custom_key_el.addEventListener("touchstart",(e)=>e.stopImmediatePropagation());
+                custom_key_el.addEventListener("touchstart",(e: any)=>e.stopImmediatePropagation());
    
             }
             else
             {
                 add_pencil_support(custom_key_el);
-                custom_key_el.addEventListener("click",(e)=>
+                custom_key_el.addEventListener("click",(e: any)=>
                 {
                     e.stopImmediatePropagation();
                     e.preventDefault();      
@@ -5262,7 +5264,7 @@ release_key('ControlLeft');`;
         xOffset = { };
         yOffset = { };
 
-        custom_keys.forEach(function (element, i) {
+        custom_keys.forEach(function (element: any, i: any) {
             dragItems.push(document.querySelector("#ck"+element.id));
             xOffset["ck"+element.id] = element.currentX;
             yOffset["ck"+element.id] = element.currentY;
@@ -5274,7 +5276,7 @@ release_key('ControlLeft');`;
     }
 
 
-    function dragStart(e) {
+    function dragStart(e: any) {
       if (dragItems.includes(e.target)) {  
         //console.log('drag start:' +e.target.id);  
         dragItem = e.target;
@@ -5312,7 +5314,7 @@ release_key('ControlLeft');`;
 
 
 
-    function checkForHapticTouch(e)
+    function checkForHapticTouch(e: any)
     {
         if(active)
         {
@@ -5327,7 +5329,7 @@ release_key('ControlLeft');`;
     }
 
 
-    function dragEnd(e) {
+    function dragEnd(e: any) {
       if (active) {
         //console.log('drag end:' +e.target.id);  
  
@@ -5338,7 +5340,7 @@ release_key('ControlLeft');`;
         initialX = currentX;
         initialY = currentY;
 
-        var ckdef = custom_keys.find(el => ('ck'+el.id) == dragItem.id); 
+        var ckdef = custom_keys.find((el: any) => ('ck'+el.id) == dragItem.id); 
         
         if(ckdef.currentX === undefined)
         {
@@ -5360,7 +5362,7 @@ release_key('ControlLeft');`;
       }
     }
 
-    function drag(e) {
+    function drag(e: any) {
       if (active && !haptic_active) {
         e.preventDefault();
 
@@ -5392,7 +5394,7 @@ release_key('ControlLeft');`;
       }
     }
 
-    function setTranslate(xPos, yPos, el) {
+    function setTranslate(xPos: any, yPos: any, el: any) {
      //   console.log('translate: x'+xPos+' y'+yPos+ 'el=' +el.id);  
       el.style.setProperty('--tx', xPos + 'px');
       el.style.setProperty('--ty', yPos + 'px');
@@ -5429,7 +5431,7 @@ function chrome_top_inset_px() {
         try {
             var probe = getComputedStyle(document.documentElement).getPropertyValue('env(safe-area-inset-top)');
             // env() often empty on desktop; fall back to body padding via a CSS var if set.
-        } catch (e) {}
+        } catch (e: any) {}
         var btn = document.getElementById('button_show_menu');
         var btnH = btn ? Math.max(btn.offsetHeight, 40) : 40;
         // Match CSS: env(safe-area-inset-top) + 6px offset + button height + small gap.
@@ -5509,7 +5511,7 @@ function scaleVMCanvas() {
             limitStickTravel: true,
             stationaryBase: stationaryBase
         });
-        v_joystick.addEventListener('touchStartValidation', function(event){
+        v_joystick.addEventListener('touchStartValidation', function(event: any){
             var touches = event.changedTouches;
             var touch =null;
             if(touches !== undefined)
@@ -5528,7 +5530,7 @@ function scaleVMCanvas() {
             stickRadius	: 0,
             mouseSupport	: true		
         });
-        v_fire.addEventListener('touchStartValidation', function(event){
+        v_fire.addEventListener('touchStartValidation', function(event: any){
             var touches = event.changedTouches;
             var touch =null;
             if(touches !== undefined)
@@ -5564,7 +5566,7 @@ function scaleVMCanvas() {
 
 
 
-function emit_string(keys_to_emit_array, type_first_key_time=200, release_delay_in_ms=50)
+function emit_string(keys_to_emit_array: any, type_first_key_time: any=200, release_delay_in_ms: any=50)
 {  
     // Set the initial delay for the first key (in frames)
     var delay = type_first_key_time / 50;
@@ -5597,7 +5599,7 @@ function emit_string(keys_to_emit_array, type_first_key_time=200, release_delay_
         }
     }
 }
-function emit_key(the_key, type_first_key_time=200, release_delay_in_ms=50)
+function emit_key(the_key: any, type_first_key_time: any=200, release_delay_in_ms: any=50)
 {  
     // Set the initial delay for the first key (in frames)
     var delay = type_first_key_time / 50;
@@ -5631,18 +5633,18 @@ function hide_all_tooltips()
     $('[data-toggle="tooltip"]').tooltip('hide');
 }
     
-add_pencil_support = (element) => {
+add_pencil_support = (element: any) => {
     let isPointerDown = false;
     let pointerId = null;
 
-    element.addEventListener('pointerdown', (event) => {
+    element.addEventListener('pointerdown', (event: any) => {
         if (event.pointerType === 'pen') {
             isPointerDown = true;
             pointerId = event.pointerId;
         }
     });
 
-    element.addEventListener('pointerup', (event) => {
+    element.addEventListener('pointerup', (event: any) => {
         if (isPointerDown && event.pointerId === pointerId) {
             isPointerDown = false;
             pointerId = null;
@@ -5657,7 +5659,7 @@ add_pencil_support = (element) => {
         }
     });
 
-    element.addEventListener('pointercancel', (event) => {
+    element.addEventListener('pointercancel', (event: any) => {
         if (event.pointerType === 'pen') {
             isPointerDown = false;
             pointerId = null;
@@ -5666,11 +5668,11 @@ add_pencil_support = (element) => {
 }
 
 
-function copy_to_clipboard(element) {
+function copy_to_clipboard(element: any) {
     var textToCopy = element.innerText;
     navigator.clipboard.writeText(textToCopy).then(function() {
         alert(`copied to clipboard: ${textToCopy}`);
-    }, function(err) {
+    }, function(err: any) {
         console.error(err);
     });
 }

@@ -1,5 +1,7 @@
+// @ts-nocheck
+/** Classic vc64web host script — migrate off @ts-nocheck incrementally. */
 var shift_pressed_count=0;
-function translateKey(keycode, key)
+function translateKey(keycode: any, key: any)
 {
     console.log('keycode='+keycode + ', key='+key);
     var mapindex;
@@ -18,11 +20,11 @@ function translateKey(keycode, key)
     return c64code;
 }
 
-function isUpperCase(s){
+function isUpperCase(s: any){
     return s.toUpperCase() == s && s.toLowerCase() != s;
 }
 fkeys_accessible_with_shift=['F2','F4','F6','F8'];
-function translateKey2(keycode, key, use_positional_mapping=false)
+function translateKey2(keycode: any, key: any, use_positional_mapping: any=false)
 {
     //console.log('keycode='+keycode + ', key='+key);
     if(keycode == 'Space' && key == '^')
@@ -70,7 +72,7 @@ function translateKey2(keycode, key, use_positional_mapping=false)
 }
 
 
-function create_key_composition(entry_from_symbolic_map)
+function create_key_composition(entry_from_symbolic_map: any)
 {
     var mapindex;
     var raw_key_with_modifier = { modifier: null,  raw_key: null };
@@ -319,7 +321,7 @@ function installKeyboard() {
     [{g:11},{k:'', c:'Space',cls:'smallkey',s:2, g:36},{g:6}, {k:'\u{2190}',c:'left',sym:'ArrowLeft',cls:'smallkey',s:2},{k:'\u{2193}', c:'ArrowDown',cls:'smallkey',s:2},{k:'\u{2192}', c:'ArrowRight',cls:'smallkey',s:2}]
     ];
     var the_keyBoard='';
-    let  renderKey  = (keydef,cellpos) => {
+    let  renderKey  = (keydef: any,cellpos: any) => {
         let pos_label=''//`<div style="position: absolute;font-size: xx-small;color: yellowgreen;">${cellpos}:${ keydef.g===undefined?4:keydef.g}</div>`;
 
         if(keydef.k === undefined)
@@ -521,20 +523,20 @@ draggable="false">
     }
 
     let virtual_keyboard = document.getElementById("virtual_keyboard");
-    virtual_keyboard.addEventListener("contextmenu", (event)=>{event.preventDefault();});
-    virtual_keyboard.addEventListener("dragstart", (event)=>{event.preventDefault();});
-    virtual_keyboard.addEventListener("drop", (event)=>{event.preventDefault();});
-    virtual_keyboard.addEventListener("select", (event)=>{event.preventDefault();});
+    virtual_keyboard.addEventListener("contextmenu", (event: any)=>{event.preventDefault();});
+    virtual_keyboard.addEventListener("dragstart", (event: any)=>{event.preventDefault();});
+    virtual_keyboard.addEventListener("drop", (event: any)=>{event.preventDefault();});
+    virtual_keyboard.addEventListener("select", (event: any)=>{event.preventDefault();});
 
     $('#virtual_keyboard').css("user-select","none");
     
     //stop handled touch events on and between keys being propagated
     //touch events left/right area of virtual keyboard is still propagated
-    document.getElementById("divKeyboardRows").addEventListener("touchstart",e=>e.stopPropagation());
+    document.getElementById("divKeyboardRows").addEventListener("touchstart",(e: any) =>e.stopPropagation());
 
 
-    keymap.forEach(row => {
-        row.forEach(keydef => {
+    keymap.forEach((row: any) => {
+        row.forEach((keydef: any) => {
             if(keydef.k === undefined)
                 return;
             if(keydef.c === undefined)
@@ -718,7 +720,7 @@ draggable="false">
                         release_modifiers();    
                     } 
                     the_key_element.setAttribute('key-state', '');
-                    the_key_element.addEventListener("animationend", (anim_event) => {
+                    the_key_element.addEventListener("animationend", (anim_event: any) => {
                         if(anim_event.animationName.startsWith('released')) {
                             the_key_element.removeAttribute('key-state');
                         }
@@ -726,8 +728,8 @@ draggable="false">
                 }
             }
 
-            the_key_element.addEventListener("focus", (event)=>{ event.preventDefault(); event.currentTarget.blur();})
-            the_key_element.addEventListener("pointerdown", (event)=>{                
+            the_key_element.addEventListener("focus", (event: any)=>{ event.preventDefault(); event.currentTarget.blur();})
+            the_key_element.addEventListener("pointerdown", (event: any)=>{                
                 if(current_vbk_touch.startsWith("smart"))
                     return;
                 try
@@ -737,7 +739,7 @@ draggable="false">
                 catch{}
                 key_down_handler(event);
             });
-            the_key_element.addEventListener("pointerup", (event)=>{
+            the_key_element.addEventListener("pointerup", (event: any)=>{
                 if(current_vbk_touch.startsWith("smart"))
                 {
                     //the following could also be done instead in pointerup, 
@@ -746,14 +748,14 @@ draggable="false">
                     setTimeout(key_up_handler,100);
                 }
             });
-            the_key_element.addEventListener("lostpointercapture", (event)=>{
+            the_key_element.addEventListener("lostpointercapture", (event: any)=>{
                 if(!current_vbk_touch.startsWith("smart"))
                 {
                     key_up_handler(event);
                 }
             });
     
-            the_key_element.addEventListener("touchstart", (event)=>{
+            the_key_element.addEventListener("touchstart", (event: any)=>{
                 if(current_vbk_touch.startsWith("exact") || current_vbk_touch.startsWith("mix"))
                 {
                     event.preventDefault(); 
@@ -766,7 +768,7 @@ draggable="false">
                     touch_start_id=event.changedTouches[0].identifier;
                 }
             });
-            the_key_element.addEventListener("touchmove", (event)=>{
+            the_key_element.addEventListener("touchmove", (event: any)=>{
                 if(current_vbk_touch.startsWith("mix"))
                 {
                     let scroll_area=document.getElementById("vbk_scroll_area");
@@ -780,7 +782,7 @@ draggable="false">
                     }
                 } 
             });
-            the_key_element.addEventListener("touchend", (event)=>{
+            the_key_element.addEventListener("touchend", (event: any)=>{
                 event.preventDefault(); 
             });
 

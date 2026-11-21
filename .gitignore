@@ -1,5 +1,10 @@
 .DS_Store
 
+# Vite / Node
+node_modules/
+dist/
+*.local
+
 # Local Emscripten/CMake build dir (keep published root artifacts tracked)
 b/
 build/

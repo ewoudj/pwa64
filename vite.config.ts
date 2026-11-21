@@ -1,0 +1,145 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import * as esbuild from "esbuild";
+import type { Plugin } from "vite";
+import { defineConfig } from "vite";
+
+const rootDir = path.dirname(fileURLToPath(import.meta.url));
+
+/** App classic-script sources, load order matches the former static HTML. */
+const APP_SCRIPT_ORDER = [
+  "exnref-check.ts",
+  "ringbuffer.ts",
+  "vc64_browser.ts",
+  "vc64_ui.ts",
+  "vc64_storage.ts",
+  "vc64_keyboard.ts",
+  "vc64_action_script.ts",
+  "vc64_updater.ts",
+  "virtualjoystick.ts",
+  "boot.ts",
+] as const;
+
+const APP_SCRIPT_DEV_URL = "/@pwa64/app.js";
+const APP_SCRIPT_PROD_PATH = "/assets/pwa64-app.js";
+
+function readAppSources(): string {
+  return APP_SCRIPT_ORDER.map((name) => {
+    const filePath = path.join(rootDir, "src/app", name);
+    return `/* === ${name} === */\n${fs.readFileSync(filePath, "utf8")}\n`;
+  }).join("\n");
+}
+
+function transpileAppBundle(): string {
+  // Transform only — no bundle/IIFE wrap — so top-level var/function stay
+  // classic globals when this file is loaded via a non-module <script> tag.
+  const result = esbuild.transformSync(readAppSources(), {
+    loader: "ts",
+    target: "es2022",
+    tsconfigRaw: {
+      compilerOptions: {
+        strict: true,
+        target: "ES2022",
+        useDefineForClassFields: false,
+      },
+    },
+    sourcemap: "inline",
+    sourcefile: "pwa64-app.ts",
+  });
+  return result.code.replace(/^\s*export\s*\{\s*\};?\s*$/gm, "");
+}
+
+function injectAppScript(html: string, scriptSrc: string): string {
+  const tag = `<script src="${scriptSrc}"></script>`;
+  if (html.includes(APP_SCRIPT_DEV_URL) || html.includes(APP_SCRIPT_PROD_PATH)) {
+    return html
+      .replaceAll(`<script src="${APP_SCRIPT_DEV_URL}"></script>`, tag)
+      .replaceAll(`<script src="${APP_SCRIPT_PROD_PATH}"></script>`, tag);
+  }
+  if (/<script\b[^>]*type=["']module["'][^>]*>/i.test(html)) {
+    return html.replace(/(<script\b[^>]*type=["']module["'][^>]*>)/i, `${tag}\n    $1`);
+  }
+  if (/<script[^>]*\svc64\.js/i.test(html)) {
+    return html.replace(/(<script[^>]*\svc64\.js[^>]*>)/i, `${tag}\n    $1`);
+  }
+  return html.replace(/<\/body>/i, `    ${tag}\n  </body>`);
+}
+
+function pwa64AppPlugin(): Plugin {
+  let bundle = "";
+
+  const rebuild = () => {
+    bundle = transpileAppBundle();
+  };
+
+  return {
+    name: "pwa64-classic-app-bundle",
+    buildStart() {
+      rebuild();
+      for (const name of APP_SCRIPT_ORDER) {
+        this.addWatchFile(path.join(rootDir, "src/app", name));
+      }
+    },
+    configureServer(server) {
+      rebuild();
+      server.watcher.on("change", (file) => {
+        if (file.includes(`${path.sep}src${path.sep}app${path.sep}`)) {
+          rebuild();
+          server.ws.send({ type: "full-reload" });
+        }
+      });
+      server.middlewares.use((req, res, next) => {
+        const url = (req as { url?: string }).url;
+        if (url === APP_SCRIPT_DEV_URL || url?.startsWith(`${APP_SCRIPT_DEV_URL}?`)) {
+          try {
+            rebuild();
+            res.setHeader("Content-Type", "application/javascript; charset=utf-8");
+            res.end(bundle);
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            res.statusCode = 500;
+            res.end(`console.error(${JSON.stringify(message)});`);
+          }
+          return;
+        }
+        next();
+      });
+    },
+    generateBundle() {
+      rebuild();
+      this.emitFile({
+        type: "asset",
+        fileName: "assets/pwa64-app.js",
+        source: bundle,
+      });
+    },
+    transformIndexHtml: {
+      order: "post",
+      handler(html, ctx) {
+        return injectAppScript(html, ctx.server ? APP_SCRIPT_DEV_URL : APP_SCRIPT_PROD_PATH);
+      },
+    },
+  };
+}
+
+export default defineConfig({
+  plugins: [pwa64AppPlugin()],
+  publicDir: "public",
+  server: {
+    host: "127.0.0.1",
+    port: 5173,
+    strictPort: true,
+  },
+  preview: {
+    host: "127.0.0.1",
+    port: 4173,
+    strictPort: true,
+  },
+  build: {
+    outDir: "dist",
+    emptyOutDir: true,
+    assetsDir: "assets",
+    target: "es2022",
+  },
+});

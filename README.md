@@ -14,26 +14,47 @@ be transformed progressively.
 | Matching published WASM | https://github.com/vc64web/vc64web.github.io @ `469b63818d1a8f4d654fd3985b82aeb4e03fabba` |
 | Native VirtualC64 | https://github.com/dirkwhoffmann/VirtualC64 |
 
-`index.html`, `vc64.js`, and `vc64.wasm` are the published browser build (so
-the app runs without a local Emscripten rebuild). Source for that build lives
-in this tree (`shell.html`, `js/`, `Emulator/`, `mainsdl.cpp`, …). Rebuild with
-Emscripten + CMake when changing the C++ core (see `CMakeLists.txt`).
+`public/vc64.js` and `public/vc64.wasm` are the published browser build (so the
+app runs without a local Emscripten rebuild). Host UI sources live under
+`src/app/` (TypeScript) and are served by **Vite**. C++ / Emscripten sources
+remain in this tree (`shell.html`, `Emulator/`, `mainsdl.cpp`, …). Rebuild the
+core with Emscripten + CMake when changing WASM (see `CMakeLists.txt`).
 
 ## Run
 
 ```bash
-./start.sh
-# or: python3 -m http.server 8080
+npm install
+npm run dev
+# or: ./start.sh
 ```
 
-Open **http://localhost:8080/**
+Open **http://127.0.0.1:5173/**
+
+Other scripts:
+
+```bash
+npm run typecheck   # strict tsc + app transpile check
+npm run lint        # eslint (typescript-eslint)
+npm run build       # typecheck + production Vite build → dist/
+npm run preview     # serve dist/ (http://127.0.0.1:4173/)
+```
+
+## Layout
+
+| Path | Role |
+|------|------|
+| `src/app/*.ts` | Host UI (classic global scripts, bundled by Vite) |
+| `src/main.ts` | Vite module entry |
+| `public/vc64.{js,wasm}` | Emscripten assets (not rewritten to TS) |
+| `public/js/vendor/` | jQuery, Bootstrap, JSZip, … |
+| `public/sw.js` | Service worker (cache name bumped with UI changes) |
 
 ## ROMs
 
-This repository ships **MEGA65 Open ROMs** under `roms/` (LGPL replacements —
+This repository ships **MEGA65 Open ROMs** under `public/roms/` (LGPL replacements —
 not original Commodore dumps). The upstream UI can also install Open ROMs from
 the settings dialog. For disks that need a real 1541 DOS ROM, supply your own
-dump via the SYSTEM ROMS dialog (never commit Commodore ROM dumps).
+dump via the SYSTEM ROMs dialog (never commit Commodore ROM dumps).
 
 ## License
 

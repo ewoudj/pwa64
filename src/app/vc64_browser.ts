@@ -1,3 +1,5 @@
+// @ts-nocheck
+/** Classic vc64web host script — migrate off @ts-nocheck incrementally. */
 var vc64web_version ="5.1.3"; //minimum requirement for snapshot version to be compatible
 var current_browser_datasource='snapshots';
 var current_browser_command=null;
@@ -18,9 +20,9 @@ function setup_browser_interface()
     document.getElementById('search_symbol').onclick= search_func;
 
 
-    switch_collector = async function (collector_name)
+    switch_collector = async function (collector_name: any)
     {
-        for(current_col_name in collectors)
+        for (const current_col_name in collectors)
         {
             await get_data_collector(current_col_name).wait_until_finish();
         }
@@ -74,7 +76,7 @@ function setup_browser_interface()
       //  wasm_resume_auto_snapshots();
         if(is_running())
         {
-            try{wasm_run();} catch(e) {}
+            try{wasm_run();} catch (e: any) {}
         }
     });
 
@@ -109,7 +111,7 @@ var like_icon_empty = `
 <svg style="color:var(--gray);width:1.6em;height:1.6em"><use xlink:href="img/sprites.svg#like_empty"/></svg>
 `;
 
-async function load_browser(datasource_name, command="feeds")
+async function load_browser(datasource_name: any, command: any="feeds")
 {
     hide_all_tooltips();
     var collector_in_duty=get_data_collector(datasource_name);    
@@ -158,7 +160,7 @@ async function load_browser(datasource_name, command="feeds")
     //console.log(`empty grid container ctx=#${latest_load_query_context}`);
     $('#container_snapshots').empty();
 
-    var render_persistent_snapshot=function(app_title, item){
+    var render_persistent_snapshot=function(app_title: any, item: any){
         var x_icon = `
         <svg style="width:1.8em;height:1.8em"><use xlink:href="img/sprites.svg#x"/></svg>
         `;
@@ -199,7 +201,7 @@ async function load_browser(datasource_name, command="feeds")
         return the_html;
     }
 
-    var row_renderer = function(ctx, app_title, app_snaps) {
+    var row_renderer = function(ctx: any, app_title: any, app_snaps: any) {
         if(latest_load_query_context != ctx)
         {
             //console.log(`abort grid container append ${app_title}`);
@@ -251,7 +253,7 @@ async function load_browser(datasource_name, command="feeds")
                 export_btn.onclick = function() {
                     let id = this.id.match(/export_snap_(.*)/)[1];
                     get_snapshot_per_id(id,
-                        function (snapshot) {
+                        function (snapshot: any) {
                             let blob_data = new Blob([snapshot.data], {type: 'application/octet-binary'});
                             const url = window.URL.createObjectURL(blob_data);
                             const a = document.createElement('a');
@@ -317,7 +319,7 @@ async function load_browser(datasource_name, command="feeds")
 var collectors = {
     snapshots: {
         total_count: 0,
-        set_busy: function (busy_value) 
+        set_busy: function (busy_value: any) 
         { 
             console.log("snapshot.busy="+busy_value);
             this.busy = busy_value;
@@ -343,12 +345,12 @@ var collectors = {
             }
         },
         needs_reload: () => true,
-        search: async function (row_renderer){
+        search: async function (row_renderer: any){
             console.log("snapshot search");  
             await this.wait_until_finish(); 
             this.load(row_renderer);
         },
-        load: async function (row_renderer){
+        load: async function (row_renderer: any){
             console.log("snapshot load");
             await this.wait_until_finish(); 
             this.set_busy(true);
@@ -369,7 +371,7 @@ var collectors = {
                 this.total_count=auto_save_count;
 
                 //now the user snapshots
-                var store_renderer = async function(app_titles)
+                var store_renderer = async function(app_titles: any)
                 {
                     for(var t=0; t<app_titles.length;t++)
                     {
@@ -380,7 +382,7 @@ var collectors = {
                                 let app_snaps = await get_snapshots_for_app_title(app_title);
                                 get_data_collector('snapshots').total_count+=app_snaps.length;
                                 row_renderer(latest_load_query_context, app_title, app_snaps);
-                            } catch (error) {
+                            } catch (error: any) {
                                 console.error(error);
                                 alert(error.message);    
                                 return;
@@ -391,13 +393,13 @@ var collectors = {
                 }
                 await get_stored_app_titles(store_renderer);
             }
-            catch(e)
+            catch (e: any)
             {
                 console.error(`cannot read app titles...${e.message}`);
                 get_data_collector('snapshots').set_busy(false);
             }
         },
-        draw_item_into_img: function (app_title, teaser_img, item){
+        draw_item_into_img: function (app_title: any, teaser_img: any, item: any){
             if(app_title == 'auto_save')
             {
                 var id = item.internal_id; 
@@ -409,7 +411,7 @@ var collectors = {
             {
                 var src_data = item.data;
                 var version = src_data[4] +'.'+src_data[5]+'.'+src_data[6];
-                let get_thumbnail_data = (snapshot_data)=>{
+                let get_thumbnail_data = (snapshot_data: any)=>{
                     let version=src_data[4] +'.'+src_data[5];
                     return snapshot_data.subarray(
                         (version >= 5.1 ? 16 : 8), snapshot_data.length); 
@@ -455,7 +457,7 @@ var collectors = {
                         teaser_img.src = tmp.toDataURL('image/png');
                         teaser_img.style.width='auto';
                         teaser_img.style.height='auto'; 
-                    } catch(e) {
+                    } catch (e: any) {
                         // fallback: leave src empty
                         console.error('toDataURL failed', e);
                     }
@@ -463,7 +465,7 @@ var collectors = {
             }
             return; 
         },
-        show_detail: function (app_title, id){
+        show_detail: function (app_title: any, id: any){
             if(app_title == 'auto_save')
             {
                 var _id=id.substring(1);
@@ -485,7 +487,7 @@ var collectors = {
             else
             {
                 get_snapshot_per_id(id,
-                    function (snapshot) {
+                    function (snapshot: any) {
                         var version = snapshot.data[4] +'.'+snapshot.data[5]+'.'+snapshot.data[6];
                         if(!version.startsWith(vc64web_version))
                         {
@@ -499,7 +501,7 @@ var collectors = {
                         $('#snapshotModal').modal('hide');
                         global_apptitle=snapshot.title;
                         get_custom_buttons(global_apptitle, 
-                            function(the_buttons) {
+                            function(the_buttons: any) {
                                 custom_keys = the_buttons;
                                 install_custom_keys();
                             }
@@ -513,17 +515,17 @@ var collectors = {
             }
             return; 
         },
-        can_delete: function(app_title, the_id){
+        can_delete: function(app_title: any, the_id: any){
             return app_title == 'auto_save' ? false: true;
         },
-        can_export: function(app_title, the_id){
+        can_export: function(app_title: any, the_id: any){
             return app_title == 'auto_save' ? false: true;
         },
-        can_like: function(app_title, item){
+        can_like: function(app_title: any, item: any){
             return false;
         },
         //helper method...
-        copy_autosnapshot_to_img: function(snapshot_data, img, width, height){ 
+        copy_autosnapshot_to_img: function(snapshot_data: any, img: any, width: any, height: any){ 
             var tmp = document.createElement('canvas');
             tmp.width = width;
             tmp.height = height;
@@ -534,7 +536,7 @@ var collectors = {
             ctx.putImageData(imgData,0,0);
             try {
                 img.src = tmp.toDataURL('image/png');
-            } catch(e) {
+            } catch (e: any) {
                 console.error('toDataURL failed', e);
             }
         }
@@ -543,7 +545,7 @@ var collectors = {
 
     csdb: {
         busy: false,
-        set_busy: function (busy_value) 
+        set_busy: function (busy_value: any) 
         { 
             console.log("csdb.busy="+busy_value);
             this.busy = busy_value;
@@ -577,7 +579,7 @@ var collectors = {
         { 
             return already_loaded_collector != this || this.loaded_feeds == null || last_load_was_a_search;
         },
-        map_xml_to_item: function (xml_item)
+        map_xml_to_item: function (xml_item: any)
         {
             var new_item = new Object();
             new_item.id=xml_item.getElementsByTagName("ID")[0].textContent;
@@ -592,7 +594,7 @@ var collectors = {
             new_item.links = property_list(xml_item,"Link", matches=/http.*?[.](zip|prg|t64|d64|g64|tap|crt)$/i);
             return new_item;
         },
-        favourites: async function (row_renderer){
+        favourites: async function (row_renderer: any){
             await this.wait_until_finish();
             this.set_busy(true);
             last_load_was_a_search=true;
@@ -601,7 +603,7 @@ var collectors = {
                 this.all_ids= [];
                 this.all_items= [];
                 this.loaded_favourites = [];
-                var webservice_loader = async response => {
+                var webservice_loader = async (response: any) => {
                     try{
                         var items=[];
 
@@ -641,7 +643,7 @@ var collectors = {
                 }
 
                 
-                for(id in this.like_values)
+                for (const id in this.like_values)
                 {
                     this.row_name='suche';
                     var csdb_detail_url = `https://csdb.dk/webservice/?type=release&id=${id}&depth=1.5&cache_me=true`;
@@ -657,7 +659,7 @@ var collectors = {
                     }
                     type_rows[item.type].push(item);
                 }
-                for(row_type in type_rows)
+                for (const row_type in type_rows)
                 {
                     row_renderer(latest_load_query_context,row_type,type_rows[row_type]);
                 }
@@ -668,7 +670,7 @@ var collectors = {
                 this.set_busy(false);
             }
         },
-        search: async function (row_renderer){
+        search: async function (row_renderer: any){
             await this.wait_until_finish();
             this.set_busy(true);
             last_load_was_a_search=true;
@@ -677,7 +679,7 @@ var collectors = {
                 this.all_ids= [];
                 this.all_items= [];
                 this.loaded_search = [];
-                var webservice_loader = async response => {
+                var webservice_loader = async (response: any) => {
                     try{
                         var items=[];
 
@@ -718,7 +720,7 @@ var collectors = {
                             }
                             type_rows[item.type].push(item);
                         }
-                        for(row_type in type_rows)
+                        for (const row_type in type_rows)
                         {
                             row_renderer(latest_load_query_context, row_type,type_rows[row_type]);
                         }
@@ -746,7 +748,7 @@ var collectors = {
                 this.set_busy(false);
             }
         },
-        load: async function (row_renderer){
+        load: async function (row_renderer: any){
             await this.wait_until_finish();
             this.set_busy(true);
             last_load_was_a_search=false;
@@ -769,7 +771,7 @@ var collectors = {
                 this.all_ids= [];
                 this.all_items= [];
                 this.loaded_feeds = [];
-                var webservice_loader = async response => {
+                var webservice_loader = async (response: any) => {
                     try{
                         var items=[];
 
@@ -837,14 +839,14 @@ var collectors = {
                 this.set_busy(false);
             }
         },
-        draw_item_into_img: function (app_title, teaser_img, item){
+        draw_item_into_img: function (app_title: any, teaser_img: any, item: any){
             if(item.screen_shot != null)
             {
                 teaser_img.src = item.screen_shot;
             }
             return; 
         },
-        show_detail:function (app_title, id){
+        show_detail:function (app_title: any, id: any){
             var item = this.all_items[id];
             //fetching details
             var csdb_detail_url = `https://csdb.dk/webservice/?type=release&id=${id}&depth=2`;
@@ -860,7 +862,7 @@ var collectors = {
                 this.render_detail(app_title, id);
 
                 //fetch more details about the entry
-                fetch(csdb_detail_url).then( async response => {
+                fetch(csdb_detail_url).then( async (response: any) => {
                     var text = await response.text();
                     //alert(text);
                     var parser = new DOMParser();
@@ -926,7 +928,7 @@ var collectors = {
                 });
             }
         },
-        render_detail: function (app_title, id){
+        render_detail: function (app_title: any, id: any){
             hide_all_tooltips();
             $("#view_detail").show().scrollTop(0).focus();
 
@@ -1037,7 +1039,7 @@ var collectors = {
                 link_id++;
             }
 
-            var esc_on_detail=function( event ) {
+            var esc_on_detail=function( event: any ) {
                 event.stopPropagation();
                 if(event.key === "Escape")
                 {
@@ -1048,13 +1050,13 @@ var collectors = {
             }
 
             $( "#view_detail" ).keyup(esc_on_detail)
-            .keydown(function( event ) {
+            .keydown(function( event: any ) {
                 event.stopPropagation();
                 return false;
             });
 
         },
-        render_detail2: function (app_title, id){
+        render_detail2: function (app_title: any, id: any){
             var item = this.all_items[id];
 
             var content = '<div class="container">';
@@ -1105,12 +1107,12 @@ var collectors = {
             $("#detail_content").append(content);
             
         },
-        run_link: function (app_title, id, link){
+        run_link: function (app_title: any, id: any, link: any){
             //alert(`run ${app_title} with ${id}`);
             var download_url = link.replace('http://', 'https://')
             //alert(download_url);
 
-            fetch(download_url).then( async response => {
+            fetch(download_url).then( async (response: any) => {
                 file_slot_file_name = decodeURIComponent(response.url.match(".*/(.*)$")[1]);
                 file_slot_file = new Uint8Array( await response.arrayBuffer());
 
@@ -1130,24 +1132,24 @@ var collectors = {
             $('#snapshotModal').modal('hide');
             return; 
         },
-        can_delete: function(app_title, the_id){
+        can_delete: function(app_title: any, the_id: any){
             return false;
         },
-        can_export: function(app_title, the_id){
+        can_export: function(app_title: any, the_id: any){
             return false;
         },
-        can_like: function(app_title, item){
+        can_like: function(app_title: any, item: any){
             if(this.like_values == null)
             {
                this.like_values = JSON.parse(load_setting('likes', '{}'));
             }
             return true;
         },
-        is_like: function(app_title, item){
+        is_like: function(app_title: any, item: any){
             return this.like_values[item.id] === undefined || this.like_values[item.id] == false ? false:true;
         },
         like_values: null,  
-        set_like: function(app_title, id){
+        set_like: function(app_title: any, id: any){
             if(this.like_values[id] === undefined)
             {
                 this.like_values[id]= true;
@@ -1170,14 +1172,14 @@ var collectors = {
 };
 
 
-function get_data_collector(collector_name)
+function get_data_collector(collector_name: any)
 {
     return collectors[collector_name];
 }
 
 
 
-function property(xml_root_item, property_name) {
+function property(xml_root_item: any, property_name: any) {
     var val=null;
     var xml_item=property_path(xml_root_item, property_name);
     try{
@@ -1185,7 +1187,7 @@ function property(xml_root_item, property_name) {
     } catch {}
     return val;
 }
-function property_list(xml_root_item, property_name, matches=null) {
+function property_list(xml_root_item: any, property_name: any, matches: any=null) {
     var list=[];
     var xml_item=property_path(xml_root_item, property_name);
     try{
@@ -1199,7 +1201,7 @@ function property_list(xml_root_item, property_name, matches=null) {
     } catch {}
     return list;
 }
-function property_path(xml_root_item, property_path) {
+function property_path(xml_root_item: any, property_path: any) {
     var xml_element=xml_root_item;
     var path = property_path.split('/');
     try{
@@ -1216,18 +1218,18 @@ function property_path(xml_root_item, property_path) {
             }
             xml_element=xml_element.getElementsByTagName(element_name);
         }
-    } catch(e) {
+    } catch (e: any) {
         console.error(e);
     }
     return xml_element;
 }
 
 
-function SlowRingBuffer(maxLength) {
+function SlowRingBuffer(maxLength: any) {
   this.maxLength = maxLength;
 }
 SlowRingBuffer.prototype = Object.create(Array.prototype);
-SlowRingBuffer.prototype.push = function(element) {
+SlowRingBuffer.prototype.push = function(element: any) {
   Array.prototype.push.call(this, element);
   while (this.length > this.maxLength) {
     this.shift();
@@ -1236,7 +1238,7 @@ SlowRingBuffer.prototype.push = function(element) {
 
 var auto_snaps= new SlowRingBuffer(5);
 var auto_snap_interval=null;
-function set_take_auto_snapshots(on) {
+function set_take_auto_snapshots(on: any) {
     if(on == false && auto_snap_interval != null)
     {
         clearInterval(auto_snap_interval);

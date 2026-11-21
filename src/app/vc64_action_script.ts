@@ -1,9 +1,11 @@
-const sleep = (milliseconds) => {
-  return new Promise(resolve => setTimeout(resolve, milliseconds));
+// @ts-nocheck
+/** Classic vc64web host script — migrate off @ts-nocheck incrementally. */
+const sleep = (milliseconds: any) => {
+  return new Promise((resolve: any) => setTimeout(resolve, milliseconds));
 }
 
 var map_of_running_scripts = [];
-function get_running_script(id)
+function get_running_script(id: any)
 {
     let running_script=map_of_running_scripts[id];
     if(running_script == null)
@@ -19,7 +21,7 @@ function get_running_script(id)
     return running_script;
 }
 
-var execute_script = function(id, script_lang, action_script) {    
+var execute_script = function(id: any, script_lang: any, action_script: any) {    
     let running_script=get_running_script(id);
     if(running_script.running)
     {
@@ -55,9 +57,9 @@ var execute_script = function(id, script_lang, action_script) {
 
 function stop_all_scripts()
 {
-    for(id in map_of_running_scripts)
+    for (const id in map_of_running_scripts)
     {
-        let action_button = custom_keys.find(el => el.id == id); 
+        let action_button = custom_keys.find((el: any) => el.id == id); 
         if(action_button === undefined ||
            action_button.auto_started !== undefined) 
         {//skip auto started scripts
@@ -69,12 +71,12 @@ function stop_all_scripts()
     }
 }
 
-function not_stopped(id)
+function not_stopped(id: any)
 {
     return id<0 ? true : get_running_script(id).stop_request == false;
 }
 
-async function parse_script(script_lang, action_script, execute = false, execution_id = -1) {
+async function parse_script(script_lang: any, action_script: any, execute: any = false, execution_id: any = -1) {
     action_script = action_script.trim();
     if(action_script.length==0)
     {
@@ -89,7 +91,7 @@ async function parse_script(script_lang, action_script, execute = false, executi
         let AsyncFunction = Object.getPrototypeOf(async function(){}).constructor
         try {            
             js_script_function=new AsyncFunction(`let this_id=${execution_id};let still_active=function(){return not_stopped(this_id);};${js_script}`);
-        } catch (error) {
+        } catch (error: any) {
             valid=false;
             if(execute==false)
             {
@@ -108,13 +110,13 @@ async function parse_script(script_lang, action_script, execute = false, executi
     return valid;
 };
 
-async function action(cmd, execute=true)
+async function action(cmd: any, execute: any=true)
 {
     await execute_action_sequence_script(cmd, execute);
 }
 
 
-async function execute_action_sequence_script(action_script, execute=false, execution_id=-1)
+async function execute_action_sequence_script(action_script: any, execute: any=false, execution_id: any=-1)
 {
     action_script=action_script.replace(/[{]/g,'{=>')
     action_script=action_script.replace(/[}]/g,'=>}')
@@ -180,7 +182,7 @@ async function execute_action_sequence_script(action_script, execute=false, exec
 }
 
 
-async function execute_single_action(cmd, execute=true, execution_id=-1)
+async function execute_single_action(cmd: any, execute: any=true, execution_id: any=-1)
 {
     cmd=cmd.trim();
     var valid = true;
@@ -391,8 +393,8 @@ async function validate_custom_key_form(){
 }
 
 async function reset_validate(){
-    document.querySelectorAll(".is-invalid").forEach(el=>el.classList.remove("is-invalid"))
-    document.querySelectorAll(".is-valid").forEach(el=>el.classList.remove("is-valid"))
+    document.querySelectorAll(".is-invalid").forEach((el: any) =>el.classList.remove("is-invalid"))
+    document.querySelectorAll(".is-valid").forEach((el: any) =>el.classList.remove("is-valid"))
 }
 
 async function validate_custom_key(){
@@ -438,7 +440,7 @@ async function validate_action_script()
 
 
 
-function execute_joystick_script(cmd_tokens)
+function execute_joystick_script(cmd_tokens: any)
 {
     var portnr=cmd_tokens[1];
     var dir= cmd_tokens[2].toUpperCase();
@@ -483,13 +485,13 @@ function execute_joystick_script(cmd_tokens)
     }
  }
 
- function sprite_xpos(sprite_id)
+ function sprite_xpos(sprite_id: any)
  {
    var all_sprite_pos = wasm_sprite_info().split(",");
    return all_sprite_pos[sprite_id*2];
  }
 
- function sprite_ypos(sprite_id)
+ function sprite_ypos(sprite_id: any)
  {
    var all_sprite_pos = wasm_sprite_info().split(",");
    return all_sprite_pos[sprite_id*2+1];
@@ -702,7 +704,7 @@ function wasm_runstop_restore()
 }
 
 
-function press_key(key)
+function press_key(key: any)
 {
     let c64code=translateKey2(key, key);
     if(c64code !== undefined )
@@ -714,7 +716,7 @@ function press_key(key)
         }
     }
 }
-function release_key(key)
+function release_key(key: any)
 {
     let c64code=translateKey2(key, key);
     if(c64code !== undefined )
@@ -737,7 +739,7 @@ async function wasm_ready_after_reset()
     }    
 }
 
-async function action_button_released(id)
+async function action_button_released(id: any)
 {
     while(!get_running_script(id).action_button_released) 
     {
