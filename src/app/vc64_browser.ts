@@ -40,7 +40,50 @@ function setup_browser_interface()
     var search_el = document.getElementById('search') as HTMLInputElement | null;
     var search_symbol = document.getElementById('search_symbol');
     var search_clear = document.getElementById('search_clear') as HTMLButtonElement | null;
-    if(!search_el || !search_symbol) return;
+    if(search_el && search_symbol)
+    {
+        var sync_search_clear = function(){
+            if(!search_clear) return;
+            var has_text = (search_el.value || '').length > 0;
+            if(has_text) search_clear.removeAttribute('hidden');
+            else search_clear.setAttribute('hidden', '');
+        };
+
+        var search_func= async function(){
+            search_term = String($('#search').val() || '');
+            sync_search_clear();
+            // Live filter stays silent — no wait/busy popup while typing.
+            load_browser('snapshots', search_term.length>0 ? 'search':'feeds', true);
+        }
+        // Live filter while typing — not only on change/submit.
+        search_el.addEventListener('input', search_func);
+        search_el.onchange = search_func;
+        search_symbol.onclick = search_func;
+        if(search_clear)
+        {
+            search_clear.onclick = function(){
+                search_el.value = '';
+                search_term = '';
+                sync_search_clear();
+                load_browser('snapshots', 'feeds', true);
+                search_el.focus();
+            };
+        }
+        sync_search_clear();
+    }
+
+    setup_media_library_interface();
+}
+
+var media_search_term = '';
+var latest_media_load_context = 0;
+
+function setup_media_library_interface()
+{
+    var search_el = document.getElementById('media_search') as HTMLInputElement | null;
+    var search_symbol = document.getElementById('media_search_symbol');
+    var search_clear = document.getElementById('media_search_clear') as HTMLButtonElement | null;
+    if(!search_el) return;
 
     var sync_search_clear = function(){
         if(!search_clear) return;
@@ -49,27 +92,147 @@ function setup_browser_interface()
         else search_clear.setAttribute('hidden', '');
     };
 
-    var search_func= async function(){
-        search_term = String($('#search').val() || '');
+    var search_func = function(){
+        media_search_term = String(search_el.value || '');
         sync_search_clear();
-        // Live filter stays silent — no wait/busy popup while typing.
-        load_browser('snapshots', search_term.length>0 ? 'search':'feeds', true);
-    }
-    // Live filter while typing — not only on change/submit.
+        // Live filter — no wait flash while typing.
+        load_media_library(true);
+    };
+
     search_el.addEventListener('input', search_func);
     search_el.onchange = search_func;
-    search_symbol.onclick = search_func;
+    if(search_symbol)
+    {
+        search_symbol.onclick = search_func;
+    }
     if(search_clear)
     {
         search_clear.onclick = function(){
             search_el.value = '';
-            search_term = '';
+            media_search_term = '';
             sync_search_clear();
-            load_browser('snapshots', 'feeds', true);
+            load_media_library(true);
             search_el.focus();
         };
     }
     sync_search_clear();
+}
+
+function format_media_row_desc(item: any)
+{
+    var used = format_snapshot_taken_at(item && item.lastUsed);
+    var added = format_snapshot_taken_at(item && item.uploaded);
+    var parts: string[] = [];
+    if(used) parts.push('Used ' + used);
+    if(added) parts.push('Added ' + added);
+    return parts.join(' · ');
+}
+
+async function load_media_file_by_id(the_id: any)
+{
+    try {
+        var touched: any = await touch_media_file(the_id);
+        var record: any = touched || await get_media_file_per_id(the_id);
+        if(!record || !record.data)
+        {
+            console.error('media file missing id=' + the_id);
+            return;
+        }
+        var bytes = record.data instanceof Uint8Array
+            ? record.data
+            : new Uint8Array(record.data);
+        file_slot_file_name = record.name;
+        file_slot_file = bytes;
+        configure_file_dialog();
+        // Refresh list so last-used order updates without a wait flash.
+        load_media_library(true);
+    } catch (e: any) {
+        console.error(e);
+        alert(e && e.message ? e.message : String(e));
+    }
+}
+
+async function load_media_library(_silent: any = true)
+{
+    var container = document.getElementById('container_media_files');
+    if(!container) return;
+
+    latest_media_load_context++;
+    var ctx = latest_media_load_context;
+    var term = (media_search_term || '').toLowerCase();
+
+    var rows: any[] = [];
+    try {
+        rows = await list_media_files();
+    } catch (e: any) {
+        console.error(e);
+        rows = [];
+    }
+    if(ctx !== latest_media_load_context) return;
+
+    if(term)
+    {
+        rows = rows.filter(function(item: any){
+            return String(item && item.name || '').toLowerCase().indexOf(term) >= 0;
+        });
+    }
+
+    var trash_icon = '<svg style="width:1.15em;height:1.15em" aria-hidden="true"><use xlink:href="img/sprites.svg#trash"/></svg>';
+    var html = '';
+    for(var i=0; i<rows.length; i++)
+    {
+        var item = rows[i];
+        var safe_label = $('<span>').text(item.name || 'File').html();
+        var desc = format_media_row_desc(item);
+        var safe_desc = $('<span>').text(desc).html();
+        html +=
+            `<div id="card_media_${item.id}" class="sd-row sd-media-row" role="button" tabindex="0" data-media-id="${item.id}">`
+            +`<div class="sd-row-text">`
+                +`<div class="sd-row-label">${safe_label}</div>`
+                +(desc ? `<div class="sd-row-desc">${safe_desc}</div>` : '')
+            +`</div>`
+            +`<div class="sd-row-control sd-media-control">`
+                +`<div class="sd-media-actions">`
+                    +`<button id="delete_media_${item.id}" type="button" class="btn btn-sm icon sd-icon-btn sd-media-action sd-media-delete" aria-label="Delete uploaded file" title="Delete">${trash_icon}</button>`
+                +`</div>`
+            +`</div>`
+            +`</div>`;
+    }
+    container.innerHTML = html;
+
+    for(var j=0; j<rows.length; j++)
+    {
+        (function(media_item: any){
+            var row_el = document.getElementById('card_media_' + media_item.id);
+            var delete_btn = document.getElementById('delete_media_' + media_item.id);
+            if(delete_btn)
+            {
+                delete_btn.onclick = async function(ev: any){
+                    ev.stopPropagation();
+                    try {
+                        await delete_media_file_per_id(media_item.id);
+                        $('#card_media_' + media_item.id).remove();
+                        hide_all_tooltips();
+                    } catch (e: any) {
+                        console.error(e);
+                    }
+                };
+            }
+            if(row_el)
+            {
+                row_el.onclick = function(){
+                    load_media_file_by_id(media_item.id);
+                };
+                row_el.onkeydown = function(ev: any){
+                    if(ev.key === 'Enter' || ev.key === ' ')
+                    {
+                        ev.preventDefault();
+                        load_media_file_by_id(media_item.id);
+                    }
+                };
+            }
+        })(rows[j]);
+    }
 }
 
 

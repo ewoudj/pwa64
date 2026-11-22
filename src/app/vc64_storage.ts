@@ -53,7 +53,7 @@ function initDB() {
   });
 
   
-  let openReq =  indexedDB.open('vc64db', 4);
+  let openReq =  indexedDB.open('vc64db', 5);
 
   openReq.onupgradeneeded = function (event: any){
       let _db = openReq.result;
@@ -79,6 +79,13 @@ function initDB() {
       {
          //alert("create two local object stores");
          var custom_buttons_store=_db.createObjectStore('custom_buttons', {keyPath: 'title'});
+      }
+
+      if(!_db.objectStoreNames.contains('media_files'))
+      {
+         var media_store=_db.createObjectStore('media_files', {keyPath: 'id', autoIncrement: true});
+         media_store.createIndex("name", "name", { unique: false });
+         media_store.createIndex("lastUsed", "lastUsed", { unique: false });
       }
 
   };
@@ -455,4 +462,143 @@ async function delete_button_group(key: any)
   let tx_apps = (await db()).transaction("custom_buttons", 'readwrite'); 
   let custom_buttons = tx_apps.objectStore("custom_buttons");
   custom_buttons.delete(key);
+}
+
+
+//--- uploaded media file library (IndexedDB; binaries stay out of localStorage) ---
+
+function media_files_store_ready(database: any)
+{
+  return database && database.objectStoreNames && database.objectStoreNames.contains('media_files');
+}
+
+/** Find an existing media row by exact file name (newest lastUsed wins). */
+async function find_media_file_by_name(the_name: any)
+{
+  if(!the_name) return null;
+  let transaction = (await db()).transaction('media_files');
+  let store = transaction.objectStore('media_files');
+  let index = store.index('name');
+  let request = index.getAll(the_name);
+  return await new Promise((resolve: any, reject: any) => {
+    request.onsuccess = function() {
+      let rows = request.result || [];
+      if(rows.length === 0)
+      {
+        resolve(null);
+        return;
+      }
+      rows.sort(function(a: any, b: any){
+        return (Number(b.lastUsed) || 0) - (Number(a.lastUsed) || 0);
+      });
+      resolve(rows[0]);
+    };
+    request.onerror = function() { reject(request.error); };
+  });
+}
+
+/**
+ * Persist a Load-file upload. Same name replaces the prior blob, keeps original
+ * uploaded timestamp, and bumps lastUsed. Returns the stored record id.
+ */
+async function save_media_file(the_name: any, the_data: any)
+{
+  let database = await db();
+  if(!media_files_store_ready(database))
+  {
+    console.error('media_files store missing — reload after SW/ui update');
+    return null;
+  }
+  let now = Date.now();
+  let existing: any = null;
+  try {
+    existing = await find_media_file_by_name(the_name);
+  } catch (e: any) {
+    console.error(e);
+  }
+
+  let record: any = {
+    name: the_name,
+    data: the_data,
+    uploaded: existing && existing.uploaded ? existing.uploaded : now,
+    lastUsed: now,
+    size: the_data && the_data.byteLength != null ? the_data.byteLength : (the_data && the_data.length) || 0
+  };
+  if(existing && existing.id != null)
+  {
+    record.id = existing.id;
+  }
+
+  let tx = database.transaction('media_files', 'readwrite');
+  let store = tx.objectStore('media_files');
+  return await new Promise((resolve: any, reject: any) => {
+    let req = store.put(record);
+    req.onsuccess = function(e: any) {
+      console.log('wrote media file id=' + e.target.result);
+      resolve(e.target.result);
+    };
+    req.onerror = function() {
+      console.error('could not write media file:', req.error);
+      reject(req.error);
+    };
+  });
+}
+
+async function list_media_files()
+{
+  let database = await db();
+  if(!media_files_store_ready(database))
+  {
+    return [];
+  }
+  let transaction = database.transaction('media_files');
+  let store = transaction.objectStore('media_files');
+  let request = store.getAll();
+  let rows: any = await new Promise((resolve: any, reject: any) => {
+    request.onsuccess = function() { resolve(request.result || []); };
+    request.onerror = function() { reject(request.error); };
+  });
+  rows.sort(function(a: any, b: any){
+    var ta = Number(a && a.lastUsed) || 0;
+    var tb = Number(b && b.lastUsed) || 0;
+    if(tb !== ta) return tb - ta;
+    return (Number(b && b.uploaded) || 0) - (Number(a && a.uploaded) || 0);
+  });
+  return rows;
+}
+
+async function get_media_file_per_id(the_id: any)
+{
+  let transaction = (await db()).transaction('media_files');
+  let store = transaction.objectStore('media_files');
+  let request = store.get(parseInt(the_id, 10));
+  return await new Promise((resolve: any, reject: any) => {
+    request.onsuccess = function() { resolve(request.result); };
+    request.onerror = function() { reject(request.error); };
+  });
+}
+
+async function touch_media_file(the_id: any)
+{
+  let record: any = await get_media_file_per_id(the_id);
+  if(!record) return null;
+  record.lastUsed = Date.now();
+  let tx = (await db()).transaction('media_files', 'readwrite');
+  let store = tx.objectStore('media_files');
+  return await new Promise((resolve: any, reject: any) => {
+    let req = store.put(record);
+    req.onsuccess = function() { resolve(record); };
+    req.onerror = function() { reject(req.error); };
+  });
+}
+
+async function delete_media_file_per_id(the_id: any)
+{
+  let tx = (await db()).transaction('media_files', 'readwrite');
+  let store = tx.objectStore('media_files');
+  return await new Promise((resolve: any, reject: any) => {
+    let req = store.delete(parseInt(the_id, 10));
+    req.onsuccess = function() { resolve(true); };
+    req.onerror = function() { reject(req.error); };
+  });
 }

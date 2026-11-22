@@ -905,19 +905,22 @@ button[id^="detail_run"] {
     color: var(--secondary);
 }
 
-#search {
+#search,
+#media_search {
     border-color: var(--blue);
     border-left: none;
 }
 
-[data-theme="dark"] #search {
+[data-theme="dark"] #search,
+[data-theme="dark"] #media_search {
     background-color: var(--darkbg);
     color: var(--light);
     border-color: var(--blue);
     border-left: none;
 }
 
-#search_symbol {
+#search_symbol,
+#media_search_symbol {
     background-color: #0062cc;
     border: none;
     color: var(--light);
@@ -941,7 +944,8 @@ button[id^="detail_run"] {
     min-width: 0;
     display: flex;
 }
-.sd-state-search #search {
+.sd-state-search #search,
+.sd-state-search #media_search {
     min-height: 2.75rem;
     font-size: 1rem;
     width: 100%;
@@ -953,11 +957,14 @@ button[id^="detail_run"] {
     appearance: none;
 }
 .sd-state-search #search::-webkit-search-cancel-button,
-.sd-state-search #search::-webkit-search-decoration {
+.sd-state-search #search::-webkit-search-decoration,
+.sd-state-search #media_search::-webkit-search-cancel-button,
+.sd-state-search #media_search::-webkit-search-decoration {
     -webkit-appearance: none;
     appearance: none;
 }
-.sd-state-search #search_symbol {
+.sd-state-search #search_symbol,
+.sd-state-search #media_search_symbol {
     min-width: 2.75rem;
     height: 100%;
     display: inline-flex;
@@ -999,12 +1006,28 @@ button[id^="detail_run"] {
     padding-right: 0;
     max-width: 100%;
 }
-.sd-state-list .sd-snap-row {
+.sd-state-list .sd-snap-row,
+.sd-state-list .sd-media-row {
     cursor: pointer;
 }
-.sd-state-list .sd-snap-control {
+.sd-state-list .sd-snap-control,
+.sd-state-list .sd-media-control {
     max-width: none;
     gap: 0.55rem;
+}
+.sd-media-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex: 0 0 auto;
+}
+.sd-media-action.sd-icon-btn {
+    position: static;
+    min-width: 2.4rem;
+    min-height: 2.4rem;
+    padding: 0.35rem !important;
+    line-height: 1;
+    border-radius: 0;
 }
 .sd-snap-thumb-wrap {
     display: inline-flex;

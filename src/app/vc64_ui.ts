@@ -837,6 +837,19 @@ function pushFile(file) {
     fileReader.onload  = function() {
         file_slot_file_name = file.name;
         file_slot_file = new Uint8Array(this.result);
+        // Persist binary uploads in IndexedDB for the Media library.
+        try {
+            save_media_file(file_slot_file_name, file_slot_file).then(function(){
+                if(document.querySelector('#sd-section-media.active'))
+                {
+                    try { load_media_library(true); } catch (e: any) { console.error(e); }
+                }
+            }).catch(function(err: any){
+                console.error(err);
+            });
+        } catch (e: any) {
+            console.error(e);
+        }
         configure_file_dialog();
     }
     fileReader.readAsArrayBuffer(file);
@@ -2501,6 +2514,10 @@ function InitWrappers() {
         {
             try { load_browser('snapshots'); } catch (e: any) { console.error(e); }
         }
+        if(steamos_active_section === 'media')
+        {
+            try { load_media_library(true); } catch (e: any) { console.error(e); }
+        }
     });
 
     steamos_show_section = function(sectionId: any) {
@@ -2531,6 +2548,10 @@ function InitWrappers() {
         if(sectionId === 'state')
         {
             try { load_browser('snapshots'); } catch (e: any) { console.error(e); }
+        }
+        if(sectionId === 'media')
+        {
+            try { load_media_library(true); } catch (e: any) { console.error(e); }
         }
         if(sectionId === 'drives' || sectionId === 'performance' || sectionId === 'about')
             refresh_steamos_settings_panel();
