@@ -497,7 +497,7 @@ body.menu-panel-open #button_keyboard {
 
 /* Settings controls: square corners; idle = row-hover grey, no border; hover/focus = light/dark invert */
 #navbar {
-    --sd-control-idle: var(--sd-row-hover); /* #2c3540 — same as .sd-row:hover */
+    --sd-control-idle: #414953; /* ~10% lighter than --sd-row-hover #2c3540 */
     --sd-control-active-bg: #e8ecf1;
     --sd-control-active-fg: #12161c;
 }
