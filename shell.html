@@ -207,26 +207,24 @@
 </div></div>
   <div class="sd-group"><div class="sd-group-title">FILES</div><div class="sd-row ">
   <div class="sd-row-text">
-    <div class="sd-row-label">Load file</div>
-    <div class="sd-row-desc">Drop or pick .g64 .d64 .t64 .crt .prg .tap .vc64 .zip</div>
+    <div class="sd-row-label">Upload file</div>
+    <div class="sd-row-desc">Upload .g64, .d64, .t64, .crt, .prg, .tap, .vc64, .zip</div>
   </div>
   <div class="sd-row-control"><form id="theFileInput">
-        <div id="drop_zone" class="px-1 sd-drop" data-toggle="tooltip" data-placement="bottom" title="drop .g64 .d64 .t64 .crt .prg .tap .vc64 .zip files here, or click to pick a file">
-          file slot
-        </div>
-        <input id="filedialog" name="theFileDialog" type="file" style="position:absolute;left:-9999px;" >
+        <button type="button" id="button_upload_file" class="sd-btn sd-btn-accent" title="Upload a media file">Upload</button>
+        <input id="filedialog" name="theFileDialog" type="file" style="position:absolute;left:-9999px;" accept=".g64,.d64,.t64,.crt,.prg,.tap,.vc64,.zip" >
       </form></div>
 </div></div>
-  <div class="sd-group"><div class="sd-group-title">UPLOADED</div>
+  <div class="sd-group"><div class="sd-group-title">Available files</div>
   <div class="sd-state-search input-group">
     <div class="input-group-prepend">
-      <span class="input-group-text" id="media_search_symbol" role="button" tabindex="0" aria-label="Search uploaded files"><svg width="1.2em" height="1.2em" viewBox="0 0 16 16" class="bi bi-search" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+      <span class="input-group-text" id="media_search_symbol" role="button" tabindex="0" aria-label="Search available files"><svg width="1.2em" height="1.2em" viewBox="0 0 16 16" class="bi bi-search" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
         <path fill-rule="evenodd" d="M10.442 10.442a1 1 0 0 1 1.415 0l3.85 3.85a1 1 0 0 1-1.414 1.415l-3.85-3.85a1 1 0 0 1 0-1.415z"/>
         <path fill-rule="evenodd" d="M6.5 12a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM13 6.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0z"/>
       </svg></span>
     </div>
     <div class="sd-state-search-field">
-      <input id="media_search" type="search" class="form-control" placeholder="search uploaded files" aria-label="search uploaded files" autocomplete="off" enterkeyhint="search">
+      <input id="media_search" type="search" class="form-control" placeholder="Search available files" aria-label="Search available files" autocomplete="off" enterkeyhint="search">
       <button type="button" id="media_search_clear" class="sd-state-search-clear" aria-label="Clear search" hidden>
         <svg width="1em" height="1em" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
           <path fill-rule="evenodd" d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>

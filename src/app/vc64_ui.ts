@@ -4155,26 +4155,13 @@ $('#choose_vic_rev a').click(function ()
         handleFileInput();
     }, false);
 
-    add_click('drop_zone', function(e: any) {
-        if(last_zip_archive_name != null)
-        {
-            file_slot_file_name = last_zip_archive_name;
-            file_slot_file = last_zip_archive;
-            configure_file_dialog();
-        }
-        else
-        {
-            document.getElementById('filedialog').click();
-        }
+    var open_file_picker = function() {
+        var filedialog = document.getElementById('filedialog') as HTMLInputElement | null;
+        if(filedialog) filedialog.click();
+    };
+    add_click('button_upload_file', function(_e: any) {
+        open_file_picker();
     });
-
-    document.getElementById('drop_zone').addEventListener("dragover", function(e: any) {
-        dragover_handler(e);
-    }, false);
-
-    document.getElementById('drop_zone').addEventListener("drop", function(e: any) {
-        drop_handler(e);
-    }, false);
     document.getElementById('filedialog').addEventListener("change", function(e: any) {
           handleFileInput();
           this.value=null; //to be able to load the same file again on change

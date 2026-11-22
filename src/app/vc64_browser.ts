@@ -178,6 +178,7 @@ async function load_media_library(_silent: any = true)
     }
 
     var trash_icon = '<svg style="width:1.15em;height:1.15em" aria-hidden="true"><use xlink:href="img/sprites.svg#trash"/></svg>';
+    var play_icon = '<svg style="width:1.15em;height:1.15em" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M11.596 8.697l-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z"/></svg>';
     var html = '';
     for(var i=0; i<rows.length; i++)
     {
@@ -186,14 +187,15 @@ async function load_media_library(_silent: any = true)
         var desc = format_media_row_desc(item);
         var safe_desc = $('<span>').text(desc).html();
         html +=
-            `<div id="card_media_${item.id}" class="sd-row sd-media-row" role="button" tabindex="0" data-media-id="${item.id}">`
+            `<div id="card_media_${item.id}" class="sd-row sd-media-row" data-media-id="${item.id}">`
             +`<div class="sd-row-text">`
                 +`<div class="sd-row-label">${safe_label}</div>`
                 +(desc ? `<div class="sd-row-desc">${safe_desc}</div>` : '')
             +`</div>`
             +`<div class="sd-row-control sd-media-control">`
                 +`<div class="sd-media-actions">`
-                    +`<button id="delete_media_${item.id}" type="button" class="btn btn-sm icon sd-icon-btn sd-media-action sd-media-delete" aria-label="Delete uploaded file" title="Delete">${trash_icon}</button>`
+                    +`<button id="play_media_${item.id}" type="button" class="btn btn-sm icon sd-icon-btn sd-media-action sd-media-play" aria-label="Load file" title="Load">${play_icon}</button>`
+                    +`<button id="delete_media_${item.id}" type="button" class="btn btn-sm icon sd-icon-btn sd-media-action sd-media-delete" aria-label="Delete file" title="Delete">${trash_icon}</button>`
                 +`</div>`
             +`</div>`
             +`</div>`;
@@ -203,8 +205,15 @@ async function load_media_library(_silent: any = true)
     for(var j=0; j<rows.length; j++)
     {
         (function(media_item: any){
-            var row_el = document.getElementById('card_media_' + media_item.id);
+            var play_btn = document.getElementById('play_media_' + media_item.id);
             var delete_btn = document.getElementById('delete_media_' + media_item.id);
+            if(play_btn)
+            {
+                play_btn.onclick = function(ev: any){
+                    ev.stopPropagation();
+                    load_media_file_by_id(media_item.id);
+                };
+            }
             if(delete_btn)
             {
                 delete_btn.onclick = async function(ev: any){
@@ -215,19 +224,6 @@ async function load_media_library(_silent: any = true)
                         hide_all_tooltips();
                     } catch (e: any) {
                         console.error(e);
-                    }
-                };
-            }
-            if(row_el)
-            {
-                row_el.onclick = function(){
-                    load_media_file_by_id(media_item.id);
-                };
-                row_el.onkeydown = function(ev: any){
-                    if(ev.key === 'Enter' || ev.key === ' ')
-                    {
-                        ev.preventDefault();
-                        load_media_file_by_id(media_item.id);
                     }
                 };
             }
