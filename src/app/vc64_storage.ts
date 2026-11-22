@@ -53,10 +53,11 @@ function initDB() {
   });
 
   
-  let openReq =  indexedDB.open('vc64db', 5);
+  let openReq =  indexedDB.open('vc64db', 6);
 
   openReq.onupgradeneeded = function (event: any){
       let _db = openReq.result;
+      let upgrade_tx = openReq.transaction;
       switch (event.oldVersion) {
           case 0:
               //no db
@@ -86,6 +87,20 @@ function initDB() {
          var media_store=_db.createObjectStore('media_files', {keyPath: 'id', autoIncrement: true});
          media_store.createIndex("name", "name", { unique: false });
          media_store.createIndex("lastUsed", "lastUsed", { unique: false });
+         media_store.createIndex("contentHash", "contentHash", { unique: false });
+         media_store.createIndex("lastRun", "lastRun", { unique: false });
+      }
+      else if(upgrade_tx && upgrade_tx.objectStore)
+      {
+         var existing_media = upgrade_tx.objectStore('media_files');
+         if(existing_media && existing_media.indexNames && !existing_media.indexNames.contains('contentHash'))
+         {
+            existing_media.createIndex("contentHash", "contentHash", { unique: false });
+         }
+         if(existing_media && existing_media.indexNames && !existing_media.indexNames.contains('lastRun'))
+         {
+            existing_media.createIndex("lastRun", "lastRun", { unique: false });
+         }
       }
 
   };
@@ -472,6 +487,32 @@ function media_files_store_ready(database: any)
   return database && database.objectStoreNames && database.objectStoreNames.contains('media_files');
 }
 
+function media_bytes_as_u8(the_data: any)
+{
+  if(!the_data) return new Uint8Array(0);
+  if(the_data instanceof Uint8Array) return the_data;
+  if(the_data instanceof ArrayBuffer) return new Uint8Array(the_data);
+  if(ArrayBuffer.isView(the_data)) return new Uint8Array(the_data.buffer, the_data.byteOffset, the_data.byteLength);
+  return new Uint8Array(the_data);
+}
+
+async function hash_media_bytes(the_data: any)
+{
+  var bytes = media_bytes_as_u8(the_data);
+  if(!bytes.byteLength || !(globalThis.crypto && crypto.subtle && crypto.subtle.digest))
+  {
+    return null;
+  }
+  var digest = await crypto.subtle.digest('SHA-256', bytes);
+  var view = new Uint8Array(digest);
+  var hex = '';
+  for(var i=0; i<view.length; i++)
+  {
+    hex += view[i].toString(16).padStart(2, '0');
+  }
+  return hex;
+}
+
 /** Find an existing media row by exact file name (newest lastUsed wins). */
 async function find_media_file_by_name(the_name: any)
 {
@@ -497,11 +538,40 @@ async function find_media_file_by_name(the_name: any)
   });
 }
 
+/** Find an existing media row by content hash (newest lastUsed wins). */
+async function find_media_file_by_hash(the_hash: any)
+{
+  if(!the_hash) return null;
+  let database = await db();
+  if(!media_files_store_ready(database)) return null;
+  let transaction = database.transaction('media_files');
+  let store = transaction.objectStore('media_files');
+  if(!store.indexNames.contains('contentHash')) return null;
+  let index = store.index('contentHash');
+  let request = index.getAll(the_hash);
+  return await new Promise((resolve: any, reject: any) => {
+    request.onsuccess = function() {
+      let rows = request.result || [];
+      if(rows.length === 0)
+      {
+        resolve(null);
+        return;
+      }
+      rows.sort(function(a: any, b: any){
+        return (Number(b.lastUsed) || 0) - (Number(a.lastUsed) || 0);
+      });
+      resolve(rows[0]);
+    };
+    request.onerror = function() { reject(request.error); };
+  });
+}
+
 /**
- * Persist a Load-file upload. Same name replaces the prior blob, keeps original
- * uploaded timestamp, and bumps lastUsed. Returns the stored record id.
+ * Persist a media upload. Content-hash dedupe replaces the prior blob when the
+ * bytes match; otherwise same name still replaces. Keeps original uploaded
+ * timestamp and bumps lastUsed (and lastRun when mark_run). Returns id.
  */
-async function save_media_file(the_name: any, the_data: any)
+async function save_media_file(the_name: any, the_data: any, mark_run: any = false)
 {
   let database = await db();
   if(!media_files_store_ready(database))
@@ -510,9 +580,16 @@ async function save_media_file(the_name: any, the_data: any)
     return null;
   }
   let now = Date.now();
+  let content_hash: any = null;
+  try {
+    content_hash = await hash_media_bytes(the_data);
+  } catch (e: any) {
+    console.error(e);
+  }
   let existing: any = null;
   try {
-    existing = await find_media_file_by_name(the_name);
+    if(content_hash) existing = await find_media_file_by_hash(content_hash);
+    if(!existing) existing = await find_media_file_by_name(the_name);
   } catch (e: any) {
     console.error(e);
   }
@@ -520,8 +597,10 @@ async function save_media_file(the_name: any, the_data: any)
   let record: any = {
     name: the_name,
     data: the_data,
+    contentHash: content_hash || (existing && existing.contentHash) || null,
     uploaded: existing && existing.uploaded ? existing.uploaded : now,
     lastUsed: now,
+    lastRun: mark_run ? now : (existing && existing.lastRun ? existing.lastRun : 0),
     size: the_data && the_data.byteLength != null ? the_data.byteLength : (the_data && the_data.length) || 0
   };
   if(existing && existing.id != null)
@@ -567,6 +646,24 @@ async function list_media_files()
   return rows;
 }
 
+/** Newest-first by lastRun; only items that have been run at least once. */
+async function list_recently_run_media_files(limit: any = 5)
+{
+  let rows: any[] = await list_media_files();
+  rows = rows.filter(function(item: any){
+    return (Number(item && item.lastRun) || 0) > 0;
+  });
+  rows.sort(function(a: any, b: any){
+    var ta = Number(a && a.lastRun) || 0;
+    var tb = Number(b && b.lastRun) || 0;
+    if(tb !== ta) return tb - ta;
+    return (Number(b && b.lastUsed) || 0) - (Number(a && a.lastUsed) || 0);
+  });
+  var n = Number(limit);
+  if(!(n > 0)) n = 5;
+  return rows.slice(0, n);
+}
+
 async function get_media_file_per_id(the_id: any)
 {
   let transaction = (await db()).transaction('media_files');
@@ -578,11 +675,13 @@ async function get_media_file_per_id(the_id: any)
   });
 }
 
-async function touch_media_file(the_id: any)
+async function touch_media_file(the_id: any, mark_run: any = false)
 {
   let record: any = await get_media_file_per_id(the_id);
   if(!record) return null;
-  record.lastUsed = Date.now();
+  var now = Date.now();
+  record.lastUsed = now;
+  if(mark_run) record.lastRun = now;
   let tx = (await db()).transaction('media_files', 'readwrite');
   let store = tx.objectStore('media_files');
   return await new Promise((resolve: any, reject: any) => {

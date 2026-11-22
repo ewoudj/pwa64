@@ -792,6 +792,20 @@ function handleFileInput(event)
     return false;
 }
 
+function handleRunFileInput(_event?: any)
+{
+    var myForm = document.getElementById('theRunFileInput') as HTMLFormElement | null;
+    if(!myForm) return false;
+    var myfiles = (myForm.elements.namedItem('theRunFileDialog') as HTMLInputElement | null)?.files;
+    if(!myfiles) return false;
+    for (var i=0; i < myfiles.length; i++) {
+        file_pick_intent = 'run';
+        pushFile(myfiles[i]);
+        break;
+    }
+    return false;
+}
+
 
 file_slot_file_name = null;
 file_slot_file = null;
@@ -940,25 +954,92 @@ function get_side_number(filename) {
     return entry ? entry.side : 0;
 }
 
+// 'upload' = Media → Upload file (dialog as before); 'run' = System → Run file (auto run, no options dialog).
+file_pick_intent = 'upload';
+// When true, disk/tape option modal is skipped and auto reset/load/run stay forced on.
+force_run_file_autos = false;
+
+function apply_run_file_auto_flags()
+{
+    $("#auto_reset").prop('checked', true);
+    $("#auto_load").prop('checked', true);
+    $("#auto_run").prop('checked', true);
+    $("#auto_press_play").prop('checked', true);
+    reset_before_load = true;
+    do_auto_load = true;
+    do_auto_run = true;
+    do_auto_press_play = true;
+}
+
+function run_file_without_options_dialog()
+{
+    force_run_file_autos = true;
+    apply_run_file_auto_flags();
+
+    $("#file_slot_dialog_label").html(" "+file_slot_file_name);
+    $("#button_insert_file").removeAttr("disabled");
+    $("#div_zip_content").hide();
+    $("#button_eject_zip").hide();
+    $("#no_disk_rom_msg").hide();
+
+    if(file_slot_file_name && file_slot_file_name.match(/[.](zip)$/i))
+    {
+        // ZIP still needs an inner file pick — reuse dialog path with flags pre-set.
+        configure_file_dialog(true);
+        return;
+    }
+
+    if(file_slot_file_name && file_slot_file_name.match(/[.](d64|g64)$/i))
+    {
+        selected_drive = 8;
+        insert_file(8);
+        force_run_file_autos = false;
+        return;
+    }
+
+    if(file_slot_file_name && file_slot_file_name.match(/[.]tap$/i))
+    {
+        insert_file(0);
+        force_run_file_autos = false;
+        return;
+    }
+
+    // prg / t64 / crt / vc64 and other mountables
+    insert_file(0);
+    force_run_file_autos = false;
+}
+
 function pushFile(file) {
+    var intent = file_pick_intent === 'run' ? 'run' : 'upload';
+    file_pick_intent = 'upload';
     var fileReader  = new FileReader();
     fileReader.onload  = function() {
         file_slot_file_name = file.name;
         file_slot_file = new Uint8Array(this.result);
-        // Persist binary uploads in IndexedDB for the Media library.
+        var mark_run = intent === 'run';
+        // Persist binary uploads in IndexedDB for the Media library (content-hash dedupe).
         try {
-            save_media_file(file_slot_file_name, file_slot_file).then(function(){
+            save_media_file(file_slot_file_name, file_slot_file, mark_run).then(function(){
                 if(document.querySelector('#sd-section-media.active'))
                 {
                     try { load_media_library(true); } catch (e: any) { console.error(e); }
                 }
+                try { load_system_recent_media(true); } catch (e: any) { console.error(e); }
             }).catch(function(err: any){
                 console.error(err);
             });
         } catch (e: any) {
             console.error(e);
         }
-        configure_file_dialog();
+        if(intent === 'run')
+        {
+            run_file_without_options_dialog();
+            try { $('#navbar').collapse('hide'); } catch (e: any) {}
+        }
+        else
+        {
+            configure_file_dialog();
+        }
     }
     fileReader.readAsArrayBuffer(file);
 }
@@ -974,6 +1055,15 @@ function configure_file_dialog(reset=false)
             var auto_load = false;
             var auto_press_play = false;
             var auto_run = false;
+            var skip_options_dialog = !!force_run_file_autos;
+            if(skip_options_dialog)
+            {
+                apply_run_file_auto_flags();
+                auto_load = true;
+                auto_press_play = true;
+                auto_run = true;
+                reset_before_load = true;
+            }
 
             $("#button_insert_file").removeAttr("disabled");
             $("#div_zip_content").hide();
@@ -991,9 +1081,17 @@ function configure_file_dialog(reset=false)
             {
                 $("#div_auto_load").show(); auto_load = true;
                 $("#div_auto_press_play").show(); auto_press_play = true;
-                $("#div_auto_run").hide(); auto_run = false;
+                $("#div_auto_run").hide(); auto_run = skip_options_dialog ? true : false;
                 $("#button_insert_file").html("insert tape"+return_icon);
-                $("#modal_file_slot").modal();
+                if(skip_options_dialog)
+                {
+                    insert_file(0);
+                    force_run_file_autos = false;
+                }
+                else
+                {
+                    $("#modal_file_slot").modal();
+                }
             }
             else if(file_slot_file_name.match(/[.](d64|g64)$/i)) 
             {
@@ -1021,10 +1119,11 @@ function configure_file_dialog(reset=false)
                     $("#no_disk_rom_msg").show();
                     $("#button_insert_file").attr("disabled", true);
                 }
-                if(call_param_dialog_on_disk == false)
+                if(call_param_dialog_on_disk == false || skip_options_dialog)
                 {
                     selected_drive = 8; // default to drive 8 if not specified
                     insert_file(selected_drive);
+                    force_run_file_autos = false;
                 }
                 else
                 {
@@ -2642,6 +2741,10 @@ function InitWrappers() {
         {
             try { load_media_library(true); } catch (e: any) { console.error(e); }
         }
+        if(steamos_active_section === 'system')
+        {
+            try { load_system_recent_media(true); } catch (e: any) { console.error(e); }
+        }
     });
 
     steamos_show_section = function(sectionId: any) {
@@ -2677,6 +2780,10 @@ function InitWrappers() {
         {
             try { refresh_disk_drive_rows(); } catch (e: any) { console.error(e); }
             try { load_media_library(true); } catch (e: any) { console.error(e); }
+        }
+        if(sectionId === 'system')
+        {
+            try { load_system_recent_media(true); } catch (e: any) { console.error(e); }
         }
         if(sectionId === 'drives' || sectionId === 'performance' || sectionId === 'about')
             refresh_steamos_settings_panel();
@@ -3698,11 +3805,17 @@ $('.layer').change( function(event: any) {
             configure_file_dialog(reset_before_load);
             return;
         }
+
+        if(force_run_file_autos)
+        {
+            apply_run_file_auto_flags();
+        }
         
         do_auto_load = $("#auto_load").prop('checked')
         do_auto_run =  $("#auto_run").prop('checked');
         do_auto_press_play= $("#auto_press_play").prop('checked');
         reset_before_load = $("#auto_reset").prop('checked');
+        force_run_file_autos = false;
 
         $('#modal_file_slot').modal('hide');
 
@@ -4283,18 +4396,45 @@ $('#choose_vic_rev a').click(function ()
         e.preventDefault();
         handleFileInput();
     }, false);
+    var run_file_form = document.getElementById('theRunFileInput');
+    if(run_file_form)
+    {
+        run_file_form.addEventListener("submit", function(e: any) {
+            e.preventDefault();
+            handleRunFileInput();
+        }, false);
+    }
 
     var open_file_picker = function() {
         var filedialog = document.getElementById('filedialog') as HTMLInputElement | null;
         if(filedialog) filedialog.click();
     };
+    var open_run_file_picker = function() {
+        var filedialog = document.getElementById('run_filedialog') as HTMLInputElement | null;
+        if(filedialog) filedialog.click();
+    };
     add_click('button_upload_file', function(_e: any) {
+        file_pick_intent = 'upload';
         open_file_picker();
     });
+    add_click('button_run_file', function(_e: any) {
+        file_pick_intent = 'run';
+        open_run_file_picker();
+    });
     document.getElementById('filedialog').addEventListener("change", function(e: any) {
+          file_pick_intent = 'upload';
           handleFileInput();
           this.value=null; //to be able to load the same file again on change
     }, false);
+    var run_filedialog = document.getElementById('run_filedialog') as HTMLInputElement | null;
+    if(run_filedialog)
+    {
+        run_filedialog.addEventListener("change", function(e: any) {
+              file_pick_intent = 'run';
+              handleRunFileInput();
+              this.value=null;
+        }, false);
+    }
 
     $("html").on('dragover', function(e: any) {dragover_handler(e.originalEvent); return false;}) 
     .on('drop', function (e: any) {
