@@ -116,11 +116,14 @@
   <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 19a7 7 0 1 0-7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12 12l4-4M5 19l3-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>
   <span class="sd-nav-label">Performance</span>
 </button><button type="button" class="sd-nav-item" data-sd-section="firmware" aria-label="Firmware" title="Firmware">
-  <span class="sd-nav-icon-wrap">
-    <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9 4.5v2.5M12 4.5v2.5M15 4.5v2.5M9 17v2.5M12 17v2.5M15 17v2.5M4.5 9h2.5M4.5 12h2.5M4.5 15h2.5M17 9h2.5M17 12h2.5M17 15h2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-    <span id="firmware_update_badge" class="sd-nav-update-badge" hidden aria-hidden="true">!</span>
-  </span>
+  <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9 4.5v2.5M12 4.5v2.5M15 4.5v2.5M9 17v2.5M12 17v2.5M15 17v2.5M4.5 9h2.5M4.5 12h2.5M4.5 15h2.5M17 9h2.5M17 12h2.5M17 15h2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
   <span class="sd-nav-label">Firmware</span>
+</button><button type="button" class="sd-nav-item" data-sd-section="updates" aria-label="Updates" title="Updates">
+  <span class="sd-nav-icon-wrap">
+    <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 0 0-12.85-5.25M4.5 12a7.5 7.5 0 0 0 12.85 5.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M6.75 3.5v4.25H11M17.25 20.5v-4.25H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span id="updates_nav_badge" class="sd-nav-update-badge" hidden aria-hidden="true">!</span>
+  </span>
+  <span class="sd-nav-label">Updates</span>
 </button><button type="button" class="sd-nav-item" data-sd-section="about" aria-label="About" title="About">
   <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.25" stroke="currentColor" stroke-width="1.5"/><path d="M12 10.5v5M12 8.2h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
   <span class="sd-nav-label">About</span>
@@ -783,7 +786,9 @@
   </div>
   <div class="sd-row-control"><button type="button" id="button_fetch_open_roms" class="sd-btn sd-btn-accent">Install Open ROMs</button></div>
 </div></div>
-  <div class="sd-group"><div class="sd-group-title">UPDATES</div><div class="sd-row">
+</section><section class="sd-panel" id="sd-section-updates" data-sd-section="updates" hidden>
+  <h2 class="sd-title">Updates</h2>
+  <div class="sd-group"><div class="sd-group-title">VERSION</div><div class="sd-row">
   <div class="sd-row-text">
     <div class="sd-row-label">Current version</div>
     <div class="sd-row-desc" id="active_version_desc">Waiting for service worker…</div>
