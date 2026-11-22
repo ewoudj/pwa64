@@ -177,27 +177,37 @@
     <div class="sd-row-label">Port 1</div>
     
   </div>
-  <div class="sd-row-control"><select id="port1" class="custom-select sd-select" data-toggle="tooltip" data-placement="left" title="game port 1">
-        <option value="none">none</option>
-        <option value="keys">cursor key (move) space (fire)</option>
-        <option value="wasd">WASD keys (move) + Space (fire)</option>
-        <option id="touch_joystick1" value="touch">touch joystick (move|fire)</option>
-        <option id="touch_mouse1" value="mouse touchpad">mouse touchpad (move|btn/btn)</option>
-        <option value="mouse">mouse </option>
-      </select></div>
+  <div class="sd-row-control">
+    <div class="dropdown">
+      <button id="button_port1" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="game port 1">none</button>
+      <div id="choose_port1" class="dropdown-menu dropdown-menu-right" aria-labelledby="button_port1">
+        <a class="dropdown-item" href="#" data-value="none">none</a>
+        <a class="dropdown-item" href="#" data-value="keys">cursor key (move) space (fire)</a>
+        <a class="dropdown-item" href="#" data-value="wasd">WASD keys (move) + Space (fire)</a>
+        <a class="dropdown-item" href="#" id="touch_joystick1" data-value="touch">touch joystick (move|fire)</a>
+        <a class="dropdown-item" href="#" id="touch_mouse1" data-value="mouse touchpad">mouse touchpad (move|btn/btn)</a>
+        <a class="dropdown-item" href="#" data-value="mouse">mouse</a>
+      </div>
+    </div>
+  </div>
 </div><div class="sd-row ">
   <div class="sd-row-text">
     <div class="sd-row-label">Port 2</div>
     
   </div>
-  <div class="sd-row-control"><select id="port2" class="custom-select sd-select" data-toggle="tooltip" data-placement="left" title="game port 2">
-        <option value="none">none</option>
-        <option value="keys">cursor key (move) space (fire)</option>
-        <option value="wasd">WASD keys (move) + Space (fire)</option>
-        <option id="touch_joystick2" value="touch">touch joystick (move|fire)</option>
-        <option id="touch_mouse2" value="mouse touchpad">mouse touchpad (move|btn/btn)</option>
-        <option value="mouse">mouse</option>
-      </select></div>
+  <div class="sd-row-control">
+    <div class="dropdown">
+      <button id="button_port2" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="game port 2">none</button>
+      <div id="choose_port2" class="dropdown-menu dropdown-menu-right" aria-labelledby="button_port2">
+        <a class="dropdown-item" href="#" data-value="none">none</a>
+        <a class="dropdown-item" href="#" data-value="keys">cursor key (move) space (fire)</a>
+        <a class="dropdown-item" href="#" data-value="wasd">WASD keys (move) + Space (fire)</a>
+        <a class="dropdown-item" href="#" id="touch_joystick2" data-value="touch">touch joystick (move|fire)</a>
+        <a class="dropdown-item" href="#" id="touch_mouse2" data-value="mouse touchpad">mouse touchpad (move|btn/btn)</a>
+        <a class="dropdown-item" href="#" data-value="mouse">mouse</a>
+      </div>
+    </div>
+  </div>
 </div></div>
 </section><section class="sd-panel" id="sd-section-state" data-sd-section="state" hidden>
   <h2 class="sd-title">State</h2>

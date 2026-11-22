@@ -315,9 +315,8 @@ async function execute_single_action(cmd: any, execute: any=true, execution_id: 
             var port1_value=port1;
             port1=port2;
             port2=port1_value;
-            port1_value= $('#port1').val();
-            $('#port1').val($('#port2').val());
-            $('#port2').val(port1_value);
+            sync_port_dropdown(1, port1);
+            sync_port_dropdown(2, port2);
         }
     }
     else if(

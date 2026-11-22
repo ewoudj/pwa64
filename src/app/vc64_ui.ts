@@ -184,15 +184,15 @@ function get_parameter_link()
         {
             port1=call_param_touch != true ? "keys":"touch";          
             port2="none";
-            $('#port1').val(port1);
-            $('#port2').val(port2);
+            sync_port_dropdown(1, port1);
+            sync_port_dropdown(2, port2);
         }
         if(call_obj.port2)
         {
             port1="none";
             port2=call_param_touch != true ? "keys":"touch";
-            $('#port1').val(port1);       
-            $('#port2').val(port2);
+            sync_port_dropdown(1, port1);       
+            sync_port_dropdown(2, port2);
         }
         
         
@@ -265,15 +265,15 @@ function get_parameter_link()
                     {
                         port1=call_param_touch != true ? "keys":"touch";          
                         port2="none";     
-                        $('#port1').val(port1);
-                        $('#port2').val(port2);
+                        sync_port_dropdown(1, port1);
+                        sync_port_dropdown(2, port2);
                     }
                     else if(token.match(/port2=true/i))
                     {
                         port1="none";
                         port2=call_param_touch != true ? "keys":"touch";
-                        $('#port1').val(port1);       
-                        $('#port2').val(port2);
+                        sync_port_dropdown(1, port1);       
+                        sync_port_dropdown(2, port2);
                     }
                     else if(token.match(/navbar=hidden/i))
                     {
@@ -1188,6 +1188,32 @@ function keyboard_joystick_maps(mode: any)
     if(mode == 'wasd')
         return { down: joystick_wasd_keydown_map, up: joystick_wasd_keyup_map };
     return { down: joystick_keydown_map, up: joystick_keyup_map };
+}
+
+function port_dropdown_label(port_num: any, value: any)
+{
+    let label = String(value);
+    let menu = document.getElementById('choose_port' + port_num);
+    if(menu)
+    {
+        let items = menu.querySelectorAll('a.dropdown-item');
+        for(let i = 0; i < items.length; i++)
+        {
+            if((items[i] as HTMLElement).getAttribute('data-value') === String(value))
+            {
+                label = items[i].textContent || label;
+                break;
+            }
+        }
+    }
+    return label;
+}
+
+function sync_port_dropdown(port_num: any, value: any)
+{
+    let btn = document.getElementById('button_port' + port_num);
+    if(btn)
+        btn.textContent = port_dropdown_label(port_num, value);
 }
 
 
@@ -2396,7 +2422,7 @@ function InitWrappers() {
         if(call_param_touch==true)
         {
             port1="mouse touchpad";
-            $('#port1').val(port1);
+            sync_port_dropdown(1, port1);
             mouse_touchpad_pattern=port1;
             mouse_touchpad_port=1;
             document.addEventListener('touchstart',emulate_mouse_touchpad_start, false);
@@ -2405,13 +2431,13 @@ function InitWrappers() {
             if(port2=="touch")
             {
                 port2="none";
-                $('#port2').val(port2);
+                sync_port_dropdown(2, port2);
             }    
         }
         else
         { 
             port1="mouse";
-            $('#port1').val(port1);
+            sync_port_dropdown(1, port1);
             canvas.addEventListener('click', request_pointerlock);
         }
     }
@@ -3927,22 +3953,15 @@ $('#choose_vic_rev a').click(function ()
 
     setup_browser_interface();
 
-    add_click('port1', function() {
-     document.getElementById('port1').focus();
-    });
-    add_click('port2', function() {
-     document.getElementById('port2').focus();
-    });
-
-    document.getElementById('port1').onchange = function() {
-        port1 = document.getElementById('port1').value; 
+    function apply_port1_choice(value: any) {
+        port1 = value;
+        sync_port_dropdown(1, port1);
         if(port1 == port2 ||
            (is_keyboard_joystick_port(port1) && is_keyboard_joystick_port(port2)))
         {
             port2 = 'none';
-            document.getElementById('port2').value = 'none';
+            sync_port_dropdown(2, port2);
         }
-        //document.getElementById('canvas').focus();
 
         if(v_joystick == null && port1 == 'touch')
         {
@@ -3978,18 +3997,18 @@ $('#choose_vic_rev a').click(function ()
             document.removeEventListener('touchmove',emulate_mouse_touchpad_move, false);
             document.removeEventListener('touchend',emulate_mouse_touchpad_end, false);
         }
-        this.blur();
     }
-    document.getElementById('port2').onchange = function() {
-        port2 = document.getElementById('port2').value;
+
+    function apply_port2_choice(value: any) {
+        port2 = value;
+        sync_port_dropdown(2, port2);
         if(port1 == port2 || 
            port1.indexOf("touch")>=0 && port2.indexOf("touch")>=0 ||
            (is_keyboard_joystick_port(port1) && is_keyboard_joystick_port(port2)))
         {
             port1 = 'none';
-            document.getElementById('port1').value = 'none';
+            sync_port_dropdown(1, port1);
         }
-        //document.getElementById('canvas').focus();
 
         if(v_joystick == null && port2 == 'touch')
         {
@@ -4025,8 +4044,20 @@ $('#choose_vic_rev a').click(function ()
             document.removeEventListener('touchmove',emulate_mouse_touchpad_move, false);
             document.removeEventListener('touchend',emulate_mouse_touchpad_end, false);
         }
-        this.blur();
     }
+
+    $('#choose_port1').on('click', 'a.dropdown-item', function (e: any) {
+        e.preventDefault();
+        apply_port1_choice($(this).attr('data-value'));
+        steamos_settings_focus();
+    });
+    $('#choose_port2').on('click', 'a.dropdown-item', function (e: any) {
+        e.preventDefault();
+        apply_port2_choice($(this).attr('data-value'));
+        steamos_settings_focus();
+    });
+    sync_port_dropdown(1, port1);
+    sync_port_dropdown(2, port2);
 
     // Handle touch_swap_move_button switch to update touch joystick option texts
     touch_swap_move_button_switch = document.getElementById('touch_swap_move_button');
@@ -4047,6 +4078,10 @@ $('#choose_vic_rev a').click(function ()
                 j_option2.textContent = j_option1.textContent = 'touch joystick (move|fire)';
                 m_option1.textContent = m_option2.textContent = 'touch mouse (move|btn/btn)';
             }
+            if(port1 == 'touch' || (typeof port1 === 'string' && port1.startsWith('mouse touch')))
+                sync_port_dropdown(1, port1);
+            if(port2 == 'touch' || (typeof port2 === 'string' && port2.startsWith('mouse touch')))
+                sync_port_dropdown(2, port2);
             save_setting('touch_swap_move_button', touch_swap_move_button_switch.checked);
 
 
@@ -4166,39 +4201,35 @@ $('#choose_vic_rev a').click(function ()
             gp.index, gp.id,
             gp.buttons.length, gp.axes.length);
 
-        var sel1 = document.getElementById('port1');
-        var opt1 = document.createElement('option');
-        opt1.appendChild( document.createTextNode(gp.id) );
-        opt1.value = e.gamepad.index; 
-        sel1.appendChild(opt1); 
-
-        var sel2 = document.getElementById('port2');
-        var opt2 = document.createElement('option');
-        opt2.appendChild( document.createTextNode(gp.id) );
-        opt2.value = e.gamepad.index; 
-        sel2.appendChild(opt2); 
+        var value = String(e.gamepad.index);
+        ['choose_port1', 'choose_port2'].forEach(function(menu_id) {
+            var menu = document.getElementById(menu_id);
+            if(!menu) return;
+            var item = document.createElement('a');
+            item.className = 'dropdown-item';
+            item.href = '#';
+            item.setAttribute('data-value', value);
+            item.appendChild(document.createTextNode(gp.id));
+            menu.appendChild(item);
+        });
     });
     window.addEventListener("gamepaddisconnected", (event: any) => {
         console.log("A gamepad disconnected:");
         console.log(event.gamepad);
-        var sel1 = document.getElementById('port1');       
-        for(var i=0; i<sel1.length; i++)
-        {
-            if(sel1.options[i].value == event.gamepad.index)
+        var value = String(event.gamepad.index);
+        ['choose_port1', 'choose_port2'].forEach(function(menu_id) {
+            var menu = document.getElementById(menu_id);
+            if(!menu) return;
+            var items = menu.querySelectorAll('a.dropdown-item');
+            for(var i = 0; i < items.length; i++)
             {
-                sel1.removeChild( sel1.options[i] ); 
-                break;
+                if((items[i] as HTMLElement).getAttribute('data-value') === value)
+                {
+                    menu.removeChild(items[i]);
+                    break;
+                }
             }
-        }
-        var sel2 = document.getElementById('port2');       
-        for(var i=0; i<sel2.length; i++)
-        {
-            if(sel2.options[i].value == event.gamepad.index)
-            {
-                sel2.removeChild( sel2.options[i] ); 
-                break;
-            }
-        }
+        });
     });
 
     scaleVMCanvas();

@@ -224,6 +224,7 @@ declare var switch_to_other_group: any;
 declare var symbolic_map: any;
 declare var symbolic_mapping_switch: any;
 declare var sync_max_speed_switch: any;
+declare var sync_port_dropdown: any;
 declare var the_key: any;
 declare var timeStart: any;
 declare var timestampjoy1: any;

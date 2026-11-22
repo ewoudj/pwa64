@@ -544,8 +544,8 @@ body.menu-panel-open #button_keyboard {
     min-width: 10rem;
     max-width: 16rem;
 }
-#navbar #port1,
-#navbar #port2 {
+#navbar #button_port1,
+#navbar #button_port2 {
     width: min(16rem, 100%);
 }
 
