@@ -104,13 +104,14 @@ async function load_browser(datasource_name: any, command: any="feeds", silent: 
     //console.log(`empty grid container ctx=#${latest_load_query_context}`);
     $('#container_snapshots').empty();
 
+    var trash_icon = `
+        <svg style="width:1.15em;height:1.15em" aria-hidden="true"><use xlink:href="img/sprites.svg#trash"/></svg>
+        `;
+    var export_icon = `
+        <svg style="width:1.15em;height:1.15em" aria-hidden="true"><use xlink:href="img/sprites.svg#export"/></svg>
+        `;
+
     var render_persistent_snapshot=function(app_title: any, item: any){
-        var x_icon = `
-        <svg style="width:1.25em;height:1.25em"><use xlink:href="img/sprites.svg#x"/></svg>
-        `;
-        var export_icon = `
-        <svg style="width:1.15em;height:1.15em"><use xlink:href="img/sprites.svg#export"/></svg>
-        `;
         var label = app_title === 'auto_save'
             ? 'Auto snapshot'
             : (item.title || item.name || app_title || 'Snapshot');
@@ -125,19 +126,21 @@ async function load_browser(datasource_name: any, command: any="feeds", silent: 
             +`</div>`
             +`<div class="sd-row-control sd-snap-control">`
                 +`<div class="sd-snap-thumb-wrap">`
-                    +`<img id="img_snap_${item.id}" class="sd-snap-thumb" alt="" width="96" height="68"/>`;
-        if(collector.can_delete(app_title, item.id))
-        {
-            the_html += '<button id="delete_snap_'+item.id+'" type="button" class="btn btn-sm icon sd-snap-action sd-snap-delete" aria-label="Delete snapshot">'+x_icon+'</button>';
-        }
+                    +`<img id="img_snap_${item.id}" class="sd-snap-thumb" alt="" width="96" height="68"/>`
+                +`</div>`
+                +`<div class="sd-snap-actions">`;
         if(collector.can_export(app_title, item.id))
         {
-            the_html += '<button id="export_snap_'+item.id+'" type="button" class="btn btn-sm icon sd-snap-action sd-snap-export" aria-label="Export snapshot">'+export_icon+'</button>';
+            the_html += '<button id="export_snap_'+item.id+'" type="button" class="btn btn-sm icon sd-icon-btn sd-snap-action sd-snap-export" aria-label="Download snapshot" title="Download">'+export_icon+'</button>';
+        }
+        if(collector.can_delete(app_title, item.id))
+        {
+            the_html += '<button id="delete_snap_'+item.id+'" type="button" class="btn btn-sm icon sd-icon-btn sd-snap-action sd-snap-delete" aria-label="Delete snapshot" title="Delete">'+trash_icon+'</button>';
         }
         if(collector.can_like(app_title, item))
         {
             var like_icon = collector.is_like(app_title, item) ? like_icon_filled : like_icon_empty;
-            the_html += '<button id="like_snap_'+item.id+'" type="button" class="btn btn-sm icon sd-snap-action sd-snap-like" aria-label="Like snapshot">'+like_icon+'</button>';
+            the_html += '<button id="like_snap_'+item.id+'" type="button" class="btn btn-sm icon sd-icon-btn sd-snap-action sd-snap-like" aria-label="Like snapshot">'+like_icon+'</button>';
         }
         the_html +=
                 `</div>`
@@ -146,111 +149,104 @@ async function load_browser(datasource_name: any, command: any="feeds", silent: 
         return the_html;
     }
 
-    var row_renderer = function(ctx: any, app_title: any, app_snaps: any) {
-        if(latest_load_query_context != ctx)
-        {
-            //console.log(`abort grid container append ${app_title}`);
-            return;
-        }
-        else
-        {
-            //console.log(`grid container append ${app_title}`);
-        }       
+    /** Bind click/thumb handlers for one already-appended snapshot row. */
+    var bind_snapshot_row = function(app_title: any, snap_item: any) {
+        var canvas_id= "img_snap_"+snap_item.id;
+        var delete_id= "delete_snap_"+snap_item.id;
+        var export_id= "export_snap_"+snap_item.id;
+        var like_id= "like_snap_"+snap_item.id;
+        var row_el = document.getElementById("card_snap_"+snap_item.id);
+        var canvas = document.getElementById(canvas_id);
+        var delete_btn = document.getElementById(delete_id);
+        var like_btn = document.getElementById(like_id);
+        var export_btn = document.getElementById(export_id);
 
-        if(app_snaps.length === 0)
-        {
-            return;
-        }
+        var load_snap = function(id: any) {
+            collector.show_detail(app_title, id);
+        };
 
-        var the_grid ="";
-        for(var z=0; z<app_snaps.length; z++)
+        if(delete_btn != null)
         {
-            the_grid += render_persistent_snapshot(app_title, app_snaps[z]);
-        }
-    
-        $('#container_snapshots').append(the_grid);
-        for(var z=0; z<app_snaps.length; z++)
-        {
-            var snap_item = app_snaps[z];
-            var canvas_id= "img_snap_"+snap_item.id;
-            var delete_id= "delete_snap_"+snap_item.id;
-            var export_id= "export_snap_"+snap_item.id;
-            var like_id= "like_snap_"+snap_item.id;
-            var row_el = document.getElementById("card_snap_"+snap_item.id);
-            var canvas = document.getElementById(canvas_id);
-            var delete_btn = document.getElementById(delete_id);
-            var like_btn = document.getElementById(like_id);
-            var export_btn = document.getElementById(export_id);
-
-            var load_snap = function(id: any) {
-                collector.show_detail(app_title, id);
+            delete_btn.onclick = function(ev: any) {
+                ev.stopPropagation();
+                let id = this.id.match(/delete_snap_(.*)/)[1];
+                delete_snapshot_per_id(id);
+                $("#card_snap_"+id).remove();
+                hide_all_tooltips();
             };
-            
-            if(delete_btn != null)
-            {
-                delete_btn.onclick = function(ev: any) {
-                    ev.stopPropagation();
-                    let id = this.id.match(/delete_snap_(.*)/)[1];
-                    delete_snapshot_per_id(id);
-                    $("#card_snap_"+id).remove();
-                    hide_all_tooltips();
-                };
-            }
-            if(export_btn != null)
-            {
-                export_btn.onclick = function(ev: any) {
-                    ev.stopPropagation();
-                    let id = this.id.match(/export_snap_(.*)/)[1];
-                    get_snapshot_per_id(id,
-                        function (snapshot: any) {
-                            let blob_data = new Blob([snapshot.data], {type: 'application/octet-binary'});
-                            const url = window.URL.createObjectURL(blob_data);
-                            const a = document.createElement('a');
-                            a.style.display = 'none';
-                            a.href = url;
-                    
-                            let app_name = snapshot.title;
-                            let extension_pos = app_name.indexOf(".");
-                            if(extension_pos >=0)
-                            {
-                                app_name = app_name.substring(0,extension_pos);
-                            }
-                            a.download = app_name+'_snap'+snapshot.id+'.vc64';
-                            document.body.appendChild(a);
-                            a.click();
-                            window.URL.revokeObjectURL(url);
+        }
+        if(export_btn != null)
+        {
+            export_btn.onclick = function(ev: any) {
+                ev.stopPropagation();
+                let id = this.id.match(/export_snap_(.*)/)[1];
+                get_snapshot_per_id(id,
+                    function (snapshot: any) {
+                        let blob_data = new Blob([snapshot.data], {type: 'application/octet-binary'});
+                        const url = window.URL.createObjectURL(blob_data);
+                        const a = document.createElement('a');
+                        a.style.display = 'none';
+                        a.href = url;
+
+                        let app_name = snapshot.title;
+                        let extension_pos = app_name.indexOf(".");
+                        if(extension_pos >=0)
+                        {
+                            app_name = app_name.substring(0,extension_pos);
                         }
-                    );
-                    hide_all_tooltips();
-                };
-            }
+                        a.download = app_name+'_snap'+snapshot.id+'.vc64';
+                        document.body.appendChild(a);
+                        a.click();
+                        window.URL.revokeObjectURL(url);
+                    }
+                );
+                hide_all_tooltips();
+            };
+        }
 
-            if(like_btn != null)
-            {
-                like_btn.onclick = function(ev: any) {
-                    ev.stopPropagation();
-                    let id = this.id.match(/like_snap_(.*)/)[1];
-                    var like_val = collector.set_like(app_title, id);
-                    $(this).html(like_val ? like_icon_filled : like_icon_empty);
-                };
-            }
+        if(like_btn != null)
+        {
+            like_btn.onclick = function(ev: any) {
+                ev.stopPropagation();
+                let id = this.id.match(/like_snap_(.*)/)[1];
+                var like_val = collector.set_like(app_title, id);
+                $(this).html(like_val ? like_icon_filled : like_icon_empty);
+            };
+        }
 
-            if(row_el != null)
-            {
-                row_el.onclick = function() {
+        if(row_el != null)
+        {
+            row_el.onclick = function() {
+                let id = this.getAttribute('data-snap-id');
+                load_snap(id);
+            };
+            row_el.onkeydown = function(ev: any) {
+                if(ev.key === 'Enter' || ev.key === ' ')
+                {
+                    ev.preventDefault();
                     let id = this.getAttribute('data-snap-id');
                     load_snap(id);
-                };
-                row_el.onkeydown = function(ev: any) {
-                    if(ev.key === 'Enter' || ev.key === ' ')
-                    {
-                        ev.preventDefault();
-                        let id = this.getAttribute('data-snap-id');
-                        load_snap(id);
-                    }
-                };
-            }
-            collector.draw_item_into_img(app_title, canvas, snap_item);
+                }
+            };
+        }
+        collector.draw_item_into_img(app_title, canvas, snap_item);
+    }
+
+    /** Render a flat list of {app_title, item} already sorted newest-first. */
+    var render_sorted_entries = function(ctx: any, entries: any) {
+        if(latest_load_query_context != ctx || !entries || entries.length === 0)
+        {
+            return;
+        }
+        var the_grid ="";
+        for(var z=0; z<entries.length; z++)
+        {
+            the_grid += render_persistent_snapshot(entries[z].app_title, entries[z].item);
+        }
+        $('#container_snapshots').append(the_grid);
+        for(var z=0; z<entries.length; z++)
+        {
+            bind_snapshot_row(entries[z].app_title, entries[z].item);
         }
     }
 
@@ -259,11 +255,11 @@ async function load_browser(datasource_name: any, command: any="feeds", silent: 
     var quiet = silent || command == "search";
     if(command == "search")
     {
-        await collector.search(row_renderer, quiet);
+        await collector.search(render_sorted_entries, quiet);
     }
     else
     {
-        await collector.load(row_renderer, quiet);
+        await collector.load(render_sorted_entries, quiet);
     }
 }
 
@@ -300,36 +296,33 @@ var collectors = {
             }
         },
         needs_reload: () => true,
-        search: async function (row_renderer: any, silent: any = true){
+        search: async function (list_renderer: any, silent: any = true){
             console.log("snapshot search");  
             await this.wait_until_finish(); 
-            this.load(row_renderer, silent !== false);
+            this.load(list_renderer, silent !== false);
         },
-        load: async function (row_renderer: any, silent: any = false){
+        load: async function (list_renderer: any, silent: any = false){
             console.log("snapshot load");
             await this.wait_until_finish(); 
             var show_wait = !silent;
             this.set_busy(true, show_wait);
             try
             {
-                //first load autosave snapshots
+                // Collect every snapshot, then sort by taken-at newest first.
+                var entries: any[] = [];
                 var auto_save_count=auto_snaps.length;
-                var auto_save_items=[];
                 for(var z=0; z<auto_save_count; z++)
                 {
-                    var new_item = new Object();
+                    var new_item: any = new Object();
                     new_item.id='a'+z;
                     new_item.internal_id=z;
                     new_item.created=auto_snap_times[z];
-                    auto_save_items.push(new_item);
+                    entries.push({app_title: 'auto_save', item: new_item});
                 }
-                
-                row_renderer(latest_load_query_context,'auto_save',auto_save_items);
                 this.total_count=auto_save_count;
 
-                //now the user snapshots
-                var store_renderer = async function(app_titles: any)
-                {
+                try {
+                    var app_titles: any = await stored_app_titles();
                     for(var t=0; t<app_titles.length;t++)
                     {
                         var app_title=app_titles[t];
@@ -337,23 +330,35 @@ var collectors = {
                         {
                             try {
                                 let app_snaps = await get_snapshots_for_app_title(app_title);
-                                get_data_collector('snapshots').total_count+=app_snaps.length;
-                                row_renderer(latest_load_query_context, app_title, app_snaps);
+                                this.total_count+=app_snaps.length;
+                                for(var s=0; s<app_snaps.length; s++)
+                                {
+                                    entries.push({app_title: app_title, item: app_snaps[s]});
+                                }
                             } catch (error: any) {
                                 console.error(error);
-                                alert(error.message);    
-                                return;
+                                alert(error.message);
                             }
                         }
                     }
-                    get_data_collector('snapshots').set_busy(false, show_wait);
+                } catch (e: any) {
+                    console.error(`cannot read app titles...${e.message}`);
                 }
-                await get_stored_app_titles(store_renderer);
+
+                entries.sort(function(a: any, b: any){
+                    var ta = Number(a.item && a.item.created) || 0;
+                    var tb = Number(b.item && b.item.created) || 0;
+                    return tb - ta;
+                });
+                list_renderer(latest_load_query_context, entries);
             }
             catch (e: any)
             {
-                console.error(`cannot read app titles...${e.message}`);
-                get_data_collector('snapshots').set_busy(false, show_wait);
+                console.error(`cannot load snapshots...${e.message}`);
+            }
+            finally
+            {
+                this.set_busy(false, show_wait);
             }
         },
         draw_item_into_img: function (app_title: any, teaser_img: any, item: any){
