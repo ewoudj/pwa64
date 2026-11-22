@@ -101,7 +101,6 @@ declare var current_vbk_touch: any;
 declare var current_version: any;
 declare var current_vjoy_touch: any;
 declare var custom_keys: any;
-declare var dark_switch: any;
 declare var do_auto_load: any;
 declare var do_auto_press_play: any;
 declare var do_auto_run: any;

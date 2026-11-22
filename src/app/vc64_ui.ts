@@ -2205,13 +2205,7 @@ function InitWrappers() {
         }
     }); 
     
-    dark_switch = document.getElementById('dark_switch');
-
-
     loadTheme();
-    dark_switch.addEventListener('change', () => {
-        setTheme();
-    });
     
     //--- mouse pointer lock
     canvas = document.querySelector('canvas');
@@ -3408,7 +3402,7 @@ $('.layer').change( function(event: any) {
         defaults: {
             displaySize: 50,
             transparency: 0.9,
-            theme: load_setting('dark_switch', true) ? 'dark':'light'
+            theme: 'dark'
         }
         }) } 
     }
@@ -4965,10 +4959,8 @@ release_key('ControlLeft');`;
                 })
             });
 
-            if ((call_param_dark == null || call_param_dark) && load_setting('dark_switch', true)) {
-                editor.dispatch({ effects: _cm6_c_theme.reconfigure([vc64darkTheme,
-                    CM6.syntaxHighlighting(vc64darkHighlight)]) });
-            }
+            editor.dispatch({ effects: _cm6_c_theme.reconfigure([vc64darkTheme,
+                CM6.syntaxHighlighting(vc64darkHighlight)]) });
             reconfig_editor($("#button_script_language").text());
             editor.dom.style.width    = "100%";
             editor.dom.style.minHeight = "60px";
@@ -5412,25 +5404,10 @@ release_key('ControlLeft');`;
 //---- end custom key ----
 
 function loadTheme() {
-    var dark_theme_selected = load_setting('dark_switch', true);;
+    // Always dark — overwrite any previously saved light preference and ignore URL dark=false.
     get_parameter_link();
-    if(call_param_dark!=null)
-    {
-        dark_theme_selected= call_param_dark;
-    }
-    dark_switch.checked = dark_theme_selected;
-    dark_theme_selected ? document.body.setAttribute('data-theme', 'dark') :
-        document.body.removeAttribute('data-theme');
-}
-
-function setTheme() {
-  if (dark_switch.checked) {
-    document.body.setAttribute('data-theme', 'dark');
     save_setting('dark_switch', true);
-  } else {
-    document.body.removeAttribute('data-theme');
-    save_setting('dark_switch', false);
-  }
+    document.body.setAttribute('data-theme', 'dark');
 }
   
 PAL_VIC=true;

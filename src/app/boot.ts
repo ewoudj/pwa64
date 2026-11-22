@@ -1,34 +1,7 @@
 // @ts-nocheck
 /** Classic vc64web host script — migrate off @ts-nocheck incrementally. */
-let light_mode = false;
-      if(window.location.href.indexOf('#dark=false') >=0)
-      {
-        light_mode=true;
-      }
-      else if(window.location.href.indexOf("#")>0)
-      { 
-        let param_part = decodeURIComponent(window.location.href.substring(window.location.href.indexOf("#")));
-        
-        let start_pos=param_part.indexOf('#{');        
-        if(start_pos == 0 && param_part.endsWith('}'))
-        {
-          try {
-            let dark_conf = JSON.parse(param_part.substring(1)).dark;
-            light_mode = dark_conf !== undefined && dark_conf == false;
-          } catch (e: any) {
-            console.error(`error in JSON preconfig parameter: ${param_part}`);
-            console.error(e);
-            alert(`error in JSON preconfig parameter: \n${e}`); 
-          }
-          
-        }
-      }
-      if(light_mode)
-      {
-        $("#canvas").css("background-color", "var(--lighterbg)");
-        $("body").removeAttr( "data-theme").css("background-color", "var(--lighterbg) !important");
-      }
-
+      // Always dark: ignore URL/localStorage light overrides that used to flip theme.
+      document.body.setAttribute('data-theme', 'dark');
 
       is_inside_scrollable=(e: any)=>{
         let inside_modal=false;

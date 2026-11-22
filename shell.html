@@ -241,15 +241,6 @@
   <h2 class="sd-title">Display</h2>
   <div class="sd-group"><div class="sd-group-title">APPEARANCE</div><div class="sd-row ">
   <div class="sd-row-text">
-    <div class="sd-row-label">Dark mode</div>
-    <div class="sd-row-desc">Use the dark UI theme</div>
-  </div>
-  <div class="sd-row-control"><div class="custom-control custom-switch sd-switch">
-  <input type="checkbox" class="custom-control-input" id="dark_switch" />
-  <label class="custom-control-label" for="dark_switch"></label>
-</div></div>
-</div><div class="sd-row ">
-  <div class="sd-row-text">
     <div class="sd-row-label">Pixel art</div>
     <div class="sd-row-desc">Nearest-neighbor scaling (on Safari, disable WebGL)</div>
   </div>
@@ -1163,35 +1154,8 @@ The operators or creators of external web resources are soley responsible for th
   
 
     <script type='text/javascript'>
-      let light_mode = false;
-      if(window.location.href.indexOf('#dark=false') >=0)
-      {
-        light_mode=true;
-      }
-      else if(window.location.href.indexOf("#")>0)
-      { 
-        let param_part = decodeURIComponent(window.location.href.substring(window.location.href.indexOf("#")));
-        
-        let start_pos=param_part.indexOf('#{');        
-        if(start_pos == 0 && param_part.endsWith('}'))
-        {
-          try {
-            let dark_conf = JSON.parse(param_part.substring(1)).dark;
-            light_mode = dark_conf !== undefined && dark_conf == false;
-          } catch(e) {
-            console.error(`error in JSON preconfig parameter: ${param_part}`);
-            console.error(e);
-            alert(`error in JSON preconfig parameter: \n${e}`); 
-          }
-          
-        }
-      }
-      if(light_mode)
-      {
-        $("#canvas").css("background-color", "var(--lighterbg)");
-        $("body").removeAttr( "data-theme").css("background-color", "var(--lighterbg) !important");
-      }
-
+      // Always dark: ignore URL light overrides that used to flip theme.
+      document.body.setAttribute('data-theme', 'dark');
 
       is_inside_scrollable=(e)=>{
         let inside_modal=false;
