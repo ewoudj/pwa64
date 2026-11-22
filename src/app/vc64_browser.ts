@@ -52,7 +52,8 @@ function setup_browser_interface()
     var search_func= async function(){
         search_term = String($('#search').val() || '');
         sync_search_clear();
-        load_browser('snapshots', search_term.length>0 ? 'search':'feeds');
+        // Live filter stays silent — no wait/busy popup while typing.
+        load_browser('snapshots', search_term.length>0 ? 'search':'feeds', true);
     }
     // Live filter while typing — not only on change/submit.
     search_el.addEventListener('input', search_func);
@@ -64,7 +65,7 @@ function setup_browser_interface()
             search_el.value = '';
             search_term = '';
             sync_search_clear();
-            load_browser('snapshots', 'feeds');
+            load_browser('snapshots', 'feeds', true);
             search_el.focus();
         };
     }
@@ -72,7 +73,7 @@ function setup_browser_interface()
 }
 
 
-async function load_browser(datasource_name: any, command: any="feeds")
+async function load_browser(datasource_name: any, command: any="feeds", silent: any=false)
 {
     hide_all_tooltips();
     var collector_in_duty=get_data_collector(datasource_name);    
@@ -254,13 +255,15 @@ async function load_browser(datasource_name: any, command: any="feeds")
     }
 
     //start the loading process
+    // Search/filter is always silent; panel open can still show wait.
+    var quiet = silent || command == "search";
     if(command == "search")
     {
-        await collector.search(row_renderer);
+        await collector.search(row_renderer, quiet);
     }
     else
     {
-        await collector.load(row_renderer);
+        await collector.load(row_renderer, quiet);
     }
 }
 
@@ -270,16 +273,17 @@ async function load_browser(datasource_name: any, command: any="feeds")
 var collectors = {
     snapshots: {
         total_count: 0,
-        set_busy: function (busy_value: any) 
+        set_busy: function (busy_value: any, show_wait: any = true) 
         { 
             console.log("snapshot.busy="+busy_value);
             this.busy = busy_value;
 
-            if(busy_value)
+            // Live search/filter keeps concurrency tracking but never flashes the wait popup.
+            if(busy_value && show_wait)
             {
                 $('#alert_wait').show();
             }
-            else
+            else if(!busy_value)
             {
                 $('#alert_wait').hide();
             }
@@ -296,15 +300,16 @@ var collectors = {
             }
         },
         needs_reload: () => true,
-        search: async function (row_renderer: any){
+        search: async function (row_renderer: any, silent: any = true){
             console.log("snapshot search");  
             await this.wait_until_finish(); 
-            this.load(row_renderer);
+            this.load(row_renderer, silent !== false);
         },
-        load: async function (row_renderer: any){
+        load: async function (row_renderer: any, silent: any = false){
             console.log("snapshot load");
             await this.wait_until_finish(); 
-            this.set_busy(true);
+            var show_wait = !silent;
+            this.set_busy(true, show_wait);
             try
             {
                 //first load autosave snapshots
@@ -341,14 +346,14 @@ var collectors = {
                             }
                         }
                     }
-                    get_data_collector('snapshots').set_busy(false);
+                    get_data_collector('snapshots').set_busy(false, show_wait);
                 }
                 await get_stored_app_titles(store_renderer);
             }
             catch (e: any)
             {
                 console.error(`cannot read app titles...${e.message}`);
-                get_data_collector('snapshots').set_busy(false);
+                get_data_collector('snapshots').set_busy(false, show_wait);
             }
         },
         draw_item_into_img: function (app_title: any, teaser_img: any, item: any){
