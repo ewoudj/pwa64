@@ -959,16 +959,22 @@ file_pick_intent = 'upload';
 // When true, disk/tape option modal is skipped and auto reset/load/run stay forced on.
 force_run_file_autos = false;
 
+// Non-disk containers wasm_loadfile injects/mounts — never type LOAD"*" from drive 8.
+function file_skips_disk_load(name)
+{
+    return !!(name && String(name).match(/[.](prg|t64|crt|vc64)$/i));
+}
+
 function apply_run_file_auto_flags()
 {
-    // .prg is injected into memory by wasm_loadfile — never disk LOAD.
-    var prg_inject = !!(file_slot_file_name && file_slot_file_name.match(/[.]prg$/i));
+    // .prg/.t64 (and crt/vc64) are handled by wasm_loadfile — never disk LOAD.
+    var skip_load = file_skips_disk_load(file_slot_file_name);
     $("#auto_reset").prop('checked', true);
-    $("#auto_load").prop('checked', !prg_inject);
+    $("#auto_load").prop('checked', !skip_load);
     $("#auto_run").prop('checked', true);
     $("#auto_press_play").prop('checked', true);
     reset_before_load = true;
-    do_auto_load = !prg_inject;
+    do_auto_load = !skip_load;
     do_auto_run = true;
     do_auto_press_play = true;
 }
@@ -1061,7 +1067,7 @@ function configure_file_dialog(reset=false)
             if(skip_options_dialog)
             {
                 apply_run_file_auto_flags();
-                // .prg: inject+RUN only (auto_load stays false); disks/tapes still auto-load.
+                // .prg/.t64/crt/vc64: no disk LOAD; disks/.tap still auto-load.
                 auto_load = !!do_auto_load;
                 auto_press_play = true;
                 auto_run = true;
@@ -3878,11 +3884,11 @@ $('.layer').change( function(event: any) {
             if(call_param_dialog_on_disk == false)
             {//loading is probably done by scripting
             }
-            else if(file_slot_file_name && file_slot_file_name.match(/[.]prg$/i))
+            else if(file_skips_disk_load(file_slot_file_name))
             {
-                // .prg is already in memory via wasm_loadfile — skip disk LOAD"*",
-                // which fails with no mounted disk and only delays the eventual RUN.
-                if(do_auto_run)
+                // Already injected/mounted by wasm_loadfile — skip disk LOAD"*".
+                // .vc64 restores via button_run_click below; others just RUN.
+                if(do_auto_run && !String(file_slot_file_name).match(/[.]vc64$/i))
                 {
                     wasm_auto_type("\nrun:\n");
                 }
