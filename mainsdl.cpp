@@ -816,6 +816,16 @@ extern "C" void wasm_eject_disk(const char *drive_name)
 
 }
 
+extern "C" bool wasm_has_tape()
+{
+  return wrapper->emu->datasette.getInfo().hasTape;
+}
+
+extern "C" void wasm_eject_tape()
+{
+  wrapper->emu->datasette.ejectTape();
+}
+
 
 char wasm_pull_user_snapshot_file_json_result[255];
 

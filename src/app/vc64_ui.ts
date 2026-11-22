@@ -498,6 +498,10 @@ function message_handler_queue_worker(msg, data1, data2)
         play_sound(audio_df_eject);
         try { refresh_disk_drive_rows(); } catch (e: any) {}
     }
+    else if(msg == "MSG_VC1530_TAPE" || msg == "MSG_CRT_ATTACHED")
+    {
+        try { refresh_disk_drive_rows(); } catch (e: any) {}
+    }
     else if(msg == "MSG_SNAPSHOT_RESTORED")
     {
         $("#drop_zone").html(`snapshot`);
@@ -795,8 +799,35 @@ current_side = 0; // 0 = no side loaded, 1 = side1/sideA, 2 = side2/sideB, etc.
 last_zip_archive_name = null;
 last_zip_archive = null;
 used_side_numbers = []; // Track which side numbers have been used with their filenames
-// Live Media → Disk row subtitles (filename last inserted into each drive).
+// Live Media → Devices row subtitles (filename last inserted into each device).
 drive_disk_names = {8: '', 9: ''};
+tape_device_name = '';
+tape_device_bytes = null;
+cart_device_name = '';
+cart_device_bytes = null;
+
+function basename_media_label(name: any)
+{
+    if(!name) return '';
+    const s = String(name);
+    const slash = Math.max(s.lastIndexOf('/'), s.lastIndexOf('\\'));
+    return slash >= 0 ? s.slice(slash + 1) : s;
+}
+
+function download_media_bytes(filename: any, bytes: any)
+{
+    if(!filename || !bytes || !bytes.byteLength) return;
+    const blob_data = new Blob([bytes], {type: 'application/octet-binary'});
+    const url = window.URL.createObjectURL(blob_data);
+    const a = document.createElement('a');
+    a.style.display = 'none';
+    a.href = url;
+    a.download = basename_media_label(filename) || 'media.bin';
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    a.remove();
+}
 
 refresh_disk_drive_rows = function() {
     let two_drives = false;
@@ -817,18 +848,58 @@ refresh_disk_drive_rows = function() {
         try {
             if(typeof wasm_has_disk === 'function' && wasm_has_disk("drive"+dn))
             {
-                label = drive_disk_names[dn] || 'Mounted';
+                label = basename_media_label(drive_disk_names[dn]) || 'No disk';
             }
             else
             {
                 drive_disk_names[dn] = '';
             }
         } catch (e: any) {
-            label = drive_disk_names[dn] || 'No disk';
+            label = basename_media_label(drive_disk_names[dn]) || 'No disk';
         }
         const el = document.getElementById('disk_drive'+dn+'_name');
         if(el) el.textContent = label;
     }
+
+    let tape_label = 'Empty';
+    try {
+        const has_tape = (typeof wasm_has_tape === 'function')
+            ? !!wasm_has_tape()
+            : !!tape_device_name;
+        if(has_tape)
+        {
+            tape_label = basename_media_label(tape_device_name) || 'Empty';
+        }
+        else
+        {
+            tape_device_name = '';
+            tape_device_bytes = null;
+        }
+    } catch (e: any) {
+        tape_label = basename_media_label(tape_device_name) || 'Empty';
+    }
+    const tape_el = document.getElementById('tape_device_name');
+    if(tape_el) tape_el.textContent = tape_label;
+
+    let cart_label = 'Empty';
+    try {
+        const has_cart = (typeof wasm_expansion_port_info === 'function')
+            ? !!wasm_expansion_port_info()
+            : !!cart_device_name;
+        if(has_cart)
+        {
+            cart_label = basename_media_label(cart_device_name) || 'Empty';
+        }
+        else
+        {
+            cart_device_name = '';
+            cart_device_bytes = null;
+        }
+    } catch (e: any) {
+        cart_label = basename_media_label(cart_device_name) || 'Empty';
+    }
+    const cart_el = document.getElementById('cart_device_name');
+    if(cart_el) cart_el.textContent = cart_label;
 };
 
 // Function to scan all files and build used_side_numbers
@@ -1804,6 +1875,22 @@ function InitWrappers() {
     wasm_auto_type = Module.cwrap('wasm_auto_type', 'undefined', ['string']);
     wasm_has_disk = Module.cwrap('wasm_has_disk', 'number', ['string']);
     wasm_eject_disk = Module.cwrap('wasm_eject_disk', 'undefined', ['string']);
+    try {
+        wasm_has_tape = (typeof Module['_wasm_has_tape'] === 'function')
+            ? Module.cwrap('wasm_has_tape', 'number')
+            : null;
+    } catch (e: any) { wasm_has_tape = null; }
+    try {
+        wasm_eject_tape = (typeof Module['_wasm_eject_tape'] === 'function')
+            ? Module.cwrap('wasm_eject_tape', 'undefined')
+            : null;
+    } catch (e: any) { wasm_eject_tape = null; }
+    try {
+        wasm_expansion_port_info = Module.cwrap('wasm_expansion_port_info', 'number');
+    } catch (e: any) { wasm_expansion_port_info = null; }
+    try {
+        wasm_detach_cartridge = Module.cwrap('wasm_detach_cartridge', 'undefined');
+    } catch (e: any) { wasm_detach_cartridge = null; }
 
     const drive_loudness_slider = document.getElementById('drive_loudness_slider');
     set_drive_loudness = (new_volume: any)=>{
@@ -2636,6 +2723,32 @@ function InitWrappers() {
             refresh_disk_drive_rows();
         });
     }
+    $('#button_eject_tape').off('click.steamos').on('click.steamos', function() {
+        try {
+            if(typeof wasm_eject_tape === 'function') wasm_eject_tape();
+            else {
+                try { wasm_press_stop(); } catch (e: any) {}
+                try { wasm_rewind(); } catch (e: any) {}
+            }
+        } catch (e: any) {}
+        tape_device_name = '';
+        tape_device_bytes = null;
+        refresh_disk_drive_rows();
+    });
+    $('#button_export_tape').off('click.steamos').on('click.steamos', function() {
+        download_media_bytes(tape_device_name, tape_device_bytes);
+    });
+    $('#button_eject_cart').off('click.steamos').on('click.steamos', function() {
+        try {
+            if(typeof wasm_detach_cartridge === 'function') wasm_detach_cartridge();
+        } catch (e: any) {}
+        cart_device_name = '';
+        cart_device_bytes = null;
+        refresh_disk_drive_rows();
+    });
+    $('#button_export_cart').off('click.steamos').on('click.steamos', function() {
+        download_media_bytes(cart_device_name, cart_device_bytes);
+    });
 
     steamos_settings_focus = function() {
         const nav = document.getElementById('navbar');
@@ -3599,10 +3712,26 @@ $('.layer').change( function(event: any) {
             // Update current_side based on the mounted file
             current_side = get_side_number(file_slot_file_name);
 
-            if(drive >= 8 && file_slot_file_name && String(file_slot_file_name).match(/[.](d64|g64)$/i))
+            if(file_slot_file_name)
             {
-                drive_disk_names[drive] = file_slot_file_name;
-                try { refresh_disk_drive_rows(); } catch (e: any) {}
+                const loaded_name = String(file_slot_file_name);
+                if(drive >= 8 && loaded_name.match(/[.](d64|g64)$/i))
+                {
+                    drive_disk_names[drive] = loaded_name;
+                    try { refresh_disk_drive_rows(); } catch (e: any) {}
+                }
+                else if(loaded_name.match(/[.]tap$/i))
+                {
+                    tape_device_name = loaded_name;
+                    tape_device_bytes = file_slot_file ? file_slot_file.slice(0) : null;
+                    try { refresh_disk_drive_rows(); } catch (e: any) {}
+                }
+                else if(loaded_name.match(/[.]crt$/i))
+                {
+                    cart_device_name = loaded_name;
+                    cart_device_bytes = file_slot_file ? file_slot_file.slice(0) : null;
+                    try { refresh_disk_drive_rows(); } catch (e: any) {}
+                }
             }
 
             if(auto_selecting_app_title)
