@@ -495,12 +495,18 @@ body.menu-panel-open #button_keyboard {
     font-size: 0.82rem;
 }
 
+/* Settings controls: square corners; idle = .sd-row hover grey; hover/focus = light/dark invert */
+#navbar {
+    --sd-control-idle: var(--sd-row-hover);
+    --sd-control-active-bg: #e8ecf1;
+    --sd-control-active-fg: #12161c;
+}
 .sd-btn {
     appearance: none;
     border: 1px solid var(--sd-control-border);
-    background: var(--sd-control);
+    background: var(--sd-control-idle);
     color: var(--sd-text);
-    border-radius: 0.3rem;
+    border-radius: 0;
     min-height: 2.4rem;
     padding: 0.4rem 0.9rem;
     font-size: 0.92rem;
@@ -509,27 +515,43 @@ body.menu-panel-open #button_keyboard {
     white-space: nowrap;
 }
 .sd-btn:hover,
-.sd-btn:focus {
-    filter: brightness(1.12);
+.sd-btn:focus,
+.sd-row:hover .sd-btn,
+.sd-row:focus-within .sd-btn {
+    background: var(--sd-control-active-bg);
+    color: var(--sd-control-active-fg);
+    border-color: var(--sd-control-active-bg);
+    filter: none;
     outline: none;
 }
 .sd-btn-accent {
-    background: var(--sd-accent);
-    border-color: transparent;
-    color: #fff;
+    background: var(--sd-control-idle);
+    border-color: var(--sd-control-border);
+    color: var(--sd-text);
 }
 .sd-icon-btn {
-    background: var(--sd-control) !important;
+    background: var(--sd-control-idle) !important;
     border: 1px solid var(--sd-control-border) !important;
     color: var(--sd-text) !important;
+    border-radius: 0 !important;
     min-width: 2.6rem;
     min-height: 2.6rem;
 }
+.sd-icon-btn:hover,
+.sd-icon-btn:focus,
+.sd-row:hover .sd-icon-btn,
+.sd-row:focus-within .sd-icon-btn {
+    background: var(--sd-control-active-bg) !important;
+    color: var(--sd-control-active-fg) !important;
+    border-color: var(--sd-control-active-bg) !important;
+    outline: none;
+}
 .sd-dropdown.btn,
 #navbar .sd-dropdown.btn-primary {
-    background: var(--sd-control) !important;
+    background: var(--sd-control-idle) !important;
     border: 1px solid var(--sd-control-border) !important;
     color: var(--sd-text) !important;
+    border-radius: 0 !important;
     min-height: 2.4rem;
     max-width: 16rem;
     overflow: hidden;
@@ -537,13 +559,52 @@ body.menu-panel-open #button_keyboard {
     white-space: nowrap;
     box-shadow: none !important;
 }
+.sd-dropdown.btn:hover,
+.sd-dropdown.btn:focus,
+#navbar .sd-dropdown.btn-primary:hover,
+#navbar .sd-dropdown.btn-primary:focus,
+.sd-row:hover .sd-dropdown.btn,
+.sd-row:focus-within .sd-dropdown.btn,
+#navbar .sd-row:hover .sd-dropdown.btn-primary,
+#navbar .sd-row:focus-within .sd-dropdown.btn-primary {
+    background: var(--sd-control-active-bg) !important;
+    color: var(--sd-control-active-fg) !important;
+    border-color: var(--sd-control-active-bg) !important;
+    outline: none;
+}
 .sd-select.custom-select {
-    background-color: var(--sd-control);
+    background-color: var(--sd-control-idle);
     color: var(--sd-text);
     border: 1px solid var(--sd-control-border);
+    border-radius: 0;
     min-height: 2.4rem;
     min-width: 10rem;
     max-width: 16rem;
+}
+.sd-select.custom-select:hover,
+.sd-select.custom-select:focus,
+.sd-row:hover .sd-select.custom-select,
+.sd-row:focus-within .sd-select.custom-select {
+    background-color: var(--sd-control-active-bg);
+    color: var(--sd-control-active-fg);
+    border-color: var(--sd-control-active-bg);
+    outline: none;
+}
+#navbar .dropdown-menu {
+    background-color: var(--sd-control-idle);
+    border: 1px solid var(--sd-control-border);
+    border-radius: 0;
+    box-shadow: none;
+}
+#navbar .dropdown-item {
+    color: var(--sd-text);
+    border-radius: 0;
+}
+#navbar .dropdown-item:hover,
+#navbar .dropdown-item:focus,
+#navbar .dropdown-item:active {
+    background-color: var(--sd-control-active-bg);
+    color: var(--sd-control-active-fg);
 }
 #navbar #button_port1,
 #navbar #button_port2 {
@@ -1087,6 +1148,11 @@ button[id^="detail_run"] {
     background-color: #444444;
 }
 
+[data-theme="dark"] #navbar .dropdown-menu,
+[data-theme="dark"] #navbar .dropdown-menu.show {
+    background-color: var(--sd-control-idle, var(--sd-row-hover));
+}
+
 [data-theme="dark"] .dropdown-item {
     color: var(--light);
 }
@@ -1095,6 +1161,15 @@ button[id^="detail_run"] {
 .dropdown-item:hover {
     background-color: var(--blue);
     color: var(--light);
+}
+[data-theme="dark"] #navbar .dropdown-item {
+    color: var(--sd-text);
+}
+[data-theme="dark"] #navbar .dropdown-item:focus,
+[data-theme="dark"] #navbar .dropdown-item:hover,
+[data-theme="dark"] #navbar .dropdown-item:active {
+    background-color: var(--sd-control-active-bg, #e8ecf1);
+    color: var(--sd-control-active-fg, #12161c);
 }
 
 @font-face {
