@@ -1154,6 +1154,41 @@ joystick_keyup_map = {
     'ArrowRight':'RELEASE_X',
     'Space':'RELEASE_FIRE'
 }
+joystick_wasd_keydown_map = {
+    'KeyW':'PULL_UP',
+    'KeyS':'PULL_DOWN',
+    'KeyA':'PULL_LEFT',
+    'KeyD':'PULL_RIGHT',
+    'Space':'PRESS_FIRE'
+}
+joystick_wasd_keyup_map = {
+    'KeyW':'RELEASE_Y',
+    'KeyS':'RELEASE_Y',
+    'KeyA':'RELEASE_X',
+    'KeyD':'RELEASE_X',
+    'Space':'RELEASE_FIRE'
+}
+
+function is_keyboard_joystick_port(value: any)
+{
+    return value == 'keys' || value == 'wasd';
+}
+
+function keyboard_joystick_binding()
+{
+    if(port1 == 'keys' || port1 == 'wasd')
+        return { port_id: '1', mode: port1 };
+    if(port2 == 'keys' || port2 == 'wasd')
+        return { port_id: '2', mode: port2 };
+    return null;
+}
+
+function keyboard_joystick_maps(mode: any)
+{
+    if(mode == 'wasd')
+        return { down: joystick_wasd_keydown_map, up: joystick_wasd_keyup_map };
+    return { down: joystick_keydown_map, up: joystick_keyup_map };
+}
 
 
 function is_any_text_input_active()
@@ -1199,13 +1234,16 @@ function keydown(e: any) {
       return;
     }
 
-    if(port1=='keys'||port2=='keys')
     {
-        var joystick_cmd = joystick_keydown_map[e.code];
-        if(joystick_cmd !== undefined)
+        let kb_joy = keyboard_joystick_binding();
+        if(kb_joy != null)
         {
-            emit_joystick_cmd((port1=='keys'?'1':'2')+joystick_cmd);
-            return;
+            var joystick_cmd = keyboard_joystick_maps(kb_joy.mode).down[e.code];
+            if(joystick_cmd !== undefined)
+            {
+                emit_joystick_cmd(kb_joy.port_id+joystick_cmd);
+                return;
+            }
         }
     }
 
@@ -1263,23 +1301,27 @@ function keyup(e: any) {
 
     e.preventDefault();
 
-    if(port1=='keys'||port2=='keys')
     {
-        var joystick_cmd = joystick_keyup_map[e.code];
-        if(joystick_cmd !== undefined)
+        let kb_joy = keyboard_joystick_binding();
+        if(kb_joy != null)
         {
-            let port_id=port1=='keys'?'1':'2';
-            if( joystick_cmd=='RELEASE_FIRE'
-                ||
-                //only release axis on key_up if the last key_down for that axis was the same direction
-                port_state[port_id+'x'] == joystick_keydown_map[e.code]
-                ||
-                port_state[port_id+'y'] == joystick_keydown_map[e.code]
-            )
+            let maps = keyboard_joystick_maps(kb_joy.mode);
+            var joystick_cmd = maps.up[e.code];
+            if(joystick_cmd !== undefined)
             {
-                emit_joystick_cmd(port_id+joystick_cmd);
+                let port_id=kb_joy.port_id;
+                if( joystick_cmd=='RELEASE_FIRE'
+                    ||
+                    //only release axis on key_up if the last key_down for that axis was the same direction
+                    port_state[port_id+'x'] == maps.down[e.code]
+                    ||
+                    port_state[port_id+'y'] == maps.down[e.code]
+                )
+                {
+                    emit_joystick_cmd(port_id+joystick_cmd);
+                }
+                return;
             }
-            return;
         }
     }
 
@@ -1341,7 +1383,7 @@ last_touch_fire= null;
 function draw_one_frame()
 {
     var gamepads=null;
-    if(port1 != 'none' && port1 !='keys' && port1 !='touch')
+    if(port1 != 'none' && !is_keyboard_joystick_port(port1) && port1 !='touch')
     {
         gamepads = navigator.getGamepads();        
         var joy1= gamepads[port1];
@@ -1352,7 +1394,7 @@ function draw_one_frame()
             handleGamePad('1', joy1);
         }
     }
-    if(port2 != 'none' && port2 !='keys' && port2 !='touch')
+    if(port2 != 'none' && !is_keyboard_joystick_port(port2) && port2 !='touch')
     {
         if(gamepads==null)
         {
@@ -3900,7 +3942,8 @@ $('#choose_vic_rev a').click(function ()
 
     document.getElementById('port1').onchange = function() {
         port1 = document.getElementById('port1').value; 
-        if(port1 == port2)
+        if(port1 == port2 ||
+           (is_keyboard_joystick_port(port1) && is_keyboard_joystick_port(port2)))
         {
             port2 = 'none';
             document.getElementById('port2').value = 'none';
@@ -3946,7 +3989,8 @@ $('#choose_vic_rev a').click(function ()
     document.getElementById('port2').onchange = function() {
         port2 = document.getElementById('port2').value;
         if(port1 == port2 || 
-           port1.indexOf("touch")>=0 && port2.indexOf("touch")>=0)
+           port1.indexOf("touch")>=0 && port2.indexOf("touch")>=0 ||
+           (is_keyboard_joystick_port(port1) && is_keyboard_joystick_port(port2)))
         {
             port1 = 'none';
             document.getElementById('port1').value = 'none';

@@ -142,6 +142,8 @@ declare var is_pointer_lock_supported: any;
 declare var item: any;
 declare var joystick_keydown_map: any;
 declare var joystick_keyup_map: any;
+declare var joystick_wasd_keydown_map: any;
+declare var joystick_wasd_keyup_map: any;
 declare var just_dragged: any;
 declare var key: any;
 declare var key_haptic_feedback_switch: any;
