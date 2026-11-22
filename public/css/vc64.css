@@ -849,10 +849,11 @@ body.menu-panel-open #button_keyboard {
 
 
 
-#navbar #version_selector.sd-select {
+#navbar #button_version {
     min-width: 12rem;
     max-width: min(22rem, 100%);
     flex: 1 1 auto;
+    width: min(16rem, 100%);
 }
 
 .icon {

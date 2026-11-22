@@ -807,7 +807,10 @@
     <div class="sd-row-desc">Activate or remove a cached install</div>
   </div>
   <div class="sd-row-control">
-    <select id="version_selector" class="custom-select sd-select" aria-label="Installed versions"></select>
+    <div class="dropdown">
+      <button id="button_version" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="Installed versions" aria-label="Installed versions" data-value="">none</button>
+      <div id="choose_version" class="dropdown-menu dropdown-menu-right" aria-labelledby="button_version"></div>
+    </div>
     <button type="button" id="activate_version" class="sd-btn" disabled>Activate</button>
     <button type="button" id="remove_version" class="sd-btn" title="Remove selected version" aria-label="Remove selected version"><svg style="width:1.2em;height:1.2em" aria-hidden="true"><use xlink:href="img/sprites.svg#trash"/></svg></button>
   </div>

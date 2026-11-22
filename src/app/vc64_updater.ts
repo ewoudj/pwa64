@@ -84,24 +84,55 @@ function register_updater()
         return `core ${core} · ui ${ui}`;
     }
 
+    get_selected_version = function () {
+        let btn = document.getElementById('button_version');
+        return btn ? (btn.getAttribute('data-value') || '') : '';
+    }
+
+    sync_version_dropdown = function (cache_name: any) {
+        let btn = document.getElementById('button_version');
+        let menu = document.getElementById('choose_version');
+        if (!btn) return;
+        let value = cache_name || '';
+        let label = 'none';
+        if (menu && value) {
+            let items = menu.querySelectorAll('a.dropdown-item');
+            for (let i = 0; i < items.length; i++) {
+                if ((items[i] as HTMLElement).getAttribute('data-value') === value) {
+                    label = items[i].textContent || value;
+                    break;
+                }
+            }
+            if (label === 'none' && value) {
+                let parts = value.split('@');
+                label = parts.length > 1 ? `core ${parts[0]}, ui ${parts[1]}` : value;
+            }
+        }
+        btn.setAttribute('data-value', value);
+        btn.textContent = label;
+    }
+
     sync_version_action_buttons = function () {
-        let select = document.getElementById('version_selector') as HTMLSelectElement | null;
+        let menu = document.getElementById('choose_version');
         let activate = document.getElementById('activate_version') as HTMLButtonElement | null;
         let remove = document.getElementById('remove_version') as HTMLButtonElement | null;
-        if (!select || !activate || !remove) return;
-        if (select.options.length === 0) {
+        if (!menu || !activate || !remove) return;
+        let items = menu.querySelectorAll('a.dropdown-item');
+        if (items.length === 0) {
             activate.disabled = true;
             remove.disabled = true;
             return;
         }
         remove.disabled = false;
-        activate.disabled = (select.options[select.selectedIndex].value == current_version);
+        activate.disabled = (get_selected_version() == current_version);
     }
 
     fill_version_selector = function (cache_names: any) {
-        let select = document.getElementById('version_selector') as HTMLSelectElement | null;
-        if (!select) return;
-        select.innerHTML = '';
+        let menu = document.getElementById('choose_version');
+        if (!menu) return;
+        menu.innerHTML = '';
+        let first: string | null = null;
+        let selected: string | null = null;
         for (c_name of cache_names)
         {
             let name_parts=c_name.split('@');
@@ -115,12 +146,16 @@ function register_updater()
                     !ui_name.endsWith("uat")
             )) continue;
 
-            let option = document.createElement('option');
-            option.value = c_name;
-            option.textContent = `core ${core_name}, ui ${ui_name}`;
-            if (c_name == current_version) option.selected = true;
-            select.appendChild(option);
+            let item = document.createElement('a');
+            item.className = 'dropdown-item';
+            item.href = '#';
+            item.setAttribute('data-value', c_name);
+            item.textContent = `core ${core_name}, ui ${ui_name}`;
+            menu.appendChild(item);
+            if (first == null) first = c_name;
+            if (c_name == current_version) selected = c_name;
         }
+        sync_version_dropdown(selected || first || '');
         sync_version_action_buttons();
     }
 
@@ -187,35 +222,56 @@ function register_updater()
                 set_updates_nav_badge(false);
             }
 
-            let select = document.getElementById('version_selector') as HTMLSelectElement | null;
-            if (select) {
-                select.onchange = function() {
+            let menu = document.getElementById('choose_version');
+            if (menu) {
+                menu.onclick = function(e: any) {
+                    let item = (e.target as HTMLElement).closest('a.dropdown-item') as HTMLElement | null;
+                    if (!item || !menu.contains(item)) return;
+                    e.preventDefault();
+                    sync_version_dropdown(item.getAttribute('data-value'));
                     sync_version_action_buttons();
+                    if (typeof steamos_settings_focus === 'function') steamos_settings_focus();
                 }
             }
             let remove_btn = document.getElementById('remove_version');
             if (remove_btn) {
                 remove_btn.onclick = function() {
-                    let select = document.getElementById('version_selector') as HTMLSelectElement;
-                    let cache_name = select.value;
+                    let cache_name = get_selected_version();
+                    if (!cache_name) return;
+                    let choose = document.getElementById('choose_version');
+                    if (!choose) return;
                     if(cache_name == sw_version.cache_name)
                     {
                         set_new_version_row(true, false, sw_version.core, sw_version.ui);
                         set_updates_nav_badge(true);
                     }
                     caches.delete(cache_name);
-                    select.options[select.selectedIndex].remove();
+                    let removed = choose.querySelector(`a.dropdown-item[data-value="${CSS.escape(cache_name)}"]`);
+                    if (removed) removed.remove();
+                    let remaining = choose.querySelectorAll('a.dropdown-item');
                     if(current_version == cache_name)
                     {//when removing the current active version, activate another installed version
-                        if(select.options.length>0)
+                        if(remaining.length>0)
                         {
-                            select.selectedIndex=select.options.length-1;
-                            set_settings_cache_value("active_version",select.options[select.selectedIndex].value); 
+                            let last = remaining[remaining.length-1] as HTMLElement;
+                            let next = last.getAttribute('data-value') || '';
+                            set_settings_cache_value("active_version", next);
+                            sync_version_dropdown(next);
                         }
                         else
                         {
-                            set_settings_cache_value("active_version",sw_version.cache_name); 
-                        }   
+                            set_settings_cache_value("active_version",sw_version.cache_name);
+                            sync_version_dropdown('');
+                        }
+                    }
+                    else if (get_selected_version() == cache_name || get_selected_version() === '')
+                    {
+                        if (remaining.length > 0) {
+                            let last = remaining[remaining.length-1] as HTMLElement;
+                            sync_version_dropdown(last.getAttribute('data-value') || '');
+                        } else {
+                            sync_version_dropdown('');
+                        }
                     }
                     sync_version_action_buttons();
                     show_browser_storage_info();
@@ -224,7 +280,8 @@ function register_updater()
             let activate_btn = document.getElementById('activate_version');
             if (activate_btn) {
                 activate_btn.onclick = function() {
-                    let cache_name = (document.getElementById('version_selector') as HTMLSelectElement).value; 
+                    let cache_name = get_selected_version();
+                    if (!cache_name) return;
                     set_settings_cache_value("active_version",cache_name);
                     window.location.reload();
                 }
