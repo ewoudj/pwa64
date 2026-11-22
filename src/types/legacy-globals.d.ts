@@ -216,7 +216,7 @@ declare var short_cut_input: any;
 declare var show_browser_storage_info: any;
 declare var show_drive_config: any;
 declare var show_drive_select: any;
-declare var show_new_version_toast: any;
+declare var set_firmware_update_badge: any;
 declare var sid_power_save_switch: any;
 declare var slot: any;
 declare var soundbuffer_slots_mono: any;

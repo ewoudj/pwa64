@@ -116,7 +116,10 @@
   <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 19a7 7 0 1 0-7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12 12l4-4M5 19l3-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>
   <span class="sd-nav-label">Performance</span>
 </button><button type="button" class="sd-nav-item" data-sd-section="firmware" aria-label="Firmware" title="Firmware">
-  <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9 4.5v2.5M12 4.5v2.5M15 4.5v2.5M9 17v2.5M12 17v2.5M15 17v2.5M4.5 9h2.5M4.5 12h2.5M4.5 15h2.5M17 9h2.5M17 12h2.5M17 15h2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+  <span class="sd-nav-icon-wrap">
+    <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9 4.5v2.5M12 4.5v2.5M15 4.5v2.5M9 17v2.5M12 17v2.5M15 17v2.5M4.5 9h2.5M4.5 12h2.5M4.5 15h2.5M17 9h2.5M17 12h2.5M17 15h2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <span id="firmware_update_badge" class="sd-nav-update-badge" hidden aria-hidden="true">!</span>
+  </span>
   <span class="sd-nav-label">Firmware</span>
 </button><button type="button" class="sd-nav-item" data-sd-section="about" aria-label="About" title="About">
   <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.25" stroke="currentColor" stroke-width="1.5"/><path d="M12 10.5v5M12 8.2h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -1204,28 +1207,6 @@ The operators or creators of external web resources are soley responsible for th
     <!--file slot modal-->
 
 
-<!-- toaster -->
-<!-- Position it -->
-<div id="div_toast" style="position: absolute; bottom: 0; right: 0">
-  <div class="toast" role="alert" aria-live="assertive" aria-atomic="true">
-    <div id="toast_header" class="toast-header">
-      <img src="img/icon-384x384.png" class="rounded mr-2" style="width:38px;height:38px" alt="vAmigaWeb">
-      <span style="font-size: larger" class="mr-auto">newer version available</span>
-      <button type="button" class="ml-2 mb-1 close" data-dismiss="toast" aria-label="Close">
-        <span aria-hidden="true">&times;</span>
-      </button>
-    </div>
-    <div id="toast_body" class="toast-body">
-      <div id="update_dialog"></div>
-      <div class="mt-3">
-        <button type="button" onclick="execute_update()" class="btn btn-success mt-1">upgrade</button>
-        <button type="button" class="btn btn-secondary mt-1 ml-1" data-dismiss="toast">stay on current version</button>
-      </div>
-    </div>
-  </div>
-  </div>
-  <!-- toaster end-->
-  
 
     <script type='text/javascript'>
       // Always dark: ignore URL light overrides that used to flip theme.

@@ -38,15 +38,30 @@ function register_updater()
         window.location.reload();
     }
 
-    $("#div_toast").hide();
-    show_new_version_toast= ()=>{
-        $("#div_toast").show();
-        $(".toast").toast({autohide: false});
-        $('.toast').toast('show');
+    set_firmware_update_badge = function (visible: any) {
+        let badge = document.getElementById('firmware_update_badge');
+        let nav = document.querySelector('.sd-nav-item[data-sd-section="firmware"]') as HTMLElement | null;
+        if (!badge) return;
+        if (visible) {
+            badge.hidden = false;
+            badge.setAttribute('aria-hidden', 'false');
+            if (nav) {
+                let base = nav.getAttribute('aria-label') || 'Firmware';
+                if (!base.includes('update available')) {
+                    nav.setAttribute('aria-label', `${base} — update available`);
+                }
+                nav.setAttribute('title', 'Firmware — update available');
+            }
+        } else {
+            badge.hidden = true;
+            badge.setAttribute('aria-hidden', 'true');
+            if (nav) {
+                nav.setAttribute('aria-label', 'Firmware');
+                nav.setAttribute('title', 'Firmware');
+            }
+        }
     }
-    $('.toast').on('hidden.bs.toast', function () {
-        $("#div_toast").hide();
-    });
+    set_firmware_update_badge(false);
 
     has_installed_version=async function (cache_name: any){
         let cache_names=await caches.keys();
@@ -157,28 +172,19 @@ function register_updater()
             fill_version_selector(cache_names);
 
             //2. diese vergleichen mit der des Service workers
-            $("#div_toast").hide();
             sw_version=evt.data;
             if(sw_version.cache_name != current_version)
             {
                 let new_version_already_installed=await has_installed_version(sw_version.cache_name);
                 set_active_version_desc(wasm_get_core_version(), current_ui, 'older');
                 set_new_version_row(true, new_version_already_installed, sw_version.core, sw_version.ui);
-
-                $('#update_dialog').html(
-                    `Current: ${format_version_parts(wasm_get_core_version(), current_ui)}<br>` +
-                    `${new_version_already_installed ? 'Newest (installed)' : 'New version'}: ` +
-                    `${format_version_parts(sw_version.core, sw_version.ui)}`
-                );
-                if(!new_version_already_installed)
-                {
-                    show_new_version_toast();
-                }
+                set_firmware_update_badge(true);
             }
             else
             {
                 set_active_version_desc(wasm_get_core_version(), current_ui, 'latest');
                 set_new_version_row(false, false, null, null);
+                set_firmware_update_badge(false);
             }
 
             let select = document.getElementById('version_selector') as HTMLSelectElement | null;
@@ -195,6 +201,7 @@ function register_updater()
                     if(cache_name == sw_version.cache_name)
                     {
                         set_new_version_row(true, false, sw_version.core, sw_version.ui);
+                        set_firmware_update_badge(true);
                     }
                     caches.delete(cache_name);
                     select.options[select.selectedIndex].remove();

@@ -391,6 +391,34 @@ body.menu-panel-open #button_keyboard {
     flex: 0 0 1.35rem;
     color: var(--sd-text);
 }
+.sd-nav-icon-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    flex: 0 0 1.35rem;
+}
+.sd-nav-icon-wrap .sd-icon {
+    flex: none;
+}
+.sd-nav-update-badge {
+    position: absolute;
+    top: -0.28rem;
+    right: -0.28rem;
+    width: 0.85rem;
+    height: 0.85rem;
+    border-radius: 50%;
+    background: #f5c518;
+    color: #1a1a1a;
+    font-size: 0.65rem;
+    font-weight: 800;
+    line-height: 0.85rem;
+    text-align: center;
+    pointer-events: none;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
 .sd-nav-label {
     white-space: nowrap;
     overflow: hidden;
@@ -757,19 +785,6 @@ body.menu-panel-open #button_keyboard {
 [data-theme="dark"] #navbar {
     background-color: var(--sd-bg);
 }
-
-#div_toast {
-    z-index:2000;
-}   
-#toast_body, #toast_header  {
-    background-color:var(--lightbg);
-}
-[data-theme="dark"] #toast_body, [data-theme="dark"] #toast_header  {
-    background-color:var(--dark);
-    color:white;
-}
-
-
 
 #div_drive_select {
     position:absolute;
