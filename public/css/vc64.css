@@ -495,15 +495,15 @@ body.menu-panel-open #button_keyboard {
     font-size: 0.82rem;
 }
 
-/* Settings controls: square corners; idle = .sd-row hover grey; hover/focus = light/dark invert */
+/* Settings controls: square corners; idle = row-hover grey, no border; hover/focus = light/dark invert */
 #navbar {
-    --sd-control-idle: var(--sd-row-hover);
+    --sd-control-idle: var(--sd-row-hover); /* #2c3540 — same as .sd-row:hover */
     --sd-control-active-bg: #e8ecf1;
     --sd-control-active-fg: #12161c;
 }
 .sd-btn {
     appearance: none;
-    border: 1px solid var(--sd-control-border);
+    border: none;
     background: var(--sd-control-idle);
     color: var(--sd-text);
     border-radius: 0;
@@ -520,18 +520,18 @@ body.menu-panel-open #button_keyboard {
 .sd-row:focus-within .sd-btn {
     background: var(--sd-control-active-bg);
     color: var(--sd-control-active-fg);
-    border-color: var(--sd-control-active-bg);
+    border: none;
     filter: none;
     outline: none;
 }
 .sd-btn-accent {
     background: var(--sd-control-idle);
-    border-color: var(--sd-control-border);
+    border: none;
     color: var(--sd-text);
 }
 .sd-icon-btn {
     background: var(--sd-control-idle) !important;
-    border: 1px solid var(--sd-control-border) !important;
+    border: none !important;
     color: var(--sd-text) !important;
     border-radius: 0 !important;
     min-width: 2.6rem;
@@ -543,13 +543,13 @@ body.menu-panel-open #button_keyboard {
 .sd-row:focus-within .sd-icon-btn {
     background: var(--sd-control-active-bg) !important;
     color: var(--sd-control-active-fg) !important;
-    border-color: var(--sd-control-active-bg) !important;
+    border: none !important;
     outline: none;
 }
 .sd-dropdown.btn,
 #navbar .sd-dropdown.btn-primary {
     background: var(--sd-control-idle) !important;
-    border: 1px solid var(--sd-control-border) !important;
+    border: none !important;
     color: var(--sd-text) !important;
     border-radius: 0 !important;
     min-height: 2.4rem;
@@ -569,13 +569,13 @@ body.menu-panel-open #button_keyboard {
 #navbar .sd-row:focus-within .sd-dropdown.btn-primary {
     background: var(--sd-control-active-bg) !important;
     color: var(--sd-control-active-fg) !important;
-    border-color: var(--sd-control-active-bg) !important;
+    border: none !important;
     outline: none;
 }
 .sd-select.custom-select {
     background-color: var(--sd-control-idle);
     color: var(--sd-text);
-    border: 1px solid var(--sd-control-border);
+    border: none;
     border-radius: 0;
     min-height: 2.4rem;
     min-width: 10rem;
@@ -587,12 +587,12 @@ body.menu-panel-open #button_keyboard {
 .sd-row:focus-within .sd-select.custom-select {
     background-color: var(--sd-control-active-bg);
     color: var(--sd-control-active-fg);
-    border-color: var(--sd-control-active-bg);
+    border: none;
     outline: none;
 }
 #navbar .dropdown-menu {
     background-color: var(--sd-control-idle);
-    border: 1px solid var(--sd-control-border);
+    border: none;
     border-radius: 0;
     box-shadow: none;
 }
@@ -1151,6 +1151,7 @@ button[id^="detail_run"] {
 [data-theme="dark"] #navbar .dropdown-menu,
 [data-theme="dark"] #navbar .dropdown-menu.show {
     background-color: var(--sd-control-idle, var(--sd-row-hover));
+    border: none;
 }
 
 [data-theme="dark"] .dropdown-item {
