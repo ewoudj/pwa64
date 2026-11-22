@@ -574,6 +574,11 @@ body.menu-panel-open #button_keyboard {
     border: none !important;
     outline: none;
 }
+.sd-row-control > .dropdown {
+    flex: 0 0 auto;
+    width: auto;
+    max-width: 100%;
+}
 .sd-dropdown.btn,
 #navbar .sd-dropdown.btn-primary {
     background: var(--sd-control-idle) !important;
@@ -581,11 +586,29 @@ body.menu-panel-open #button_keyboard {
     color: var(--sd-text) !important;
     border-radius: 0 !important;
     min-height: 2.4rem;
-    max-width: 16rem;
+    width: max-content;
+    max-width: min(16rem, 100%);
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.45em;
     overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
     box-shadow: none !important;
+}
+/* Downward triangle caret: always show clickable affordance on settings dropdowns */
+.sd-dropdown.btn.dropdown-toggle::after,
+#navbar .sd-dropdown.btn-primary.dropdown-toggle::after {
+    display: inline-block !important;
+    flex: 0 0 auto;
+    content: "";
+    margin-left: 0;
+    vertical-align: 0.2em;
+    border-top: 0.35em solid currentColor;
+    border-right: 0.3em solid transparent;
+    border-bottom: 0;
+    border-left: 0.3em solid transparent;
 }
 .sd-dropdown.btn:hover,
 .sd-dropdown.btn:focus,
@@ -636,7 +659,9 @@ body.menu-panel-open #button_keyboard {
 }
 #navbar #button_port1,
 #navbar #button_port2 {
-    width: min(16rem, 100%);
+    /* size to label + caret; do not stretch full control column */
+    width: max-content;
+    max-width: min(16rem, 100%);
 }
 
 /* SteamOS-like switches */
@@ -850,10 +875,10 @@ body.menu-panel-open #button_keyboard {
 
 
 #navbar #button_version {
-    min-width: 12rem;
+    /* same content-sized pattern as other sd-dropdowns */
+    width: max-content;
     max-width: min(22rem, 100%);
-    flex: 1 1 auto;
-    width: min(16rem, 100%);
+    flex: 0 0 auto;
 }
 
 .icon {
