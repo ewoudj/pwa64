@@ -37,16 +37,38 @@ function run_media_link(app_title: any, id: any, link: any)
 
 function setup_browser_interface()
 {
-    var search_el = document.getElementById('search');
+    var search_el = document.getElementById('search') as HTMLInputElement | null;
     var search_symbol = document.getElementById('search_symbol');
+    var search_clear = document.getElementById('search_clear') as HTMLButtonElement | null;
     if(!search_el || !search_symbol) return;
 
+    var sync_search_clear = function(){
+        if(!search_clear) return;
+        var has_text = (search_el.value || '').length > 0;
+        if(has_text) search_clear.removeAttribute('hidden');
+        else search_clear.setAttribute('hidden', '');
+    };
+
     var search_func= async function(){
-        search_term=$('#search').val();
+        search_term = String($('#search').val() || '');
+        sync_search_clear();
         load_browser('snapshots', search_term.length>0 ? 'search':'feeds');
     }
+    // Live filter while typing — not only on change/submit.
+    search_el.addEventListener('input', search_func);
     search_el.onchange = search_func;
-    search_symbol.onclick= search_func;
+    search_symbol.onclick = search_func;
+    if(search_clear)
+    {
+        search_clear.onclick = function(){
+            search_el.value = '';
+            search_term = '';
+            sync_search_clear();
+            load_browser('snapshots', 'feeds');
+            search_el.focus();
+        };
+    }
+    sync_search_clear();
 }
 
 
