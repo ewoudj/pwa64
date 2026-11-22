@@ -160,7 +160,15 @@ async function load_media_file_by_id(the_id: any)
             : new Uint8Array(record.data);
         file_slot_file_name = record.name;
         file_slot_file = bytes;
-        configure_file_dialog();
+        // .prg: same as System → Run file (inject+RUN, no disk LOAD). Other types keep dialog/options.
+        if(file_slot_file_name && file_slot_file_name.match(/[.]prg$/i))
+        {
+            run_file_without_options_dialog();
+        }
+        else
+        {
+            configure_file_dialog();
+        }
         // Refresh lists so last-used / last-run order updates without a wait flash.
         load_media_library(true);
         try { load_system_recent_media(true); } catch (e: any) { console.error(e); }

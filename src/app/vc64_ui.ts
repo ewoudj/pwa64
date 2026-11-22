@@ -961,12 +961,14 @@ force_run_file_autos = false;
 
 function apply_run_file_auto_flags()
 {
+    // .prg is injected into memory by wasm_loadfile — never disk LOAD.
+    var prg_inject = !!(file_slot_file_name && file_slot_file_name.match(/[.]prg$/i));
     $("#auto_reset").prop('checked', true);
-    $("#auto_load").prop('checked', true);
+    $("#auto_load").prop('checked', !prg_inject);
     $("#auto_run").prop('checked', true);
     $("#auto_press_play").prop('checked', true);
     reset_before_load = true;
-    do_auto_load = true;
+    do_auto_load = !prg_inject;
     do_auto_run = true;
     do_auto_press_play = true;
 }
@@ -1059,7 +1061,8 @@ function configure_file_dialog(reset=false)
             if(skip_options_dialog)
             {
                 apply_run_file_auto_flags();
-                auto_load = true;
+                // .prg: inject+RUN only (auto_load stays false); disks/tapes still auto-load.
+                auto_load = !!do_auto_load;
                 auto_press_play = true;
                 auto_run = true;
                 reset_before_load = true;
@@ -1075,6 +1078,7 @@ function configure_file_dialog(reset=false)
             if(file_slot_file_name.match(/[.](prg|t64)$/i)) 
             {
                 auto_run = true;
+                auto_load = false; // wasm_loadfile injects; never LOAD"*" from disk
                 reset_before_load = true; //when flashing a prg always reset
             }
             else if(file_slot_file_name.match(/[.]tap$/i)) 
@@ -3873,6 +3877,15 @@ $('.layer').change( function(event: any) {
             }
             if(call_param_dialog_on_disk == false)
             {//loading is probably done by scripting
+            }
+            else if(file_slot_file_name && file_slot_file_name.match(/[.]prg$/i))
+            {
+                // .prg is already in memory via wasm_loadfile — skip disk LOAD"*",
+                // which fails with no mounted disk and only delays the eventual RUN.
+                if(do_auto_run)
+                {
+                    wasm_auto_type("\nrun:\n");
+                }
             }
             else if(do_auto_load)
             {
