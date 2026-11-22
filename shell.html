@@ -780,6 +780,30 @@
   </div>
   <div class="sd-row-control"><button type="button" id="button_fetch_open_roms" class="sd-btn sd-btn-accent">Install Open ROMs</button></div>
 </div></div>
+  <div class="sd-group"><div class="sd-group-title">UPDATES</div><div class="sd-row">
+  <div class="sd-row-text">
+    <div class="sd-row-label">Current version</div>
+    <div class="sd-row-desc" id="active_version_desc">Waiting for service worker…</div>
+  </div>
+</div><div class="sd-row" id="new_version_row" hidden>
+  <div class="sd-row-text">
+    <div class="sd-row-label" id="new_version_label">New version available</div>
+    <div class="sd-row-desc" id="new_version_desc"></div>
+  </div>
+  <div class="sd-row-control">
+    <button type="button" id="activate_or_install" class="sd-btn sd-btn-accent">Install</button>
+  </div>
+</div><div class="sd-row sd-row-stack">
+  <div class="sd-row-text">
+    <div class="sd-row-label">Installed versions</div>
+    <div class="sd-row-desc">Activate or remove a cached install</div>
+  </div>
+  <div class="sd-row-control">
+    <select id="version_selector" class="custom-select sd-select" aria-label="Installed versions"></select>
+    <button type="button" id="activate_version" class="sd-btn" disabled>Activate</button>
+    <button type="button" id="remove_version" class="sd-btn" title="Remove selected version" aria-label="Remove selected version"><svg style="width:1.2em;height:1.2em" aria-hidden="true"><use xlink:href="img/sprites.svg#trash"/></svg></button>
+  </div>
+</div></div>
 </section><section class="sd-panel" id="sd-section-about" data-sd-section="about" hidden>
   <h2 class="sd-title">About</h2>
   <div class="sd-group"><div class="sd-group-title">PWA64</div><div class="sd-about-brand">
@@ -802,7 +826,7 @@
   <input type="checkbox" class="custom-control-input" id="cb_debug_output" />
   <label class="custom-control-label" for="cb_debug_output"></label>
 </div></div>
-</div></div><div class="sd-group"><div class="sd-group-title">INFO</div><div id="version_display" class="sd-inline-help">v?</div>
+</div></div><div class="sd-group"><div class="sd-group-title">INFO</div>
 <div id="storage_info" class="sd-inline-help"></div>
 <div class="sd-links">
   <a href="https://vc64web.github.io/doc/index.html">Learn more about vc64web<svg class="ml-1" style="width:1em;height:1em"><use xlink:href="img/sprites.svg#link"/></svg></a>

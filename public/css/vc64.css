@@ -834,15 +834,10 @@ body.menu-panel-open #button_keyboard {
 
 
 
-#version_selector {
-    border-radius:6px;
-    border-width:2px;
-}
-
-[data-theme="dark"] #version_selector {
-    border-color:var(--light);
-    background-color:var(--darkbg);
-    color:var(--light);    
+#navbar #version_selector.sd-select {
+    min-width: 12rem;
+    max-width: min(22rem, 100%);
+    flex: 1 1 auto;
 }
 
 .icon {
