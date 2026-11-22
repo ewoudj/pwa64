@@ -489,12 +489,14 @@ function message_handler_queue_worker(msg, data1, data2)
     else if(msg == "MSG_DISK_INSERT")
     {
         play_sound(audio_df_insert, drive_loudness);
-        floppy_has_disk=true; 
+        floppy_has_disk=true;
+        try { refresh_disk_drive_rows(); } catch (e: any) {}
     }
     else if(msg == "MSG_DISK_EJECT")
     {
         $("#drop_zone").html(`file slot`);
-        play_sound(audio_df_eject); 
+        play_sound(audio_df_eject);
+        try { refresh_disk_drive_rows(); } catch (e: any) {}
     }
     else if(msg == "MSG_SNAPSHOT_RESTORED")
     {
@@ -793,6 +795,41 @@ current_side = 0; // 0 = no side loaded, 1 = side1/sideA, 2 = side2/sideB, etc.
 last_zip_archive_name = null;
 last_zip_archive = null;
 used_side_numbers = []; // Track which side numbers have been used with their filenames
+// Live Media → Disk row subtitles (filename last inserted into each drive).
+drive_disk_names = {8: '', 9: ''};
+
+refresh_disk_drive_rows = function() {
+    let two_drives = false;
+    try {
+        two_drives = wasm_get_config("DRIVE_CONNECT", 8) == 1
+            && wasm_get_config("DRIVE_CONNECT", 9) == 1;
+    } catch (e: any) {
+        try {
+            two_drives = Number(load_setting('floppy_drive_count', '1')) === 2;
+        } catch (e2: any) {}
+    }
+    const row9 = document.getElementById('disk_drive9_row');
+    if(row9) row9.hidden = !two_drives;
+
+    for(const dn of [8, 9] as const)
+    {
+        let label = 'No disk';
+        try {
+            if(typeof wasm_has_disk === 'function' && wasm_has_disk("drive"+dn))
+            {
+                label = drive_disk_names[dn] || 'Mounted';
+            }
+            else
+            {
+                drive_disk_names[dn] = '';
+            }
+        } catch (e: any) {
+            label = drive_disk_names[dn] || 'No disk';
+        }
+        const el = document.getElementById('disk_drive'+dn+'_name');
+        if(el) el.textContent = label;
+    }
+};
 
 // Function to scan all files and build used_side_numbers
 function scan_files_for_sides(files) {
@@ -2551,6 +2588,7 @@ function InitWrappers() {
         }
         if(sectionId === 'media')
         {
+            try { refresh_disk_drive_rows(); } catch (e: any) { console.error(e); }
             try { load_media_library(true); } catch (e: any) { console.error(e); }
         }
         if(sectionId === 'drives' || sectionId === 'performance' || sectionId === 'about')
@@ -2559,15 +2597,7 @@ function InitWrappers() {
 
     refresh_steamos_settings_panel = function() {
         try { show_drive_config(); } catch (e: any) {}
-        for(var dn=8; dn<=9; dn++)
-        {
-            try {
-                if(wasm_has_disk("drive"+dn))
-                    $("#button_eject_drive"+dn).show();
-                else
-                    $("#button_eject_drive"+dn).hide();
-            } catch (e: any) {}
-        }
+        try { refresh_disk_drive_rows(); } catch (e: any) {}
         try {
             let traits = JSON.parse(wasm_rom_info());
             if(traits.crt.startsWith("REU"))
@@ -2600,9 +2630,10 @@ function InitWrappers() {
     for(var dn=8; dn<=9; dn++)
     {
         $('#button_eject_drive'+dn).off('click.steamos').on('click.steamos', function() {
-            let n = this.id.at(-1);
+            let n = Number(this.id.at(-1));
             wasm_eject_disk("drive"+n);
-            $("#button_eject_drive"+n).hide();
+            drive_disk_names[n] = '';
+            refresh_disk_drive_rows();
         });
     }
 
@@ -2643,6 +2674,7 @@ function InitWrappers() {
             ${local_storage_get('vc1541_rom.bin')==null?"<span>1541 ROM</span>is missing. Provide one under Firmware to connect floppy drives":""}
         `);
         document.getElementById("button_floppy_drive_count").disabled = local_storage_get('vc1541_rom.bin')==null;
+        try { refresh_disk_drive_rows(); } catch (e: any) {}
     }
 
 set_floppy_drive_count(load_setting('floppy_drive_count', '1'));
@@ -2652,6 +2684,7 @@ function set_floppy_drive_count(drive_count: any) {
     $("#button_floppy_drive_count").text(drive_count==1?"one":"two");
     wasm_configure("DRIVE9_CONNECT",  drive_count==2);
     show_drive_config();
+    try { refresh_disk_drive_rows(); } catch (e: any) {}
 }
 $('#choose_floppy_drive_count a').click(function () 
 {
@@ -2899,23 +2932,7 @@ $('#modal_retro_shell').on('hidden.bs.modal', function() {
     $('#modal_settings').on('show.bs.modal', function() 
     {    
         show_drive_config();
-
-        for(var dn=8; dn<=9; dn++)
-        {
-            if(wasm_has_disk("drive"+dn))
-            {
-                $("#button_eject_drive"+dn).show();
-            }
-            else
-            {
-                $("#button_eject_drive"+dn).hide();
-            }
-            $('#button_eject_drive'+dn).click(function() 
-            {
-                wasm_eject_disk("drive"+this.id.at(-1));
-                $("#button_eject_drive"+this.id.at(-1)).hide();
-            });
-        }
+        try { refresh_disk_drive_rows(); } catch (e: any) {}
 
         try
         {
@@ -3582,6 +3599,12 @@ $('.layer').change( function(event: any) {
             // Update current_side based on the mounted file
             current_side = get_side_number(file_slot_file_name);
 
+            if(drive >= 8 && file_slot_file_name && String(file_slot_file_name).match(/[.](d64|g64)$/i))
+            {
+                drive_disk_names[drive] = file_slot_file_name;
+                try { refresh_disk_drive_rows(); } catch (e: any) {}
+            }
+
             if(auto_selecting_app_title)
             {
                 //if it is a disk from a multi disk zip file, apptitle should be the name of the zip file only
@@ -3739,11 +3762,11 @@ $('.layer').change( function(event: any) {
 
         if(wasm_has_disk("drive9"))
         {
-            $("#button_export_disk9").show();
+            $("#button_export_disk9_snapshot").show();
         }
         else
         {
-            $("#button_export_disk9").hide();
+            $("#button_export_disk9_snapshot").hide();
         }        
     });
 
@@ -3761,7 +3784,10 @@ $('.layer').change( function(event: any) {
         a.style.display = 'none';
         a.href = url;
 
-        let app_name = $("#input_app_title").val() || global_apptitle || "disk";
+        let app_name = drive_disk_names[drive]
+            || $("#input_app_title").val()
+            || global_apptitle
+            || "disk";
         let extension_pos = app_name.indexOf(".");
         if(extension_pos >=0)
         {
@@ -3774,6 +3800,7 @@ $('.layer').change( function(event: any) {
     }
     $('#button_export_disk8').click(()=>export_disk_in_drive(8));
     $('#button_export_disk9').click(()=>export_disk_in_drive(9));
+    $('#button_export_disk9_snapshot').click(()=>export_disk_in_drive(9));
 
     $('#button_save_snapshot').click(function() 
     {       

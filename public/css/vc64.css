@@ -473,6 +473,7 @@ body.menu-panel-open #button_keyboard {
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    gap: 0.45rem;
     max-width: 55%;
 }
 .sd-row-stack .sd-row-control {
