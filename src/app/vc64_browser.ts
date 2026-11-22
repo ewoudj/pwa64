@@ -83,42 +83,43 @@ async function load_browser(datasource_name: any, command: any="feeds")
 
     var render_persistent_snapshot=function(app_title: any, item: any){
         var x_icon = `
-        <svg style="width:1.8em;height:1.8em"><use xlink:href="img/sprites.svg#x"/></svg>
+        <svg style="width:1.25em;height:1.25em"><use xlink:href="img/sprites.svg#x"/></svg>
         `;
         var export_icon = `
-        <svg style="width:1.6em;height:1.6em"><use xlink:href="img/sprites.svg#export"/></svg>
+        <svg style="width:1.15em;height:1.15em"><use xlink:href="img/sprites.svg#export"/></svg>
         `;
-        var scaled_width= 15;
-        var canvas_width = 384;
-        var canvas_height= 272;
-        var the_html=
-        '<div class="col-xs-4 mr-2">'
-        +`<div id="card_snap_${item.id}" class="card" style="width: ${scaled_width}rem;">`
-            +`<img id="img_snap_${item.id}" width="${canvas_width}" height="${canvas_height}" class="card-img-top rounded"/>`;
+        var label = app_title === 'auto_save'
+            ? 'Auto snapshot'
+            : (item.title || item.name || app_title || 'Snapshot');
+        var taken_at = format_snapshot_taken_at(item.created);
+        var safe_label = $('<span>').text(label).html();
+        var safe_desc = $('<span>').text(taken_at).html();
+        var the_html =
+        `<div id="card_snap_${item.id}" class="sd-row sd-snap-row" role="button" tabindex="0" data-snap-app="${$('<span>').text(app_title).html()}" data-snap-id="${item.id}">`
+            +`<div class="sd-row-text">`
+                +`<div class="sd-row-label">${safe_label}</div>`
+                +(taken_at ? `<div class="sd-row-desc">${safe_desc}</div>` : '')
+            +`</div>`
+            +`<div class="sd-row-control sd-snap-control">`
+                +`<div class="sd-snap-thumb-wrap">`
+                    +`<img id="img_snap_${item.id}" class="sd-snap-thumb" alt="" width="96" height="68"/>`;
         if(collector.can_delete(app_title, item.id))
         {
-            the_html += '<button id="delete_snap_'+item.id+'" type="button" style="position:absolute;top:0;right:0;padding:0;" class="btn btn-sm icon">'+x_icon+'</button>';
+            the_html += '<button id="delete_snap_'+item.id+'" type="button" class="btn btn-sm icon sd-snap-action sd-snap-delete" aria-label="Delete snapshot">'+x_icon+'</button>';
         }
         if(collector.can_export(app_title, item.id))
         {
-            the_html += '<button id="export_snap_'+item.id+'" type="button" style="position:absolute;bottom:0;right:0;padding:0;" class="btn btn-sm icon">'+export_icon+'</button>';
+            the_html += '<button id="export_snap_'+item.id+'" type="button" class="btn btn-sm icon sd-snap-action sd-snap-export" aria-label="Export snapshot">'+export_icon+'</button>';
         }
-
         if(collector.can_like(app_title, item))
         {
             var like_icon = collector.is_like(app_title, item) ? like_icon_filled : like_icon_empty;
-            the_html += '<button id="like_snap_'+item.id+'" type="button" style="position:absolute;top:3px;right:3px;padding:0;" class="btn btn-sm icon">'+like_icon+'</button>';
+            the_html += '<button id="like_snap_'+item.id+'" type="button" class="btn btn-sm icon sd-snap-action sd-snap-like" aria-label="Like snapshot">'+like_icon+'</button>';
         }
-
-        var label = item.name;
-        if(label !== undefined && label != null)
-        {
-            the_html +='<p class="card-text browser-item-text">'+ $('<span>').text(label).html()+'</p>';
-        }
-
         the_html +=
-            '</div>'
-        +'</div>';
+                `</div>`
+            +`</div>`
+        +`</div>`;
         return the_html;
     }
 
@@ -133,37 +134,40 @@ async function load_browser(datasource_name: any, command: any="feeds")
             //console.log(`grid container append ${app_title}`);
         }       
 
-        //app_title=app_title.split(' ').join('_');
-        var the_grid ="";
-        if(app_snaps.length>0)
+        if(app_snaps.length === 0)
         {
-            the_grid+='<div class="row mt-2" style="color: var(--gray)">'+app_title+'</div>';
+            return;
         }
-        the_grid+='<div class="row" data-toggle="tooltip" data-placement="left" title="'+app_title+'">';
 
+        var the_grid ="";
         for(var z=0; z<app_snaps.length; z++)
         {
             the_grid += render_persistent_snapshot(app_title, app_snaps[z]);
         }
-        the_grid+='</div>';
     
         $('#container_snapshots').append(the_grid);
         for(var z=0; z<app_snaps.length; z++)
         {
-            var canvas_id= "img_snap_"+app_snaps[z].id;
-            var delete_id= "delete_snap_"+app_snaps[z].id;
-            var export_id= "export_snap_"+app_snaps[z].id;
-            var like_id= "like_snap_"+app_snaps[z].id;
+            var snap_item = app_snaps[z];
+            var canvas_id= "img_snap_"+snap_item.id;
+            var delete_id= "delete_snap_"+snap_item.id;
+            var export_id= "export_snap_"+snap_item.id;
+            var like_id= "like_snap_"+snap_item.id;
+            var row_el = document.getElementById("card_snap_"+snap_item.id);
             var canvas = document.getElementById(canvas_id);
             var delete_btn = document.getElementById(delete_id);
             var like_btn = document.getElementById(like_id);
             var export_btn = document.getElementById(export_id);
+
+            var load_snap = function(id: any) {
+                collector.show_detail(app_title, id);
+            };
             
             if(delete_btn != null)
             {
-                delete_btn.onclick = function() {
+                delete_btn.onclick = function(ev: any) {
+                    ev.stopPropagation();
                     let id = this.id.match(/delete_snap_(.*)/)[1];
-                    //alert('delete id='+id);
                     delete_snapshot_per_id(id);
                     $("#card_snap_"+id).remove();
                     hide_all_tooltips();
@@ -171,7 +175,8 @@ async function load_browser(datasource_name: any, command: any="feeds")
             }
             if(export_btn != null)
             {
-                export_btn.onclick = function() {
+                export_btn.onclick = function(ev: any) {
+                    ev.stopPropagation();
                     let id = this.id.match(/export_snap_(.*)/)[1];
                     get_snapshot_per_id(id,
                         function (snapshot: any) {
@@ -199,18 +204,30 @@ async function load_browser(datasource_name: any, command: any="feeds")
 
             if(like_btn != null)
             {
-                like_btn.onclick = function() {
+                like_btn.onclick = function(ev: any) {
+                    ev.stopPropagation();
                     let id = this.id.match(/like_snap_(.*)/)[1];
                     var like_val = collector.set_like(app_title, id);
                     $(this).html(like_val ? like_icon_filled : like_icon_empty);
                 };
             }
 
-            canvas.onclick = function() {
-                let id = this.id.match(/img_snap_(.*)/)[1];
-                collector.show_detail(app_title, id);
-            };
-            collector.draw_item_into_img(app_title, canvas, app_snaps[z]);
+            if(row_el != null)
+            {
+                row_el.onclick = function() {
+                    let id = this.getAttribute('data-snap-id');
+                    load_snap(id);
+                };
+                row_el.onkeydown = function(ev: any) {
+                    if(ev.key === 'Enter' || ev.key === ' ')
+                    {
+                        ev.preventDefault();
+                        let id = this.getAttribute('data-snap-id');
+                        load_snap(id);
+                    }
+                };
+            }
+            collector.draw_item_into_img(app_title, canvas, snap_item);
         }
     }
 
@@ -276,6 +293,7 @@ var collectors = {
                     var new_item = new Object();
                     new_item.id='a'+z;
                     new_item.internal_id=z;
+                    new_item.created=auto_snap_times[z];
                     auto_save_items.push(new_item);
                 }
                 
@@ -367,8 +385,11 @@ var collectors = {
 
                     try {
                         teaser_img.src = tmp.toDataURL('image/png');
-                        teaser_img.style.width='auto';
-                        teaser_img.style.height='auto'; 
+                        if(!teaser_img.classList.contains('sd-snap-thumb'))
+                        {
+                            teaser_img.style.width='auto';
+                            teaser_img.style.height='auto';
+                        }
                     } catch (e: any) {
                         // fallback: leave src empty
                         console.error('toDataURL failed', e);
@@ -475,6 +496,7 @@ SlowRingBuffer.prototype.push = function(element: any) {
 }
 
 var auto_snaps= new SlowRingBuffer(5);
+var auto_snap_times= new SlowRingBuffer(5);
 var auto_snap_interval=null;
 function set_take_auto_snapshots(on: any) {
     if(on == false && auto_snap_interval != null)
@@ -496,10 +518,44 @@ function set_take_auto_snapshots(on: any) {
         
                 //snapshot_buffer is only a typed array view therefore slice, which creates a new array with byteposition 0 ...
                 auto_snaps.push(snapshot_buffer.slice(0,snap_obj.size));
+                auto_snap_times.push(Date.now());
 
                 console.log(`auto_snaps count = ${auto_snaps.length}`);
             }
         }, 5000);
     }
+}
+
+/** Locale-aware friendly taken-at label for snapshot property rows. */
+function format_snapshot_taken_at(created: any)
+{
+    if(created == null || created === '')
+    {
+        return '';
+    }
+    var when = created instanceof Date ? created : new Date(created);
+    if(Number.isNaN(when.getTime()))
+    {
+        return '';
+    }
+    var now = new Date();
+    var time = when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    var startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    var startThat = new Date(when.getFullYear(), when.getMonth(), when.getDate()).getTime();
+    var dayDiff = Math.round((startToday - startThat) / 86400000);
+    if(dayDiff === 0)
+    {
+        return `Today ${time}`;
+    }
+    if(dayDiff === 1)
+    {
+        return `Yesterday ${time}`;
+    }
+    if(dayDiff > 1 && dayDiff < 7)
+    {
+        var weekday = when.toLocaleDateString(undefined, { weekday: 'long' });
+        return `${weekday} ${time}`;
+    }
+    return when.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }
 

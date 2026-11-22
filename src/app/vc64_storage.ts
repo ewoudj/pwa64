@@ -101,8 +101,8 @@ async function save_snapshot(the_name: any, the_data: any) {
   //extra user snapshot ist dann unnötig
   let the_snapshot = {
     title: the_name,
-    data: the_data //,
-//    created: new Date()
+    data: the_data,
+    created: Date.now()
   };
 
   let tx_apps = (await db()).transaction('apps', 'readwrite');

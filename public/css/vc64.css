@@ -943,9 +943,47 @@ button[id^="detail_run"] {
     padding-right: 0;
     max-width: 100%;
 }
-.sd-state-list .card {
-    background: var(--sd-row, #21262d);
-    border: 1px solid rgba(255,255,255,0.06);
+.sd-state-list .sd-snap-row {
+    cursor: pointer;
+}
+.sd-state-list .sd-snap-control {
+    max-width: none;
+}
+.sd-snap-thumb-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+}
+.sd-snap-thumb {
+    display: block;
+    height: 2.75rem !important;
+    width: auto !important;
+    max-width: 4.75rem;
+    object-fit: cover;
+    background: #000;
+    border-radius: 0;
+}
+.sd-snap-action {
+    position: absolute;
+    padding: 0.1rem !important;
+    line-height: 1;
+    color: var(--sd-text, #e8eaed);
+    background: rgba(0, 0, 0, 0.55);
+    border-radius: 0;
+}
+.sd-snap-delete {
+    top: 0;
+    right: 0;
+}
+.sd-snap-export {
+    bottom: 0;
+    right: 0;
+}
+.sd-snap-like {
+    top: 0;
+    left: 0;
 }
 
 #alert_wait {
