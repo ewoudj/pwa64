@@ -20,15 +20,22 @@
     }
   } catch (e) {}
 </script>  
-  <link rel="icon" href="img/favicon.ico">
+  <link rel="icon" href="img/favicon.ico" sizes="any">
+  <link rel="icon" href="img/pwa64_dark.svg" type="image/svg+xml">
+  <link rel="icon" href="img/icon-32x32.png" type="image/png" sizes="32x32">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <link rel="manifest" href="manifest.json">
-  <!-- ios support -->
-  <link rel="apple-touch-icon" href="img/icon-96x96.png">
+  <!-- ios support / PWA splash uses apple-touch-icon + theme-color -->
+  <link rel="apple-touch-icon" href="img/icon-180x180.png" sizes="180x180">
   <meta name="apple-mobile-web-app-capable" content="yes"><!--deprecated-->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar" content="black-translucent">
-  <meta name="theme-color" content="black">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:title" content="PWA64">
+  <meta property="og:description" content="Commodore 64 emulator Progressive Web App">
+  <meta property="og:image" content="img/og-image.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:image" content="img/og-image.png">
 
   <link rel="stylesheet" href="css/bootstrap.min.css">
   <link rel="stylesheet" href="css/vc64.css">
@@ -836,7 +843,7 @@
 </section><section class="sd-panel" id="sd-section-about" data-sd-section="about" hidden>
   <h2 class="sd-title">About</h2>
   <div class="sd-group"><div class="sd-group-title">PWA64</div><div class="sd-about-brand">
-  <img src="img/vc64web.png" alt="" class="sd-about-logo"/>
+  <img src="img/pwa64_dark.svg" alt="PWA64" class="sd-about-logo"/>
   <div>
     <div class="sd-row-label">PWA64</div>
     <div class="sd-row-desc">fork of vc64web / virtualC64 <span class="sd-core-badge">Core</span></div>

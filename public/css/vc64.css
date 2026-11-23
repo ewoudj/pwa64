@@ -735,8 +735,12 @@ body.menu-panel-open #button_keyboard {
     padding: 0.5rem 0.85rem 1rem;
 }
 .sd-about-logo {
-    height: 3rem;
-    width: auto;
+    height: 3.5rem;
+    width: 3.5rem;
+    object-fit: contain;
+    flex-shrink: 0;
+    background: #000;
+    border-radius: 0.35rem;
 }
 .sd-core-badge {
     color: #d2691e;
