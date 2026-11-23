@@ -3505,6 +3505,8 @@ wasm_set_borderless(use_borderless);
 borderless_switch.change( function() {
     wasm_set_borderless(this.checked);
     save_setting('borderless', this.checked);
+    // SDL updates canvas.width/height in calculate_viewport — re-fit CSS aspect.
+    setTimeout(scaleVMCanvas, 0);
 });
 
 //------
@@ -4187,7 +4189,8 @@ set_vic_rev = function (vic_rev: any) {
     $("#button_vic_rev").text(vic_rev);
     wasm_configure(vic_rev);
     PAL_VIC=vic_rev.includes("PAL");;
-    scaleVMCanvas();
+    // Viewport crop updates via MSG_PAL/NTSC → calculate_viewport; re-fit after.
+    setTimeout(scaleVMCanvas, 0);
 }
 set_vic_rev(load_setting('vic_rev', 'PAL 50Hz 6569 R3'));
 
@@ -5789,52 +5792,62 @@ function chrome_top_inset_px() {
         return Math.round(cssSafe + 6 + btnH + 8);
     }
 function scaleVMCanvas() {
-        var src_width=428 -2*33;// PAL=362
-        var src_height=276 /*NTSC +40*/+(PAL_VIC?-6:4);// PAL=240
-        var src_ratio = src_width/src_height; //1.6  kehrwert=0.625
-        var inv_src_ratio = src_height/src_width;
-        var wratio = window.innerWidth / window.innerHeight;
+        // Use the live SDL framebuffer size (set by calculate_viewport), not the
+        // stale 428-era hardcodes — those (~1.34) disagree with today's Texture
+        // crop (PAL border ~384x270 ≈ 1.42; borderless ~322x202 ≈ 1.59) and stretch
+        // the image so the C64 border looks wrong / gets clipped.
+        var canvasEl = document.getElementById('canvas') as HTMLCanvasElement | null;
+        var src_width = (canvasEl && canvasEl.width > 0) ? canvasEl.width : (428 - 2 * 33);
+        var src_height = (canvasEl && canvasEl.height > 0) ? canvasEl.height : (276 + (PAL_VIC ? -6 : 4));
+        if (src_width < 1) src_width = 1;
+        if (src_height < 1) src_height = 1;
+        var src_ratio = src_width / src_height;
+        var inv_src_ratio = src_height / src_width;
 
-        var topPos=0;
+        var chromeInset = chrome_top_inset_px();
+        if (chromeInset < 0) chromeInset = 0;
+        // Classify on the full window (not chrome-shrunk height) so borderline
+        // sizes stay consistent with letterboxing; then fit narrow into the
+        // leftover box so #div_canvas { overflow:hidden } does not clip.
+        var wratio = window.innerWidth / Math.max(1, window.innerHeight);
         var isNarrow = wratio < src_ratio;
         document.body.classList.toggle('layout-narrow', isNarrow);
         document.body.classList.toggle('layout-wide', !isNarrow);
 
-        if(isNarrow)
+        var topPos = 0;
+        if (isNarrow)
         {
-            var reducedHeight=window.innerWidth*inv_src_ratio;
-            // Narrow / portrait: full width, aspect preserved, top-aligned under chrome.
-            $("#canvas").css("width", "100%");
-            $("#canvas").css("height", Math.round(reducedHeight)+'px');
-            var chromeInset = chrome_top_inset_px();
+            var availW = window.innerWidth;
+            var availH = Math.max(1, window.innerHeight - chromeInset);
+            var cssW = availW;
+            var cssH = cssW * inv_src_ratio;
+            if (cssH > availH)
+            {
+                cssH = availH;
+                cssW = cssH * src_ratio;
+            }
+            $("#canvas").css("width", Math.round(cssW) + 'px');
+            $("#canvas").css("height", Math.round(cssH) + 'px');
             // Keep top-aligned under floating chrome whether keyboard/vjoy
             // occupy the bottom — do not recenter into leftover space.
             topPos = chromeInset;
-            if(topPos<0)
-            {
-                topPos=0;
-            }
         }
         else
         {
             // Wide: fill vertical height, center horizontally; side gutters for chrome.
-            if(use_wide_screen)
+            if (use_wide_screen)
             {
                 $("#canvas").css("width", "100%");
             }
             else
             {
-                 $("#canvas").css("width", Math.round((window.innerHeight*src_ratio)) +'px');
+                $("#canvas").css("width", Math.round(window.innerHeight * src_ratio) + 'px');
             }
             $("#canvas").css("height", "100%");
             topPos = 0;
         }
 
         $("#canvas").css("top", topPos + 'px');
-
-        //durchsichtiges div über alles legen zum scrollen
-
-
     };
 
 
