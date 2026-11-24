@@ -667,8 +667,11 @@ body.menu-panel-open #button_keyboard {
 /* Centered sd-dropdown picker: full-screen shim + modal menu + Cancel */
 #sd-dropdown-shim {
     display: none;
-    position: absolute;
+    /* fixed: absolute inset:0 only covers #navbar's scroll box (~half when scrolled) */
+    position: fixed;
     inset: 0;
+    width: 100%;
+    height: 100%;
     z-index: 2000;
     background: rgba(0, 0, 0, 0.55);
     border: none;
@@ -716,15 +719,14 @@ body.menu-panel-open #button_keyboard {
     flex: 0 0 auto;
     height: 0;
     margin: 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.18);
+    border-top: 1px solid #000;
     opacity: 1;
 }
 #navbar .dropdown-menu.sd-dropdown-menu-centered .sd-dropdown-cancel {
+    /* Match other .dropdown-item height / padding / alignment */
     flex: 0 0 auto;
-    text-align: center;
-    font-weight: 600;
-    padding-top: 0.75rem;
-    padding-bottom: 0.75rem;
+    text-align: left;
+    font-weight: inherit;
 }
 
 /* SteamOS-like switches */
