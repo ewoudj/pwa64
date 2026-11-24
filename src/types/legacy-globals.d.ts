@@ -233,6 +233,7 @@ declare var sw_version: any;
 declare var switch_to_other_group: any;
 declare var symbolic_map: any;
 declare var symbolic_mapping_switch: any;
+declare var sd_dropdown_items_host: any;
 declare var sync_max_speed_switch: any;
 declare var sync_port_dropdown: any;
 declare var sync_version_action_buttons: any;

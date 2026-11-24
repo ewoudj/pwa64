@@ -1446,6 +1446,155 @@ function sync_port_dropdown(port_num: any, value: any)
         btn.textContent = port_dropdown_label(port_num, value);
 }
 
+/** Append target for live sd-dropdown items (body wrapper when chrome is present). */
+function sd_dropdown_items_host(menu: HTMLElement): HTMLElement
+{
+    return (menu.querySelector('.sd-dropdown-menu-body') as HTMLElement) || menu;
+}
+
+function ensure_sd_dropdown_shim(): HTMLElement
+{
+    let shim = document.getElementById('sd-dropdown-shim');
+    if(shim) return shim;
+    shim = document.createElement('button');
+    shim.id = 'sd-dropdown-shim';
+    shim.type = 'button';
+    shim.setAttribute('aria-label', 'Dismiss');
+    shim.tabIndex = -1;
+    // Same stacking context as settings menus (#navbar is position:fixed + z-index).
+    let host = document.getElementById('navbar') || document.body;
+    host.appendChild(shim);
+    shim.addEventListener('click', function(e: any) {
+        e.preventDefault();
+        e.stopPropagation();
+        hide_open_sd_dropdowns();
+    });
+    return shim;
+}
+
+function set_sd_dropdown_open(open: boolean)
+{
+    document.getElementById('navbar')?.classList.toggle('sd-dropdown-open', open);
+}
+
+function hide_open_sd_dropdowns()
+{
+    document.querySelectorAll('.sd-dropdown[aria-expanded="true"]').forEach(function(toggle: any) {
+        try { $(toggle).dropdown('hide'); } catch (err: any) {
+            toggle.setAttribute('aria-expanded', 'false');
+            let menu = toggle.parentElement && toggle.parentElement.querySelector('.dropdown-menu');
+            if(menu) menu.classList.remove('show');
+        }
+    });
+    // Cancel/shim dismiss must drop the overlay even if Bootstrap leave aria-expanded briefly.
+    set_sd_dropdown_open(false);
+}
+
+function ensure_sd_dropdown_chrome(menu: HTMLElement)
+{
+    menu.classList.add('sd-dropdown-menu-centered');
+    let body = menu.querySelector(':scope > .sd-dropdown-menu-body') as HTMLElement | null;
+    if(!body)
+    {
+        body = document.createElement('div');
+        body.className = 'sd-dropdown-menu-body';
+        let move: ChildNode[] = [];
+        for(let i = 0; i < menu.childNodes.length; i++)
+        {
+            let node = menu.childNodes[i];
+            if(node.nodeType === 1)
+            {
+                let el = node as HTMLElement;
+                if(el.classList.contains('sd-dropdown-menu-body') ||
+                   el.classList.contains('sd-dropdown-cancel-sep') ||
+                   el.classList.contains('sd-dropdown-cancel'))
+                    continue;
+            }
+            move.push(node);
+        }
+        for(let i = 0; i < move.length; i++) body.appendChild(move[i]);
+        menu.insertBefore(body, menu.firstChild);
+    }
+    else
+    {
+        // Live appends (e.g. gamepads) may land after Cancel — fold them into the body.
+        let stray: Element[] = [];
+        for(let i = 0; i < menu.children.length; i++)
+        {
+            let el = menu.children[i] as HTMLElement;
+            if(el === body) continue;
+            if(el.classList.contains('sd-dropdown-cancel-sep') ||
+               el.classList.contains('sd-dropdown-cancel'))
+                continue;
+            stray.push(el);
+        }
+        for(let i = 0; i < stray.length; i++) body.appendChild(stray[i]);
+    }
+
+    let sep = menu.querySelector(':scope > .sd-dropdown-cancel-sep') as HTMLElement | null;
+    let cancel = menu.querySelector(':scope > .sd-dropdown-cancel') as HTMLElement | null;
+    if(!sep)
+    {
+        sep = document.createElement('div');
+        sep.className = 'dropdown-divider sd-dropdown-cancel-sep';
+        sep.setAttribute('role', 'separator');
+    }
+    if(!cancel)
+    {
+        cancel = document.createElement('a');
+        cancel.className = 'dropdown-item sd-dropdown-cancel';
+        cancel.href = '#';
+        cancel.textContent = 'Cancel';
+        cancel.addEventListener('click', function(e: any) {
+            e.preventDefault();
+            e.stopPropagation();
+            hide_open_sd_dropdowns();
+        });
+    }
+    menu.appendChild(sep);
+    menu.appendChild(cancel);
+}
+
+let sd_dropdown_menus_bound = false;
+function bind_sd_dropdown_menus()
+{
+    if(sd_dropdown_menus_bound) return;
+    sd_dropdown_menus_bound = true;
+    ensure_sd_dropdown_shim();
+
+    document.querySelectorAll('button.sd-dropdown[data-toggle="dropdown"]').forEach(function(toggle: any) {
+        toggle.setAttribute('data-display', 'static');
+    });
+
+    $(document).on('show.bs.dropdown', '.dropdown', function(this: HTMLElement) {
+        let toggle = this.querySelector(':scope > button.sd-dropdown');
+        if(!toggle) return;
+        let menu = this.querySelector(':scope > .dropdown-menu') as HTMLElement | null;
+        if(!menu) return;
+        ensure_sd_dropdown_chrome(menu);
+        ensure_sd_dropdown_shim();
+        set_sd_dropdown_open(true);
+    });
+
+    $(document).on('hide.bs.dropdown', '.dropdown', function(this: HTMLElement) {
+        let toggle = this.querySelector(':scope > button.sd-dropdown');
+        if(!toggle) return;
+        // Another sd-dropdown may be opening in the same tick — leave shim if so.
+        setTimeout(function() {
+            if(!document.querySelector('.sd-dropdown[aria-expanded="true"], .dropdown-menu.sd-dropdown-menu-centered.show'))
+                set_sd_dropdown_open(false);
+        }, 0);
+    });
+
+    // Escape / outside Bootstrap clear already hide; keep shim in sync if class stuck.
+    $(document).on('hidden.bs.dropdown', '.dropdown', function(this: HTMLElement) {
+        let toggle = this.querySelector(':scope > button.sd-dropdown');
+        if(!toggle) return;
+        if(!document.querySelector('.sd-dropdown[aria-expanded="true"], .dropdown-menu.sd-dropdown-menu-centered.show'))
+            set_sd_dropdown_open(false);
+    });
+}
+
 
 function is_any_text_input_active()
 {
@@ -4358,18 +4507,19 @@ $('#choose_vic_rev a').click(function ()
         }
     }
 
-    $('#choose_port1').on('click', 'a.dropdown-item', function (e: any) {
+    $('#choose_port1').on('click', 'a.dropdown-item:not(.sd-dropdown-cancel)', function (e: any) {
         e.preventDefault();
         apply_port1_choice($(this).attr('data-value'));
         steamos_settings_focus();
     });
-    $('#choose_port2').on('click', 'a.dropdown-item', function (e: any) {
+    $('#choose_port2').on('click', 'a.dropdown-item:not(.sd-dropdown-cancel)', function (e: any) {
         e.preventDefault();
         apply_port2_choice($(this).attr('data-value'));
         steamos_settings_focus();
     });
     sync_port_dropdown(1, port1);
     sync_port_dropdown(2, port2);
+    bind_sd_dropdown_menus();
 
     // Handle touch_swap_move_button switch to update touch joystick option texts
     touch_swap_move_button_switch = document.getElementById('touch_swap_move_button');
@@ -4536,7 +4686,7 @@ $('#choose_vic_rev a').click(function ()
             item.href = '#';
             item.setAttribute('data-value', value);
             item.appendChild(document.createTextNode(gp.id));
-            menu.appendChild(item);
+            sd_dropdown_items_host(menu).appendChild(item);
         });
     });
     window.addEventListener("gamepaddisconnected", (event: any) => {
@@ -4546,12 +4696,12 @@ $('#choose_vic_rev a').click(function ()
         ['choose_port1', 'choose_port2'].forEach(function(menu_id) {
             var menu = document.getElementById(menu_id);
             if(!menu) return;
-            var items = menu.querySelectorAll('a.dropdown-item');
+            var items = menu.querySelectorAll('a.dropdown-item:not(.sd-dropdown-cancel)');
             for(var i = 0; i < items.length; i++)
             {
                 if((items[i] as HTMLElement).getAttribute('data-value') === value)
                 {
-                    menu.removeChild(items[i]);
+                    items[i].remove();
                     break;
                 }
             }

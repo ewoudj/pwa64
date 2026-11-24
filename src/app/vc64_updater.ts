@@ -96,7 +96,7 @@ function register_updater()
         let value = cache_name || '';
         let label = 'none';
         if (menu && value) {
-            let items = menu.querySelectorAll('a.dropdown-item');
+            let items = menu.querySelectorAll('a.dropdown-item:not(.sd-dropdown-cancel)');
             for (let i = 0; i < items.length; i++) {
                 if ((items[i] as HTMLElement).getAttribute('data-value') === value) {
                     label = items[i].textContent || value;
@@ -117,7 +117,7 @@ function register_updater()
         let activate = document.getElementById('activate_version') as HTMLButtonElement | null;
         let remove = document.getElementById('remove_version') as HTMLButtonElement | null;
         if (!menu || !activate || !remove) return;
-        let items = menu.querySelectorAll('a.dropdown-item');
+        let items = menu.querySelectorAll('a.dropdown-item:not(.sd-dropdown-cancel)');
         if (items.length === 0) {
             activate.disabled = true;
             remove.disabled = true;
@@ -151,7 +151,10 @@ function register_updater()
             item.href = '#';
             item.setAttribute('data-value', c_name);
             item.textContent = `core ${core_name}, ui ${ui_name}`;
-            menu.appendChild(item);
+            let host = (typeof sd_dropdown_items_host === 'function')
+                ? sd_dropdown_items_host(menu)
+                : menu;
+            host.appendChild(item);
             if (first == null) first = c_name;
             if (c_name == current_version) selected = c_name;
         }
@@ -226,7 +229,7 @@ function register_updater()
             if (menu) {
                 menu.onclick = function(e: any) {
                     let item = (e.target as HTMLElement).closest('a.dropdown-item') as HTMLElement | null;
-                    if (!item || !menu.contains(item)) return;
+                    if (!item || !menu.contains(item) || item.classList.contains('sd-dropdown-cancel')) return;
                     e.preventDefault();
                     sync_version_dropdown(item.getAttribute('data-value'));
                     sync_version_action_buttons();
@@ -248,7 +251,7 @@ function register_updater()
                     caches.delete(cache_name);
                     let removed = choose.querySelector(`a.dropdown-item[data-value="${CSS.escape(cache_name)}"]`);
                     if (removed) removed.remove();
-                    let remaining = choose.querySelectorAll('a.dropdown-item');
+                    let remaining = choose.querySelectorAll('a.dropdown-item:not(.sd-dropdown-cancel)');
                     if(current_version == cache_name)
                     {//when removing the current active version, activate another installed version
                         if(remaining.length>0)

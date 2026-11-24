@@ -664,6 +664,69 @@ body.menu-panel-open #button_keyboard {
     max-width: min(16rem, 100%);
 }
 
+/* Centered sd-dropdown picker: full-screen shim + modal menu + Cancel */
+#sd-dropdown-shim {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 2000;
+    background: rgba(0, 0, 0, 0.55);
+    border: none;
+    padding: 0;
+    margin: 0;
+    cursor: default;
+    -webkit-tap-highlight-color: transparent;
+}
+#navbar.sd-dropdown-open {
+    overflow: hidden;
+}
+#navbar.sd-dropdown-open #sd-dropdown-shim {
+    display: block;
+}
+#navbar .dropdown-menu.sd-dropdown-menu-centered.show {
+    display: flex !important;
+    flex-direction: column;
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: translate(-50%, -50%) !important;
+    z-index: 2001 !important;
+    float: none !important;
+    margin: 0 !important;
+    min-width: min(18rem, calc(100vw - 2rem));
+    max-width: calc(100vw - 2rem);
+    max-height: min(70vh, 28rem);
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--sd-control-idle, var(--sd-row-hover));
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+#navbar .dropdown-menu.sd-dropdown-menu-centered .sd-dropdown-menu-body {
+    flex: 1 1 auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 0.35rem 0;
+}
+#navbar .dropdown-menu.sd-dropdown-menu-centered .sd-dropdown-cancel-sep {
+    flex: 0 0 auto;
+    height: 0;
+    margin: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
+    opacity: 1;
+}
+#navbar .dropdown-menu.sd-dropdown-menu-centered .sd-dropdown-cancel {
+    flex: 0 0 auto;
+    text-align: center;
+    font-weight: 600;
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+}
+
 /* SteamOS-like switches */
 #navbar .sd-switch.custom-switch {
     padding-left: 3.1rem;
