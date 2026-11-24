@@ -715,6 +715,11 @@ body.menu-panel-open #button_keyboard {
     -webkit-overflow-scrolling: touch;
     padding: 0.35rem 0;
 }
+#navbar .dropdown-menu.sd-dropdown-menu-centered .dropdown-item {
+    /* Slightly taller hit targets than Bootstrap's .25rem vertical pad */
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+}
 #navbar .dropdown-menu.sd-dropdown-menu-centered .sd-dropdown-cancel-sep {
     flex: 0 0 auto;
     height: 0;
