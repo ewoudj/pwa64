@@ -263,7 +263,8 @@ color: #aaa !important;
     --sd-sidebar-active: #2a3340;
     --sd-row: #232a33;
     --sd-row-hover: #2c3540;
-    --sd-row-focus: #3a4452;
+    /* Focus reuses mouse-over row fill — do not introduce a separate focus color. */
+    --sd-row-focus: var(--sd-row-hover);
     --sd-text: #f5f6f8;
     --sd-muted: #9aa3ad;
     --sd-accent: #1a9fff;
@@ -378,11 +379,19 @@ body.menu-panel-open #button_keyboard {
     -webkit-tap-highlight-color: transparent;
 }
 .sd-nav-item:hover,
-.sd-nav-item:focus {
+.sd-nav-item:focus,
+.sd-nav-item:focus-visible {
     background: rgba(255,255,255,0.06);
     outline: none;
+    box-shadow: none;
 }
 .sd-nav-item.active {
+    background: var(--sd-sidebar-active);
+}
+.sd-nav-item.active:hover,
+.sd-nav-item.active:focus,
+.sd-nav-item.active:focus-visible {
+    /* Keep section selection fill; hover/focus still use the same affordance family. */
     background: var(--sd-sidebar-active);
 }
 .sd-icon {
@@ -469,12 +478,12 @@ body.menu-panel-open #button_keyboard {
     background: var(--sd-row);
     box-sizing: border-box;
 }
-.sd-row:hover {
+.sd-row:hover,
+.sd-row:focus-within,
+.sd-row:focus {
     background: var(--sd-row-hover);
-}
-.sd-row:focus-within {
-    background: var(--sd-row-focus);
     outline: none;
+    box-shadow: none;
 }
 .sd-row-stack {
     flex-direction: column;
@@ -544,6 +553,7 @@ body.menu-panel-open #button_keyboard {
 }
 .sd-btn:hover,
 .sd-btn:focus,
+.sd-btn:focus-visible,
 .sd-row:hover .sd-btn,
 .sd-row:focus-within .sd-btn {
     background: var(--sd-control-active-bg);
@@ -551,6 +561,7 @@ body.menu-panel-open #button_keyboard {
     border: none;
     filter: none;
     outline: none;
+    box-shadow: none;
 }
 .sd-btn-accent {
     background: var(--sd-control-idle);
@@ -567,12 +578,14 @@ body.menu-panel-open #button_keyboard {
 }
 .sd-icon-btn:hover,
 .sd-icon-btn:focus,
+.sd-icon-btn:focus-visible,
 .sd-row:hover .sd-icon-btn,
 .sd-row:focus-within .sd-icon-btn {
     background: var(--sd-control-active-bg) !important;
     color: var(--sd-control-active-fg) !important;
     border: none !important;
     outline: none;
+    box-shadow: none;
 }
 .sd-row-control > .dropdown {
     flex: 0 0 auto;
@@ -612,8 +625,10 @@ body.menu-panel-open #button_keyboard {
 }
 .sd-dropdown.btn:hover,
 .sd-dropdown.btn:focus,
+.sd-dropdown.btn:focus-visible,
 #navbar .sd-dropdown.btn-primary:hover,
 #navbar .sd-dropdown.btn-primary:focus,
+#navbar .sd-dropdown.btn-primary:focus-visible,
 .sd-row:hover .sd-dropdown.btn,
 .sd-row:focus-within .sd-dropdown.btn,
 #navbar .sd-row:hover .sd-dropdown.btn-primary,
@@ -622,6 +637,7 @@ body.menu-panel-open #button_keyboard {
     color: var(--sd-control-active-fg) !important;
     border: none !important;
     outline: none;
+    box-shadow: none;
 }
 .sd-select.custom-select {
     background-color: var(--sd-control-idle);
@@ -634,12 +650,14 @@ body.menu-panel-open #button_keyboard {
 }
 .sd-select.custom-select:hover,
 .sd-select.custom-select:focus,
+.sd-select.custom-select:focus-visible,
 .sd-row:hover .sd-select.custom-select,
 .sd-row:focus-within .sd-select.custom-select {
     background-color: var(--sd-control-active-bg);
     color: var(--sd-control-active-fg);
     border: none;
     outline: none;
+    box-shadow: none;
 }
 #navbar .dropdown-menu {
     background-color: var(--sd-control-idle);
@@ -650,12 +668,16 @@ body.menu-panel-open #button_keyboard {
 #navbar .dropdown-item {
     color: var(--sd-text);
     border-radius: 0;
+    outline: none;
 }
 #navbar .dropdown-item:hover,
 #navbar .dropdown-item:focus,
+#navbar .dropdown-item:focus-visible,
 #navbar .dropdown-item:active {
     background-color: var(--sd-control-active-bg);
     color: var(--sd-control-active-fg);
+    outline: none;
+    box-shadow: none;
 }
 #navbar #button_port1,
 #navbar #button_port2 {
@@ -747,6 +769,7 @@ body.menu-panel-open #button_keyboard {
     border: 0;
     left: -3.1rem;
     top: 0.05rem;
+    box-shadow: none;
 }
 #navbar .sd-switch .custom-control-label::after {
     width: 1.15rem;
@@ -756,12 +779,40 @@ body.menu-panel-open #button_keyboard {
     left: calc(-3.1rem + 0.18rem);
     top: 0.2rem;
 }
-#navbar .sd-switch .custom-control-input:checked ~ .custom-control-label::before {
+/* Focus = same as row mouse-over: no dotted ring; track brightens like idle→hover controls. */
+#navbar .sd-switch .custom-control-input:focus ~ .custom-control-label::before,
+#navbar .sd-switch .custom-control-input:focus-visible ~ .custom-control-label::before,
+#navbar .sd-row:hover .sd-switch .custom-control-label::before,
+#navbar .sd-row:focus-within .sd-switch .custom-control-label::before {
+    background: var(--sd-control-idle);
+    box-shadow: none;
+    outline: none;
+}
+#navbar .sd-switch .custom-control-input:checked ~ .custom-control-label::before,
+#navbar .sd-row:hover .sd-switch .custom-control-input:checked ~ .custom-control-label::before,
+#navbar .sd-row:focus-within .sd-switch .custom-control-input:checked ~ .custom-control-label::before,
+#navbar .sd-switch .custom-control-input:checked:focus ~ .custom-control-label::before,
+#navbar .sd-switch .custom-control-input:checked:focus-visible ~ .custom-control-label::before {
     background: var(--sd-accent);
     border-color: var(--sd-accent);
 }
 #navbar .sd-switch .custom-control-input:checked ~ .custom-control-label::after {
     transform: translateX(1.15rem);
+}
+#navbar .sd-switch .custom-control-input:focus,
+#navbar .sd-switch .custom-control-input:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+
+/* Settings focus: reuse mouse-over graphics only — never browser dotted outlines. */
+#navbar *:focus,
+#navbar *:focus-visible,
+#navbar .btn:focus,
+#navbar .btn:focus-visible,
+#navbar .custom-control-input:focus ~ .custom-control-label::before {
+    outline: none !important;
+    box-shadow: none !important;
 }
 
 .sd-slider-wrap {

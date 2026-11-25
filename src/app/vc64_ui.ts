@@ -86,6 +86,11 @@ async function load_all_sounds()
 load_all_sounds();
 
 steamos_settings_focus = function(){};
+is_settings_menu_open = function(){ return document.body.classList.contains('menu-panel-open'); };
+handle_settings_keydown = function(_e: any){ return false; };
+is_settings_text_field_active = function(){ return false; };
+sd_start_gamepad_nav = function(){};
+sd_stop_gamepad_nav = function(){};
 add_click=function(element: any, handler: any) {
     window.app = window.app || {};
     Object.defineProperty(window.app, element+"_click", {
@@ -1576,6 +1581,18 @@ function bind_sd_dropdown_menus()
         set_sd_dropdown_open(true);
     });
 
+    $(document).on('shown.bs.dropdown', '.dropdown', function(this: HTMLElement) {
+        let toggle = this.querySelector(':scope > button.sd-dropdown') as HTMLElement | null;
+        if(!toggle) return;
+        let menu = this.querySelector(':scope > .dropdown-menu') as HTMLElement | null;
+        if(!menu) return;
+        let first = menu.querySelector('a.dropdown-item, button.dropdown-item') as HTMLElement | null;
+        if(first)
+        {
+            try { first.focus({preventScroll: true}); } catch (e: any) { try { first.focus(); } catch (e2: any) {} }
+        }
+    });
+
     $(document).on('hide.bs.dropdown', '.dropdown', function(this: HTMLElement) {
         let toggle = this.querySelector(':scope > button.sd-dropdown');
         if(!toggle) return;
@@ -1588,10 +1605,15 @@ function bind_sd_dropdown_menus()
 
     // Escape / outside Bootstrap clear already hide; keep shim in sync if class stuck.
     $(document).on('hidden.bs.dropdown', '.dropdown', function(this: HTMLElement) {
-        let toggle = this.querySelector(':scope > button.sd-dropdown');
+        let toggle = this.querySelector(':scope > button.sd-dropdown') as HTMLElement | null;
         if(!toggle) return;
         if(!document.querySelector('.sd-dropdown[aria-expanded="true"], .dropdown-menu.sd-dropdown-menu-centered.show'))
             set_sd_dropdown_open(false);
+        // Return focus to the control so hover-parity styles stay on the same affordance.
+        if(typeof is_settings_menu_open === 'function' && is_settings_menu_open())
+        {
+            try { toggle.focus({preventScroll: true}); } catch (e: any) { try { toggle.focus(); } catch (e2: any) {} }
+        }
     });
 }
 
@@ -1627,6 +1649,11 @@ function serialize_key_code(e: any){
 }
 var shift_pressed_state=false;
 function keydown(e: any) {
+    if(typeof is_settings_menu_open === 'function' && is_settings_menu_open())
+    {
+        if(typeof handle_settings_keydown === 'function' && handle_settings_keydown(e))
+            return;
+    }
     if(is_any_text_input_active())
         return;
 
@@ -1701,6 +1728,14 @@ function keydown(e: any) {
 let key_pressed_buffer=[];
 
 function keyup(e: any) {
+    if(typeof is_settings_menu_open === 'function' && is_settings_menu_open())
+    {
+        // Settings owns keys while open; don't emit emulator key releases.
+        if(typeof is_settings_text_field_active === 'function' && is_settings_text_field_active())
+            return;
+        e.preventDefault();
+        return;
+    }
     if(is_any_text_input_active())
         return;
 
@@ -1787,6 +1822,10 @@ last_touch_fire= null;
 /* callback for wasm mainsdl.cpp */
 function draw_one_frame()
 {
+    // Settings panel owns gamepads / touch sticks while open.
+    if(typeof is_settings_menu_open === 'function' && is_settings_menu_open())
+        return;
+
     var gamepads=null;
     if(port1 != 'none' && !is_keyboard_joystick_port(port1) && port1 !='touch')
     {
@@ -2883,6 +2922,8 @@ function InitWrappers() {
         }
         document.body.classList.remove('menu-panel-open');
         set_menu_toggle_icon(false);
+        try { sd_stop_gamepad_nav(); } catch (e: any) {}
+        sd_nav_last_el = null;
     });
 
     $('#navbar').on('show.bs.collapse', function () {
@@ -2904,6 +2945,8 @@ function InitWrappers() {
         {
             try { load_system_recent_media(true); } catch (e: any) { console.error(e); }
         }
+        try { sd_start_gamepad_nav(); } catch (e: any) {}
+        try { steamos_settings_focus(); } catch (e: any) {}
     });
 
     steamos_show_section = function(sectionId: any) {
@@ -3016,10 +3059,460 @@ function InitWrappers() {
         download_media_bytes(cart_device_name, cart_device_bytes);
     });
 
-    steamos_settings_focus = function() {
-        const nav = document.getElementById('navbar');
-        if(nav) { nav.focus({preventScroll:true}); }
+    // ---- Settings multi-input focus navigation (keyboard / gamepad / touch) ----
+    // Focus affordance is CSS :hover / :focus only — no extra rings.
+    var sd_nav_gp_raf: any = 0;
+    var sd_nav_gp_prev: any = {};
+    var sd_nav_gp_repeat_at: any = {};
+    var sd_nav_last_el: any = null;
+
+    is_settings_menu_open = function()
+    {
+        return document.body.classList.contains('menu-panel-open');
     };
+
+    var sd_el_visible = function(el: any)
+    {
+        if(!el || !(el instanceof Element)) return false;
+        if(el.closest('[hidden]')) return false;
+        var style = window.getComputedStyle(el);
+        if(style.display === 'none' || style.visibility === 'hidden') return false;
+        var r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+    };
+
+    var sd_is_disabled = function(el: any)
+    {
+        if(!el) return true;
+        if(el.disabled) return true;
+        if(el.getAttribute && el.getAttribute('aria-disabled') === 'true') return true;
+        if(el.classList && el.classList.contains('disabled')) return true;
+        return false;
+    };
+
+    var sd_open_dropdown_menu = function()
+    {
+        return document.querySelector(
+            '#navbar .dropdown-menu.sd-dropdown-menu-centered.show, #navbar .dropdown-menu.show'
+        ) as HTMLElement | null;
+    };
+
+    var sd_collect_focusables = function()
+    {
+        var open_menu = sd_open_dropdown_menu();
+        if(open_menu)
+        {
+            var items: any[] = [];
+            open_menu.querySelectorAll('a.dropdown-item, button.dropdown-item').forEach(function(el: any) {
+                if(!sd_is_disabled(el) && sd_el_visible(el)) items.push(el);
+            });
+            return items;
+        }
+
+        var root = document.getElementById('navbar');
+        if(!root) return [];
+        var list: any[] = [];
+        var seen = new Set();
+
+        var push = function(el: any) {
+            if(!el || seen.has(el) || sd_is_disabled(el) || !sd_el_visible(el)) return;
+            var tab = el.getAttribute('tabindex');
+            if(tab === '-1') return;
+            seen.add(el);
+            list.push(el);
+        };
+
+        root.querySelectorAll('.sd-nav-item').forEach(push);
+
+        var panel = root.querySelector('.sd-panel.active') as HTMLElement | null;
+        if(panel)
+        {
+            var sel =
+                'button:not([disabled]), a[href], input:not([type="hidden"]):not([type="file"]):not([disabled]), ' +
+                'select:not([disabled]), textarea:not([disabled]), [tabindex="0"], [role="button"][tabindex="0"]';
+            panel.querySelectorAll(sel).forEach(function(el: any) {
+                // Skip Bootstrap switch labels' invisible duplicate targets; inputs themselves are focusable.
+                if(el.tagName === 'LABEL') return;
+                // Skip search-symbol affordances that only mirror the nearby input.
+                if(el.id === 'search_symbol' || el.id === 'media_search_symbol') return;
+                push(el);
+            });
+        }
+        return list;
+    };
+
+    var sd_zone_of = function(el: any)
+    {
+        if(!el) return 'content';
+        if(el.closest && el.closest('.sd-sidebar')) return 'sidebar';
+        if(sd_open_dropdown_menu() && el.closest && el.closest('.dropdown-menu')) return 'dropdown';
+        return 'content';
+    };
+
+    var sd_focus_el = function(el: any)
+    {
+        if(!el || typeof el.focus !== 'function') return;
+        try {
+            el.focus({preventScroll: false});
+        } catch (e: any) {
+            try { el.focus(); } catch (e2: any) {}
+        }
+        sd_nav_last_el = el;
+        try {
+            if(typeof el.scrollIntoView === 'function')
+                el.scrollIntoView({block: 'nearest', inline: 'nearest'});
+        } catch (e: any) {}
+    };
+
+    var sd_move_focus = function(delta: any, zone_lock: any)
+    {
+        var items = sd_collect_focusables();
+        if(items.length === 0) return;
+        if(zone_lock)
+        {
+            items = items.filter(function(el: any) { return sd_zone_of(el) === zone_lock; });
+            if(items.length === 0) return;
+        }
+        var active = document.activeElement as any;
+        var idx = items.indexOf(active);
+        if(idx < 0 && sd_nav_last_el) idx = items.indexOf(sd_nav_last_el);
+        if(idx < 0) idx = delta > 0 ? -1 : 0;
+        var next = (idx + delta + items.length * 8) % items.length;
+        sd_focus_el(items[next]);
+    };
+
+    var sd_jump_zone = function(to_zone: any)
+    {
+        var items = sd_collect_focusables().filter(function(el: any) {
+            return sd_zone_of(el) === to_zone;
+        });
+        if(items.length === 0) return;
+        if(to_zone === 'sidebar')
+        {
+            var active_nav = items.find(function(el: any) {
+                return el.classList && el.classList.contains('active');
+            });
+            sd_focus_el(active_nav || items[0]);
+            return;
+        }
+        sd_focus_el(items[0]);
+    };
+
+    var sd_activate_focused = function()
+    {
+        var el = document.activeElement as any;
+        if(!el || !is_settings_menu_open()) return;
+        if(el.classList && el.classList.contains('sd-nav-item'))
+        {
+            el.click();
+            return;
+        }
+        var tag = (el.tagName || '').toLowerCase();
+        if(tag === 'input')
+        {
+            var type = (el.type || '').toLowerCase();
+            if(type === 'checkbox' || type === 'radio')
+            {
+                el.click();
+                return;
+            }
+            if(type === 'range') return;
+            // text/search: leave caret; Enter does nothing special
+            return;
+        }
+        if(tag === 'a' || tag === 'button' || el.getAttribute('role') === 'button')
+        {
+            el.click();
+        }
+    };
+
+    var sd_settings_escape = function()
+    {
+        var open_menu = sd_open_dropdown_menu();
+        if(open_menu)
+        {
+            var cancel = open_menu.querySelector('.sd-dropdown-cancel') as HTMLElement | null;
+            if(cancel) { cancel.click(); return; }
+            try { hide_open_sd_dropdowns(); } catch (e: any) {}
+            return;
+        }
+        $('#navbar').collapse('hide');
+    };
+
+    is_settings_text_field_active = function()
+    {
+        var el = document.activeElement as any;
+        if(!el || !el.closest || !el.closest('#navbar')) return false;
+        var tag = (el.tagName || '').toLowerCase();
+        if(tag === 'textarea') return true;
+        if(tag !== 'input') return false;
+        var type = (el.type || 'text').toLowerCase();
+        return type === 'text' || type === 'search' || type === 'password' || type === 'email' || type === 'url' || type === 'number';
+    };
+
+    handle_settings_keydown = function(e: any)
+    {
+        if(!is_settings_menu_open()) return false;
+
+        var key = e.key;
+        var in_text = is_settings_text_field_active();
+        var open_menu = sd_open_dropdown_menu();
+
+        if(in_text)
+        {
+            if(key === 'Escape')
+            {
+                e.preventDefault();
+                e.stopPropagation();
+                (document.activeElement as any)?.blur?.();
+                steamos_settings_focus();
+                return true;
+            }
+            if(key === 'Tab')
+            {
+                e.preventDefault();
+                e.stopPropagation();
+                sd_move_focus(e.shiftKey ? -1 : 1, null);
+                return true;
+            }
+            // Allow typing / caret arrows in search fields.
+            return true;
+        }
+
+        if(key === 'Escape')
+        {
+            e.preventDefault();
+            e.stopPropagation();
+            sd_settings_escape();
+            return true;
+        }
+        if(key === 'Tab')
+        {
+            e.preventDefault();
+            e.stopPropagation();
+            sd_move_focus(e.shiftKey ? -1 : 1, null);
+            return true;
+        }
+        if(key === 'ArrowDown' || key === 'ArrowUp')
+        {
+            e.preventDefault();
+            e.stopPropagation();
+            var zone = open_menu ? 'dropdown' : sd_zone_of(document.activeElement);
+            sd_move_focus(key === 'ArrowDown' ? 1 : -1, zone === 'dropdown' ? 'dropdown' : zone);
+            return true;
+        }
+        if(key === 'ArrowLeft')
+        {
+            e.preventDefault();
+            e.stopPropagation();
+            if(open_menu)
+            {
+                sd_move_focus(-1, 'dropdown');
+            }
+            else if(sd_zone_of(document.activeElement) === 'content')
+            {
+                sd_jump_zone('sidebar');
+            }
+            else
+            {
+                sd_move_focus(-1, 'sidebar');
+            }
+            return true;
+        }
+        if(key === 'ArrowRight')
+        {
+            e.preventDefault();
+            e.stopPropagation();
+            if(open_menu)
+            {
+                sd_move_focus(1, 'dropdown');
+            }
+            else if(sd_zone_of(document.activeElement) === 'sidebar')
+            {
+                sd_jump_zone('content');
+            }
+            else
+            {
+                sd_move_focus(1, 'content');
+            }
+            return true;
+        }
+        if(key === 'Enter' || key === ' ')
+        {
+            // Let native activation fire for buttons/checkboxes/links; still stop emulator path.
+            e.stopPropagation();
+            // Space on buttons needs preventDefault to avoid page scroll; click still fires.
+            var el = document.activeElement as any;
+            var tag = (el && el.tagName || '').toLowerCase();
+            if(key === ' ' && tag === 'button')
+            {
+                e.preventDefault();
+                sd_activate_focused();
+            }
+            else if(key === 'Enter' && el && el.classList && el.classList.contains('sd-nav-item'))
+            {
+                e.preventDefault();
+                sd_activate_focused();
+            }
+            else if(key === 'Enter' && tag === 'input' && (el.type || '').toLowerCase() === 'checkbox')
+            {
+                e.preventDefault();
+                sd_activate_focused();
+            }
+            return true;
+        }
+        // Swallow other keys so they don't reach the emulator while settings are open.
+        e.preventDefault();
+        e.stopPropagation();
+        return true;
+    };
+
+    var sd_gamepad_dir = function(gp: any)
+    {
+        var thr = 0.55;
+        var x = 0, y = 0;
+        if(gp.axes && gp.axes.length >= 2)
+        {
+            if(Math.abs(gp.axes[0]) > thr) x = gp.axes[0] > 0 ? 1 : -1;
+            if(Math.abs(gp.axes[1]) > thr) y = gp.axes[1] > 0 ? 1 : -1;
+        }
+        // Standard mapping D-pad
+        if(gp.buttons)
+        {
+            if(gp.buttons[12] && gp.buttons[12].pressed) y = -1;
+            if(gp.buttons[13] && gp.buttons[13].pressed) y = 1;
+            if(gp.buttons[14] && gp.buttons[14].pressed) x = -1;
+            if(gp.buttons[15] && gp.buttons[15].pressed) x = 1;
+        }
+        return {x: x, y: y};
+    };
+
+    var sd_gamepad_edge = function(id: any, name: any, pressed: any, now: any, repeat_ms: any)
+    {
+        var key = id + ':' + name;
+        var was = !!sd_nav_gp_prev[key];
+        sd_nav_gp_prev[key] = pressed;
+        if(!pressed)
+        {
+            delete sd_nav_gp_repeat_at[key];
+            return false;
+        }
+        if(!was)
+        {
+            sd_nav_gp_repeat_at[key] = now + 320;
+            return true;
+        }
+        if(now >= (sd_nav_gp_repeat_at[key] || 0))
+        {
+            sd_nav_gp_repeat_at[key] = now + (repeat_ms || 140);
+            return true;
+        }
+        return false;
+    };
+
+    var sd_poll_settings_gamepads = function()
+    {
+        if(!is_settings_menu_open())
+        {
+            sd_nav_gp_raf = 0;
+            return;
+        }
+        var pads: any = null;
+        try { pads = navigator.getGamepads(); } catch (e: any) { pads = null; }
+        var now = performance.now();
+        if(pads)
+        {
+            for(var i = 0; i < pads.length; i++)
+            {
+                var gp = pads[i];
+                if(!gp) continue;
+                var id = String(gp.index);
+                var dir = sd_gamepad_dir(gp);
+                if(sd_gamepad_edge(id, 'up', dir.y < 0, now, 140))
+                {
+                    var zoneU = sd_open_dropdown_menu() ? 'dropdown' : sd_zone_of(document.activeElement);
+                    sd_move_focus(-1, zoneU);
+                }
+                if(sd_gamepad_edge(id, 'down', dir.y > 0, now, 140))
+                {
+                    var zoneD = sd_open_dropdown_menu() ? 'dropdown' : sd_zone_of(document.activeElement);
+                    sd_move_focus(1, zoneD);
+                }
+                if(sd_gamepad_edge(id, 'left', dir.x < 0, now, 180))
+                {
+                    if(sd_open_dropdown_menu()) sd_move_focus(-1, 'dropdown');
+                    else if(sd_zone_of(document.activeElement) === 'content') sd_jump_zone('sidebar');
+                    else sd_move_focus(-1, 'sidebar');
+                }
+                if(sd_gamepad_edge(id, 'right', dir.x > 0, now, 180))
+                {
+                    if(sd_open_dropdown_menu()) sd_move_focus(1, 'dropdown');
+                    else if(sd_zone_of(document.activeElement) === 'sidebar') sd_jump_zone('content');
+                    else sd_move_focus(1, 'content');
+                }
+                var a = gp.buttons && gp.buttons[0] && gp.buttons[0].pressed;
+                var b = gp.buttons && gp.buttons[1] && gp.buttons[1].pressed;
+                if(sd_gamepad_edge(id, 'a', !!a, now, 99999)) sd_activate_focused();
+                if(sd_gamepad_edge(id, 'b', !!b, now, 99999)) sd_settings_escape();
+            }
+        }
+        sd_nav_gp_raf = requestAnimationFrame(sd_poll_settings_gamepads);
+    };
+
+    sd_start_gamepad_nav = function()
+    {
+        if(sd_nav_gp_raf) return;
+        sd_nav_gp_prev = {};
+        sd_nav_gp_repeat_at = {};
+        sd_nav_gp_raf = requestAnimationFrame(sd_poll_settings_gamepads);
+    };
+
+    sd_stop_gamepad_nav = function()
+    {
+        if(sd_nav_gp_raf) cancelAnimationFrame(sd_nav_gp_raf);
+        sd_nav_gp_raf = 0;
+        sd_nav_gp_prev = {};
+        sd_nav_gp_repeat_at = {};
+    };
+
+    steamos_settings_focus = function() {
+        if(!is_settings_menu_open())
+        {
+            const nav = document.getElementById('navbar');
+            if(nav) { try { nav.focus({preventScroll:true}); } catch (e: any) {} }
+            return;
+        }
+        var items = sd_collect_focusables();
+        if(sd_nav_last_el && items.indexOf(sd_nav_last_el) >= 0)
+        {
+            sd_focus_el(sd_nav_last_el);
+            return;
+        }
+        var active_nav = items.find(function(el: any) {
+            return el.classList && el.classList.contains('sd-nav-item') && el.classList.contains('active');
+        });
+        sd_focus_el(active_nav || items[0] || document.getElementById('navbar'));
+    };
+
+    // Touch / pointer: focusing the control applies the same :focus (= hover) styles.
+    (function bind_settings_pointer_focus() {
+        var root = document.getElementById('navbar');
+        if(!root) return;
+        root.addEventListener('pointerdown', function(ev: any) {
+            if(!is_settings_menu_open()) return;
+            var t = ev.target as Element | null;
+            if(!t || !t.closest) return;
+            var hit = t.closest(
+                'button, a.dropdown-item, input, select, textarea, [tabindex="0"], .sd-nav-item, .sd-snap-row'
+            ) as HTMLElement | null;
+            if(!hit || sd_is_disabled(hit)) return;
+            if(hit.getAttribute('tabindex') === '-1') return;
+            if((hit as any).tagName === 'INPUT' && ((hit as any).type || '').toLowerCase() === 'file') return;
+            // Defer so click handlers still see the intended target; focus drives hover-parity styles.
+            try { hit.focus({preventScroll: true}); } catch (e: any) { try { hit.focus(); } catch (e2: any) {} }
+            sd_nav_last_el = hit;
+        }, true);
+    })();
 
     add_click("button_show_menu", function() {
         $('#navbar').collapse('toggle');
