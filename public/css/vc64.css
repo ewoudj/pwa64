@@ -316,6 +316,39 @@ body.menu-panel-open #button_show_menu {
     z-index: 1000;
 }
 
+/*
+ * Resume / Pause / keyboard: no click/press animation and no focus restyle.
+ * Focused (keyboard/gamepad/touch) must match idle — not hover fill, outline, or invert.
+ * Other settings rows keep hover=focus behavior.
+ */
+#button_show_menu,
+#button_keyboard,
+#button_resume.sd-nav-resume {
+    -webkit-tap-highlight-color: transparent;
+    transition: none !important;
+    outline: none;
+    box-shadow: none;
+}
+#button_show_menu:is(:hover, :focus, :focus-visible, :active),
+#button_keyboard:is(:hover, :focus, :focus-visible, :active) {
+    background-color: transparent !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    outline: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+    /* Defeat Bootstrap .btn:hover color (#212529) — keep .icon idle tint. */
+    color: var(--dark) !important;
+    fill: var(--dark);
+}
+[data-theme="dark"] #button_show_menu:is(:hover, :focus, :focus-visible, :active),
+[data-theme="dark"] #button_keyboard:is(:hover, :focus, :focus-visible, :active) {
+    color: var(--lightgray) !important;
+    fill: var(--lightgray);
+}
+
 body.layout-wide #button_show_menu {
     top: calc(env(safe-area-inset-top, 0px) + 6px);
     left: calc(env(safe-area-inset-left, 0px) + 6px);
@@ -364,16 +397,16 @@ body.menu-panel-open #button_keyboard {
     border-right: 1px solid rgba(255,255,255,0.04);
 }
 
-/* Resume is a sidebar row (not a section); keep same hover/focus as .sd-nav-item. */
+/* Resume is a sidebar row (not a section); no hover/focus fill — idle only. */
 .sd-nav-resume {
     margin-bottom: 0.35rem;
 }
-.sd-nav-resume:hover,
-.sd-nav-resume:focus,
-.sd-nav-resume:focus-visible {
-    background: rgba(255,255,255,0.06);
+#button_resume.sd-nav-resume:is(:hover, :focus, :focus-visible, :active) {
+    background: transparent;
     outline: none;
     box-shadow: none;
+    filter: none;
+    transform: none;
 }
 
 .sd-nav-item {
