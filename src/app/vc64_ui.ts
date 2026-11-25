@@ -2897,21 +2897,15 @@ function InitWrappers() {
     const menu_toggle_pause_svg = `<svg class="bi bi-pause-fill" width="1.6em" height="auto" viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <path d="M5.5 3.5A1.5 1.5 0 0 1 7 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5zm5 0A1.5 1.5 0 0 1 12 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5z"/>
       </svg>`;
-    const menu_toggle_play_svg = `<svg class="bi bi-play-fill sd-menu-toggle-icon" viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <path d="M11.596 8.697l-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z"/>
-      </svg>`;
 
     set_menu_toggle_icon = function(menu_open: any) {
         const btn = document.getElementById("button_show_menu");
         if(!btn) return;
-        // Open: play icon + "Resume" in the same icon/label rhythm as .sd-nav-item.
-        btn.innerHTML = menu_open
-            ? `${menu_toggle_play_svg}<span class="sd-menu-toggle-label">Resume</span>`
-            : menu_toggle_pause_svg;
+        // Pause chrome only; Resume is a sidebar nav item while the panel is open.
+        btn.innerHTML = menu_toggle_pause_svg;
         btn.setAttribute("aria-expanded", menu_open ? "true" : "false");
-        const tip = menu_open ? "Resume" : "menu";
-        btn.setAttribute("aria-label", tip);
-        $(btn).attr("title", tip).attr("data-original-title", tip);
+        btn.setAttribute("aria-label", "menu");
+        $(btn).attr("title", "menu").attr("data-original-title", "menu");
     };
 
     // SteamOS settings: left section nav
@@ -2959,7 +2953,7 @@ function InitWrappers() {
             try { refresh_firmware_panel_status(); } catch (e) {}
         }
         const leaving_state = steamos_active_section === 'state' && sectionId !== 'state';
-        const items = document.querySelectorAll('.sd-nav-item');
+        const items = document.querySelectorAll('.sd-nav-item[data-sd-section]');
         const panels = document.querySelectorAll('.sd-panel');
         items.forEach((el: any) => {
             const on = el.getAttribute('data-sd-section') === sectionId;
@@ -3020,10 +3014,14 @@ function InitWrappers() {
         try { show_browser_storage_info(); } catch (e: any) {}
     };
 
-    document.querySelectorAll('.sd-nav-item').forEach((btn: any) => {
+    document.querySelectorAll('.sd-nav-item[data-sd-section]').forEach((btn: any) => {
         btn.addEventListener('click', function() {
             steamos_show_section(this.getAttribute('data-sd-section'));
         });
+    });
+
+    add_click("button_resume", function() {
+        $('#navbar').collapse('hide');
     });
 
     // Bind eject once (previously re-bound each time modal_settings opened)
