@@ -274,7 +274,8 @@ color: #aaa !important;
 }
 
 #navbar {
-    --sd-top-pad: calc(env(safe-area-inset-top, 0px) + 3.25rem);
+    /* Room for floating Resume row (matches .sd-nav-item height + top inset). */
+    --sd-top-pad: calc(env(safe-area-inset-top, 0px) + 3.85rem);
     background-color: var(--sd-bg);
     color: var(--sd-text);
     position: fixed;
@@ -305,6 +306,52 @@ color: #aaa !important;
     opacity: 1 !important;
 }
 
+/*
+ * Menu open: Resume control shares the sidebar nav rhythm
+ * (same left inset as .sd-sidebar, same padding/gap/icon/label as .sd-nav-item).
+ */
+body.menu-panel-open #button_show_menu {
+    top: calc(env(safe-area-inset-top, 0px) + 0.4rem);
+    left: calc(env(safe-area-inset-left, 0px) + 0.35rem);
+    width: calc(13.5rem - 0.35rem - 0.4rem);
+    max-width: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 0.7rem);
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3rem;
+    padding: 0.55rem 0.75rem;
+    margin: 0;
+    border: 0;
+    border-radius: 0.35rem;
+    background: transparent;
+    color: var(--sd-text) !important;
+    font-size: 0.95rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: left;
+    box-shadow: none;
+    -webkit-tap-highlight-color: transparent;
+}
+body.menu-panel-open #button_show_menu:hover,
+body.menu-panel-open #button_show_menu:focus,
+body.menu-panel-open #button_show_menu:focus-visible {
+    background: rgba(255, 255, 255, 0.06);
+    outline: none !important;
+    box-shadow: none !important;
+}
+body.menu-panel-open #button_show_menu .sd-menu-toggle-icon {
+    width: 1.35rem;
+    height: 1.35rem;
+    flex: 0 0 1.35rem;
+    display: block;
+}
+body.menu-panel-open #button_show_menu .sd-menu-toggle-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 #button_keyboard {
     position: fixed;
     top: calc(env(safe-area-inset-top, 0px) + 6px);
@@ -312,7 +359,8 @@ color: #aaa !important;
     z-index: 1000;
 }
 
-body.layout-wide #button_show_menu {
+/* Compact corner placement only while the settings panel is closed. */
+body.layout-wide:not(.menu-panel-open) #button_show_menu {
     top: calc(env(safe-area-inset-top, 0px) + 6px);
     left: calc(env(safe-area-inset-left, 0px) + 6px);
 }
@@ -920,6 +968,15 @@ body.menu-panel-open #button_keyboard {
     }
     .sd-nav-label {
         display: none;
+    }
+    /* Resume stays labeled; icon column still lines up with narrow sidebar icons. */
+    body.menu-panel-open #button_show_menu {
+        left: calc(env(safe-area-inset-left, 0px) + 0.2rem);
+        width: auto;
+        min-width: calc(3.6rem - 0.2rem - 0.2rem);
+        justify-content: flex-start;
+        padding: 0.65rem 0.75rem 0.65rem 0.35rem;
+        gap: 0.75rem;
     }
     .sd-content {
         padding-left: 0.75rem;
