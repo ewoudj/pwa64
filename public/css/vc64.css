@@ -319,13 +319,18 @@ body.menu-panel-open #button_show_menu {
 /*
  * Resume / Pause / keyboard: no click/press animation and no focus restyle.
  * Focused (keyboard/gamepad/touch) must match idle — not hover fill, outline, or invert.
+ * .pop (popBounce) is also skipped in add_click for these ids — CSS kills any leftover.
  * Other settings rows keep hover=focus behavior.
  */
 #button_show_menu,
 #button_keyboard,
-#button_resume.sd-nav-resume {
+#button_resume.sd-nav-resume,
+#button_show_menu.pop,
+#button_keyboard.pop,
+#button_resume.sd-nav-resume.pop {
     -webkit-tap-highlight-color: transparent;
     transition: none !important;
+    animation: none !important;
     outline: none;
     box-shadow: none;
 }
@@ -339,6 +344,8 @@ body.menu-panel-open #button_show_menu {
     filter: none !important;
     transform: none !important;
     opacity: 1 !important;
+    transition: none !important;
+    animation: none !important;
     /* Defeat Bootstrap .btn:hover color (#212529) — keep .icon idle tint. */
     color: var(--dark) !important;
     fill: var(--dark);
@@ -402,11 +409,13 @@ body.menu-panel-open #button_keyboard {
     margin-bottom: 0.35rem;
 }
 #button_resume.sd-nav-resume:is(:hover, :focus, :focus-visible, :active) {
-    background: transparent;
-    outline: none;
-    box-shadow: none;
-    filter: none;
-    transform: none;
+    background: transparent !important;
+    outline: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
 }
 
 .sd-nav-item {

@@ -91,6 +91,13 @@ handle_settings_keydown = function(_e: any){ return false; };
 is_settings_text_field_active = function(){ return false; };
 sd_start_gamepad_nav = function(){};
 sd_stop_gamepad_nav = function(){};
+// Chrome controls: never apply the shared .pop bounce (re-triggers on 2nd+ click).
+const chrome_no_pop_click_ids = new Set([
+    "button_show_menu",
+    "button_keyboard",
+    "button_resume",
+]);
+
 add_click=function(element: any, handler: any) {
     window.app = window.app || {};
     Object.defineProperty(window.app, element+"_click", {
@@ -102,14 +109,17 @@ add_click=function(element: any, handler: any) {
 
     let btn =document.getElementById(element)
     if(!btn) return;
+    const skip_pop = chrome_no_pop_click_ids.has(element);
     let animating = false;
-    btn.addEventListener('animationend', () => {
-        btn.classList.remove('pop');
-        animating = false;
-    });
+    if(!skip_pop) {
+        btn.addEventListener('animationend', () => {
+            btn.classList.remove('pop');
+            animating = false;
+        });
+    }
     btn.addEventListener("pointerup",
      function () {
-        if (!animating) {
+        if (!skip_pop && !animating) {
           animating = true;
           // void btn.offsetWidth; 
             btn.classList.add("pop");
