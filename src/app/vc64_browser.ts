@@ -163,6 +163,38 @@ async function download_media_file_by_id(the_id: any)
     }
 }
 
+function recent_files_group_el()
+{
+    var container = document.getElementById('container_media_files');
+    return container ? container.closest('.sd-group') as HTMLElement | null : null;
+}
+
+function set_recent_files_group_visible(visible: any)
+{
+    var group = recent_files_group_el();
+    if(!group) return;
+    if(visible) group.removeAttribute('hidden');
+    else group.setAttribute('hidden', '');
+}
+
+/** Drop empty Search result groups left after a media/snap delete. */
+function prune_empty_search_groups()
+{
+    var host = document.getElementById('sd_search_results');
+    if(!host) return;
+    host.querySelectorAll(':scope > .sd-group').forEach(function(group: any){
+        if(!group.querySelector('.sd-row, .sd-media-row, .sd-snap-row'))
+        {
+            group.remove();
+        }
+    });
+    if(!host.querySelector('.sd-group') && !host.querySelector('.sd-search-empty'))
+    {
+        // Leave blank; next keystroke re-renders. Avoid empty-state gibberish.
+        host.innerHTML = '';
+    }
+}
+
 async function delete_media_row_by_id(the_id: any)
 {
     try {
@@ -170,6 +202,12 @@ async function delete_media_row_by_id(the_id: any)
         document.querySelectorAll('.sd-media-row[data-media-id="' + the_id + '"]').forEach(function(el: any){
             el.remove();
         });
+        var container = document.getElementById('container_media_files');
+        var remaining = container
+            ? container.querySelectorAll('.sd-media-row').length
+            : 0;
+        set_recent_files_group_visible(remaining > 0);
+        prune_empty_search_groups();
         hide_all_tooltips();
     } catch (e: any) {
         console.error(e);
@@ -206,7 +244,8 @@ function render_media_row_html(item: any, id_ns: any = '')
     menu_items +=
         `<a class="dropdown-item" href="#" data-media-action="download">Download</a>`
         +`<a class="dropdown-item" href="#" data-media-action="delete">Delete</a>`;
-    return
+    // Keep return + template on one statement — bare `return\n` ASI yields undefined.
+    return (
         `<div id="card_${stem}" class="sd-row sd-media-row" data-media-id="${item.id}">`
         +`<div class="sd-row-text">`
             +`<div class="sd-row-label">${safe_label}</div>`
@@ -222,7 +261,8 @@ function render_media_row_html(item: any, id_ns: any = '')
                 +`</div>`
             +`</div>`
         +`</div>`
-        +`</div>`;
+        +`</div>`
+    );
 }
 
 /** Bind More-menu actions on a media row already in the DOM. */
@@ -287,12 +327,20 @@ async function load_media_library(_silent: any = true)
     }
     if(ctx !== latest_media_load_context) return;
 
+    if(!rows.length)
+    {
+        container.innerHTML = '';
+        set_recent_files_group_visible(false);
+        return;
+    }
+
     var html = '';
     for(var i=0; i<rows.length; i++)
     {
         html += render_media_row_html(rows[i]);
     }
     container.innerHTML = html;
+    set_recent_files_group_visible(true);
 
     for(var j=0; j<rows.length; j++)
     {
