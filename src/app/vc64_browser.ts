@@ -4,7 +4,6 @@ var vc64web_version ="5.1.3"; //minimum requirement for snapshot version to be c
 var current_browser_datasource='snapshots';
 var current_browser_command=null;
 
-var search_term='';
 var latest_load_query_context=0;
 
 function close_state_browser()
@@ -37,85 +36,6 @@ function run_media_link(app_title: any, id: any, link: any)
 
 function setup_browser_interface()
 {
-    var search_el = document.getElementById('search') as HTMLInputElement | null;
-    var search_symbol = document.getElementById('search_symbol');
-    var search_clear = document.getElementById('search_clear') as HTMLButtonElement | null;
-    if(search_el && search_symbol)
-    {
-        var sync_search_clear = function(){
-            if(!search_clear) return;
-            var has_text = (search_el.value || '').length > 0;
-            if(has_text) search_clear.removeAttribute('hidden');
-            else search_clear.setAttribute('hidden', '');
-        };
-
-        var search_func= async function(){
-            search_term = String($('#search').val() || '');
-            sync_search_clear();
-            // Live filter stays silent — no wait/busy popup while typing.
-            load_browser('snapshots', search_term.length>0 ? 'search':'feeds', true);
-        }
-        // Live filter while typing — not only on change/submit.
-        search_el.addEventListener('input', search_func);
-        search_el.onchange = search_func;
-        search_symbol.onclick = search_func;
-        if(search_clear)
-        {
-            search_clear.onclick = function(){
-                search_el.value = '';
-                search_term = '';
-                sync_search_clear();
-                load_browser('snapshots', 'feeds', true);
-                search_el.focus();
-            };
-        }
-        sync_search_clear();
-    }
-
-    setup_media_library_interface();
-}
-
-var media_search_term = '';
-var latest_media_load_context = 0;
-
-function setup_media_library_interface()
-{
-    var search_el = document.getElementById('media_search') as HTMLInputElement | null;
-    var search_symbol = document.getElementById('media_search_symbol');
-    var search_clear = document.getElementById('media_search_clear') as HTMLButtonElement | null;
-    if(!search_el) return;
-
-    var sync_search_clear = function(){
-        if(!search_clear) return;
-        var has_text = (search_el.value || '').length > 0;
-        if(has_text) search_clear.removeAttribute('hidden');
-        else search_clear.setAttribute('hidden', '');
-    };
-
-    var search_func = function(){
-        media_search_term = String(search_el.value || '');
-        sync_search_clear();
-        // Live filter — no wait flash while typing.
-        load_media_library(true);
-    };
-
-    search_el.addEventListener('input', search_func);
-    search_el.onchange = search_func;
-    if(search_symbol)
-    {
-        search_symbol.onclick = search_func;
-    }
-    if(search_clear)
-    {
-        search_clear.onclick = function(){
-            search_el.value = '';
-            media_search_term = '';
-            sync_search_clear();
-            load_media_library(true);
-            search_el.focus();
-        };
-    }
-    sync_search_clear();
 }
 
 function format_media_row_desc(item: any)
@@ -154,6 +74,8 @@ async function load_media_file_by_id(the_id: any)
     }
 }
 
+var latest_media_load_context = 0;
+
 async function load_media_library(_silent: any = true)
 {
     var container = document.getElementById('container_media_files');
@@ -161,7 +83,6 @@ async function load_media_library(_silent: any = true)
 
     latest_media_load_context++;
     var ctx = latest_media_load_context;
-    var term = (media_search_term || '').toLowerCase();
 
     var rows: any[] = [];
     try {
@@ -171,13 +92,6 @@ async function load_media_library(_silent: any = true)
         rows = [];
     }
     if(ctx !== latest_media_load_context) return;
-
-    if(term)
-    {
-        rows = rows.filter(function(item: any){
-            return String(item && item.name || '').toLowerCase().indexOf(term) >= 0;
-        });
-    }
 
     var trash_icon = '<svg style="width:1.15em;height:1.15em" aria-hidden="true"><use xlink:href="img/sprites.svg#trash"/></svg>';
     var play_icon = '<svg style="width:1.15em;height:1.15em" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M11.596 8.697l-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z"/></svg>';
@@ -412,16 +326,7 @@ async function load_browser(datasource_name: any, command: any="feeds", silent: 
     }
 
     //start the loading process
-    // Search/filter is always silent; panel open can still show wait.
-    var quiet = silent || command == "search";
-    if(command == "search")
-    {
-        await collector.search(render_sorted_entries, quiet);
-    }
-    else
-    {
-        await collector.load(render_sorted_entries, quiet);
-    }
+    await collector.load(render_sorted_entries, silent);
 }
 
 
@@ -435,7 +340,6 @@ var collectors = {
             console.log("snapshot.busy="+busy_value);
             this.busy = busy_value;
 
-            // Live search/filter keeps concurrency tracking but never flashes the wait popup.
             if(busy_value && show_wait)
             {
                 $('#alert_wait').show();
@@ -457,11 +361,6 @@ var collectors = {
             }
         },
         needs_reload: () => true,
-        search: async function (list_renderer: any, silent: any = true){
-            console.log("snapshot search");  
-            await this.wait_until_finish(); 
-            this.load(list_renderer, silent !== false);
-        },
         load: async function (list_renderer: any, silent: any = false){
             console.log("snapshot load");
             await this.wait_until_finish(); 
@@ -487,19 +386,16 @@ var collectors = {
                     for(var t=0; t<app_titles.length;t++)
                     {
                         var app_title=app_titles[t];
-                        if(search_term == '' || app_title.toLowerCase().indexOf(search_term.toLowerCase()) >= 0)
-                        {
-                            try {
-                                let app_snaps = await get_snapshots_for_app_title(app_title);
-                                this.total_count+=app_snaps.length;
-                                for(var s=0; s<app_snaps.length; s++)
-                                {
-                                    entries.push({app_title: app_title, item: app_snaps[s]});
-                                }
-                            } catch (error: any) {
-                                console.error(error);
-                                alert(error.message);
+                        try {
+                            let app_snaps = await get_snapshots_for_app_title(app_title);
+                            this.total_count+=app_snaps.length;
+                            for(var s=0; s<app_snaps.length; s++)
+                            {
+                                entries.push({app_title: app_title, item: app_snaps[s]});
                             }
+                        } catch (error: any) {
+                            console.error(error);
+                            alert(error.message);
                         }
                     }
                 } catch (e: any) {

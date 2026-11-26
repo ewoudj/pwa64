@@ -3158,8 +3158,6 @@ function InitWrappers() {
             panel.querySelectorAll(sel).forEach(function(el: any) {
                 // Skip Bootstrap switch labels' invisible duplicate targets; inputs themselves are focusable.
                 if(el.tagName === 'LABEL') return;
-                // Skip search-symbol affordances that only mirror the nearby input.
-                if(el.id === 'search_symbol' || el.id === 'media_search_symbol') return;
                 push(el);
             });
         }
