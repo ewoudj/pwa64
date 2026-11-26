@@ -329,13 +329,12 @@ function sd_search_build_setting_row(hit: SdSearchSettingHit): HTMLElement {
   label.className = 'sd-row-label';
   label.textContent = hit.label;
   text.appendChild(label);
-  var descBits: string[] = [];
-  if (hit.desc) descBits.push(hit.desc);
-  descBits.push(hit.sectionName + (hit.groupTitle ? ' · ' + hit.groupTitle : ''));
-  var desc = document.createElement('div');
-  desc.className = 'sd-row-desc';
-  desc.textContent = descBits.join(' — ');
-  text.appendChild(desc);
+  if (hit.desc) {
+    var desc = document.createElement('div');
+    desc.className = 'sd-row-desc';
+    desc.textContent = hit.desc;
+    text.appendChild(desc);
+  }
   row.appendChild(text);
 
   var controlHost = document.createElement('div');
@@ -382,10 +381,12 @@ function sd_search_build_media_row(hit: SdSearchMediaHit): HTMLElement {
   label.className = 'sd-row-label';
   label.textContent = hit.label;
   text.appendChild(label);
-  var desc = document.createElement('div');
-  desc.className = 'sd-row-desc';
-  desc.textContent = (hit.desc ? hit.desc + ' — ' : '') + hit.sectionName + ' · ' + hit.groupTitle;
-  text.appendChild(desc);
+  if (hit.desc) {
+    var desc = document.createElement('div');
+    desc.className = 'sd-row-desc';
+    desc.textContent = hit.desc;
+    text.appendChild(desc);
+  }
   row.appendChild(text);
 
   var control = document.createElement('div');
@@ -428,10 +429,12 @@ function sd_search_build_snapshot_row(hit: SdSearchSnapshotHit): HTMLElement {
   label.className = 'sd-row-label';
   label.textContent = hit.label;
   text.appendChild(label);
-  var desc = document.createElement('div');
-  desc.className = 'sd-row-desc';
-  desc.textContent = (hit.desc ? hit.desc + ' — ' : '') + hit.sectionName + ' · ' + hit.groupTitle;
-  text.appendChild(desc);
+  if (hit.desc) {
+    var desc = document.createElement('div');
+    desc.className = 'sd-row-desc';
+    desc.textContent = hit.desc;
+    text.appendChild(desc);
+  }
   row.appendChild(text);
 
   var control = document.createElement('div');
