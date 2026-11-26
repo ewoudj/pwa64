@@ -646,24 +646,6 @@ async function list_media_files()
   return rows;
 }
 
-/** Newest-first by lastRun; only items that have been run at least once. */
-async function list_recently_run_media_files(limit: any = 5)
-{
-  let rows: any[] = await list_media_files();
-  rows = rows.filter(function(item: any){
-    return (Number(item && item.lastRun) || 0) > 0;
-  });
-  rows.sort(function(a: any, b: any){
-    var ta = Number(a && a.lastRun) || 0;
-    var tb = Number(b && b.lastRun) || 0;
-    if(tb !== ta) return tb - ta;
-    return (Number(b && b.lastUsed) || 0) - (Number(a && a.lastUsed) || 0);
-  });
-  var n = Number(limit);
-  if(!(n > 0)) n = 5;
-  return rows.slice(0, n);
-}
-
 async function get_media_file_per_id(the_id: any)
 {
   let transaction = (await db()).transaction('media_files');

@@ -128,16 +128,6 @@ function format_media_row_desc(item: any)
     return parts.join(' · ');
 }
 
-function format_media_run_row_desc(item: any)
-{
-    var ran = format_snapshot_taken_at(item && item.lastRun);
-    var used = format_snapshot_taken_at(item && item.lastUsed);
-    var parts: string[] = [];
-    if(ran) parts.push('Ran ' + ran);
-    else if(used) parts.push('Used ' + used);
-    return parts.join(' · ');
-}
-
 async function load_media_file_by_id(the_id: any)
 {
     try {
@@ -156,69 +146,11 @@ async function load_media_file_by_id(the_id: any)
         // Same as Media → Run file: skip options dialog; force reset+load+run; close settings.
         run_file_without_options_dialog();
         try { $('#navbar').collapse('hide'); } catch (e: any) {}
-        // Refresh lists so last-used / last-run order updates without a wait flash.
+        // Refresh list so last-used order updates without a wait flash.
         load_media_library(true);
-        try { load_system_recent_media(true); } catch (e: any) { console.error(e); }
     } catch (e: any) {
         console.error(e);
         alert(e && e.message ? e.message : String(e));
-    }
-}
-
-var latest_system_recent_media_context = 0;
-
-async function load_system_recent_media(_silent: any = true)
-{
-    var container = document.getElementById('container_system_recent_media');
-    if(!container) return;
-
-    latest_system_recent_media_context++;
-    var ctx = latest_system_recent_media_context;
-
-    var rows: any[] = [];
-    try {
-        rows = await list_recently_run_media_files(5);
-    } catch (e: any) {
-        console.error(e);
-        rows = [];
-    }
-    if(ctx !== latest_system_recent_media_context) return;
-
-    var play_icon = '<svg style="width:1.15em;height:1.15em" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M11.596 8.697l-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z"/></svg>';
-    var html = '';
-    for(var i=0; i<rows.length; i++)
-    {
-        var item = rows[i];
-        var safe_label = $('<span>').text(item.name || 'File').html();
-        var desc = format_media_run_row_desc(item);
-        var safe_desc = $('<span>').text(desc).html();
-        html +=
-            `<div id="card_system_media_${item.id}" class="sd-row sd-media-row" data-media-id="${item.id}">`
-            +`<div class="sd-row-text">`
-                +`<div class="sd-row-label">${safe_label}</div>`
-                +(desc ? `<div class="sd-row-desc">${safe_desc}</div>` : '')
-            +`</div>`
-            +`<div class="sd-row-control sd-media-control">`
-                +`<div class="sd-media-actions">`
-                    +`<button id="play_system_media_${item.id}" type="button" class="btn btn-sm icon sd-icon-btn sd-media-action sd-media-play" aria-label="Load file">${play_icon}</button>`
-                +`</div>`
-            +`</div>`
-            +`</div>`;
-    }
-    container.innerHTML = html;
-
-    for(var j=0; j<rows.length; j++)
-    {
-        (function(media_item: any){
-            var play_btn = document.getElementById('play_system_media_' + media_item.id);
-            if(play_btn)
-            {
-                play_btn.onclick = function(ev: any){
-                    ev.stopPropagation();
-                    load_media_file_by_id(media_item.id);
-                };
-            }
-        })(rows[j]);
     }
 }
 
@@ -292,7 +224,6 @@ async function load_media_library(_silent: any = true)
                         await delete_media_file_per_id(media_item.id);
                         $('#card_media_' + media_item.id).remove();
                         hide_all_tooltips();
-                        try { load_system_recent_media(true); } catch (e2: any) { console.error(e2); }
                     } catch (e: any) {
                         console.error(e);
                     }

@@ -796,10 +796,12 @@ async function drop_handler(ev) {
     }
 }
 
-function handleFileInput(event) 
+function handleFileInput(_event?: any)
 {
-    var myForm = document.getElementById('theFileInput');
-    var myfiles = myForm.elements['theFileDialog'].files;
+    var myForm = document.getElementById('theFileInput') as HTMLFormElement | null;
+    if(!myForm) return false;
+    var myfiles = (myForm.elements.namedItem('theFileDialog') as HTMLInputElement | null)?.files;
+    if(!myfiles) return false;
     for (var i=0; i < myfiles.length; i++) {
         pushFile(myfiles[i]);
         break;
@@ -969,7 +971,7 @@ function get_side_number(filename) {
     return entry ? entry.side : 0;
 }
 
-// 'upload' = Media → Upload file (dialog as before); 'run' = Media → Run file (auto run, no options dialog).
+// 'upload' = drag/drop or library add (options dialog); 'run' = Media → Run file (auto run, no options dialog).
 file_pick_intent = 'upload';
 // When true, disk/tape option modal is skipped and auto reset/load/run stay forced on.
 force_run_file_autos = false;
@@ -1047,7 +1049,6 @@ function pushFile(file) {
                 {
                     try { load_media_library(true); } catch (e: any) { console.error(e); }
                 }
-                try { load_system_recent_media(true); } catch (e: any) { console.error(e); }
             }).catch(function(err: any){
                 console.error(err);
             });
@@ -2946,7 +2947,6 @@ function InitWrappers() {
         if(steamos_active_section === 'media')
         {
             try { load_media_library(true); } catch (e: any) { console.error(e); }
-            try { load_system_recent_media(true); } catch (e: any) { console.error(e); }
         }
         if(steamos_active_section === 'system')
         {
@@ -2988,7 +2988,6 @@ function InitWrappers() {
         if(sectionId === 'media')
         {
             try { load_media_library(true); } catch (e: any) { console.error(e); }
-            try { load_system_recent_media(true); } catch (e: any) { console.error(e); }
         }
         if(sectionId === 'system')
         {
@@ -5068,10 +5067,14 @@ $('#choose_vic_rev a').click(function ()
         touch_swap_move_button_switch.addEventListener('change', updateTouchLayoutOptions);
     }
 
-    document.getElementById('theFileInput').addEventListener("submit", function(e: any) {
-        e.preventDefault();
-        handleFileInput();
-    }, false);
+    var upload_form = document.getElementById('theFileInput');
+    if(upload_form)
+    {
+        upload_form.addEventListener("submit", function(e: any) {
+            e.preventDefault();
+            handleFileInput();
+        }, false);
+    }
     var run_file_form = document.getElementById('theRunFileInput');
     if(run_file_form)
     {
@@ -5081,27 +5084,23 @@ $('#choose_vic_rev a').click(function ()
         }, false);
     }
 
-    var open_file_picker = function() {
-        var filedialog = document.getElementById('filedialog') as HTMLInputElement | null;
-        if(filedialog) filedialog.click();
-    };
     var open_run_file_picker = function() {
         var filedialog = document.getElementById('run_filedialog') as HTMLInputElement | null;
         if(filedialog) filedialog.click();
     };
-    add_click('button_upload_file', function(_e: any) {
-        file_pick_intent = 'upload';
-        open_file_picker();
-    });
     add_click('button_run_file', function(_e: any) {
         file_pick_intent = 'run';
         open_run_file_picker();
     });
-    document.getElementById('filedialog').addEventListener("change", function(e: any) {
-          file_pick_intent = 'upload';
-          handleFileInput();
-          this.value=null; //to be able to load the same file again on change
-    }, false);
+    var upload_filedialog = document.getElementById('filedialog') as HTMLInputElement | null;
+    if(upload_filedialog)
+    {
+        upload_filedialog.addEventListener("change", function(e: any) {
+              file_pick_intent = 'upload';
+              handleFileInput();
+              this.value=null; //to be able to load the same file again on change
+        }, false);
+    }
     var run_filedialog = document.getElementById('run_filedialog') as HTMLInputElement | null;
     if(run_filedialog)
     {
