@@ -396,10 +396,11 @@ body.menu-panel-open #button_keyboard {
     background: var(--sd-sidebar);
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+    /* No horizontal inset: .sd-nav-item fills edge-to-edge. */
     padding:
-        calc(env(safe-area-inset-top, 0px) + 0.5rem) 0.4rem
+        calc(env(safe-area-inset-top, 0px) + 0.5rem) 0
         calc(env(safe-area-inset-bottom, 0px) + 0.75rem)
-        calc(env(safe-area-inset-left, 0px) + 0.35rem);
+        env(safe-area-inset-left, 0px);
     box-sizing: border-box;
     border-right: 1px solid rgba(255,255,255,0.04);
 }
@@ -427,7 +428,7 @@ body.menu-panel-open #button_keyboard {
     padding: 0.55rem 0.75rem;
     margin: 0.1rem 0;
     border: 0;
-    border-radius: 0.35rem;
+    border-radius: 0;
     background: transparent;
     color: var(--sd-text);
     font-size: 0.95rem;
@@ -510,7 +511,7 @@ body.menu-panel-open #button_keyboard {
     display: flex;
     align-items: center;
     width: 100%;
-    max-width: 22rem;
+    max-width: none;
     /* Same vertical band as .sd-nav-item / Resume. */
     min-height: 3rem;
     margin: 0.1rem 0 0.85rem;
@@ -531,7 +532,7 @@ body.menu-panel-open #button_keyboard {
     margin: 0;
     padding: 0 0.9rem 0 2.55rem;
     border: 0;
-    border-radius: 0.35rem;
+    border-radius: 0;
     background: #d7dde5;
     color: #161b22;
     font-size: 0.95rem;
@@ -1023,8 +1024,8 @@ body.menu-panel-open #button_keyboard {
     .sd-sidebar {
         flex: 0 0 3.6rem;
         width: 3.6rem;
-        padding-left: calc(env(safe-area-inset-left, 0px) + 0.2rem);
-        padding-right: 0.2rem;
+        padding-left: env(safe-area-inset-left, 0px);
+        padding-right: 0;
     }
     .sd-nav-item {
         justify-content: center;
