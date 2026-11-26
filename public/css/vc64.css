@@ -1325,6 +1325,16 @@ button[id^="detail_run"] {
     gap: 0.35rem;
     flex: 0 0 auto;
 }
+.sd-media-actions > .dropdown {
+    flex: 0 0 auto;
+    width: auto;
+    max-width: none;
+}
+.sd-media-action.sd-btn {
+    min-height: 2.4rem;
+    padding: 0.35rem 0.85rem;
+    line-height: 1.1;
+}
 .sd-media-action.sd-icon-btn {
     position: static;
     min-width: 2.4rem;
@@ -1332,6 +1342,18 @@ button[id^="detail_run"] {
     padding: 0.35rem !important;
     line-height: 1;
     border-radius: 0;
+}
+/* Icon-only More control: keep sd-dropdown chrome, hide caret */
+.sd-media-more.sd-dropdown.dropdown-toggle::after,
+#navbar .sd-media-more.sd-dropdown.dropdown-toggle::after {
+    display: none !important;
+}
+.sd-media-more.sd-dropdown.btn {
+    width: 2.4rem;
+    min-width: 2.4rem;
+    max-width: 2.4rem;
+    justify-content: center;
+    padding: 0.35rem !important;
 }
 .sd-snap-thumb-wrap {
     display: inline-flex;

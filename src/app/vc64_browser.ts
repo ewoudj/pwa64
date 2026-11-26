@@ -48,21 +48,70 @@ function format_media_row_desc(item: any)
     return parts.join(' · ');
 }
 
+function media_file_ext(name: any)
+{
+    var m = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+    return m ? m[1] : '';
+}
+
+function media_drive9_available()
+{
+    try {
+        return wasm_get_config('DRIVE_CONNECT', 8) == 1
+            && wasm_get_config('DRIVE_CONNECT', 9) == 1;
+    } catch (e: any) {
+        try {
+            return Number(load_setting('floppy_drive_count', '1')) === 2;
+        } catch (e2: any) {
+            return false;
+        }
+    }
+}
+
+/** Type-specific middle actions for the Recent files More menu. */
+function media_middle_menu_items(name: any)
+{
+    var ext = media_file_ext(name);
+    var items: { action: string, label: string }[] = [];
+    if(ext === 'g64' || ext === 'd64')
+    {
+        items.push({ action: 'insert-disk-8', label: 'Insert in disk drive 8' });
+        if(media_drive9_available())
+        {
+            items.push({ action: 'insert-disk-9', label: 'Insert in disk drive 9' });
+        }
+    }
+    else if(ext === 't64' || ext === 'tap')
+    {
+        items.push({ action: 'insert-tape', label: 'Insert in tape drive' });
+    }
+    else if(ext === 'crt')
+    {
+        items.push({ action: 'insert-cart', label: 'Insert cartridge' });
+    }
+    return items;
+}
+
+async function prepare_media_file_slot(the_id: any, mark_run: any)
+{
+    var touched: any = await touch_media_file(the_id, !!mark_run);
+    var record: any = touched || await get_media_file_per_id(the_id);
+    if(!record || !record.data)
+    {
+        throw new Error('media file missing id=' + the_id);
+    }
+    var bytes = record.data instanceof Uint8Array
+        ? record.data
+        : new Uint8Array(record.data);
+    file_slot_file_name = record.name;
+    file_slot_file = bytes;
+    return record;
+}
+
 async function load_media_file_by_id(the_id: any)
 {
     try {
-        var touched: any = await touch_media_file(the_id, true);
-        var record: any = touched || await get_media_file_per_id(the_id);
-        if(!record || !record.data)
-        {
-            console.error('media file missing id=' + the_id);
-            return;
-        }
-        var bytes = record.data instanceof Uint8Array
-            ? record.data
-            : new Uint8Array(record.data);
-        file_slot_file_name = record.name;
-        file_slot_file = bytes;
+        await prepare_media_file_slot(the_id, true);
         // Same as Media → Run file: skip options dialog; force reset+load+run; close settings.
         run_file_without_options_dialog();
         try { $('#navbar').collapse('hide'); } catch (e: any) {}
@@ -71,6 +120,57 @@ async function load_media_file_by_id(the_id: any)
     } catch (e: any) {
         console.error(e);
         alert(e && e.message ? e.message : String(e));
+    }
+}
+
+/** Mount/insert only — no reset, LOAD, or RUN. drive 8/9 for disks; 0 for tape/cart. */
+async function insert_media_file_by_id(the_id: any, drive: any)
+{
+    try {
+        await prepare_media_file_slot(the_id, false);
+        force_run_file_autos = false;
+        $('#auto_reset').prop('checked', false);
+        $('#auto_load').prop('checked', false);
+        $('#auto_run').prop('checked', false);
+        $('#auto_press_play').prop('checked', false);
+        $('#div_zip_content').hide();
+        $('#button_eject_zip').hide();
+        insert_file(drive);
+        try { $('#navbar').collapse('hide'); } catch (e: any) {}
+        load_media_library(true);
+    } catch (e: any) {
+        console.error(e);
+        alert(e && e.message ? e.message : String(e));
+    }
+}
+
+async function download_media_file_by_id(the_id: any)
+{
+    try {
+        var record: any = await get_media_file_per_id(the_id);
+        if(!record || !record.data)
+        {
+            console.error('media file missing id=' + the_id);
+            return;
+        }
+        var bytes = record.data instanceof Uint8Array
+            ? record.data
+            : new Uint8Array(record.data);
+        download_media_bytes(record.name, bytes);
+    } catch (e: any) {
+        console.error(e);
+        alert(e && e.message ? e.message : String(e));
+    }
+}
+
+async function delete_media_row_by_id(the_id: any)
+{
+    try {
+        await delete_media_file_per_id(the_id);
+        $('#card_media_' + the_id).remove();
+        hide_all_tooltips();
+    } catch (e: any) {
+        console.error(e);
     }
 }
 
@@ -93,8 +193,7 @@ async function load_media_library(_silent: any = true)
     }
     if(ctx !== latest_media_load_context) return;
 
-    var trash_icon = '<svg style="width:1.15em;height:1.15em" aria-hidden="true"><use xlink:href="img/sprites.svg#trash"/></svg>';
-    var play_icon = '<svg style="width:1.15em;height:1.15em" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M11.596 8.697l-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z"/></svg>';
+    var more_icon = '<svg style="width:1.15em;height:1.15em" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M9.5 13a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"/></svg>';
     var html = '';
     for(var i=0; i<rows.length; i++)
     {
@@ -102,6 +201,19 @@ async function load_media_library(_silent: any = true)
         var safe_label = $('<span>').text(item.name || 'File').html();
         var desc = format_media_row_desc(item);
         var safe_desc = $('<span>').text(desc).html();
+        var middle = media_middle_menu_items(item.name);
+        var menu_items =
+            `<a class="dropdown-item" href="#" data-media-action="run">Run</a>`;
+        for(var m=0; m<middle.length; m++)
+        {
+            menu_items +=
+                `<a class="dropdown-item" href="#" data-media-action="${middle[m].action}">`
+                + $('<span>').text(middle[m].label).html()
+                + `</a>`;
+        }
+        menu_items +=
+            `<a class="dropdown-item" href="#" data-media-action="download">Download</a>`
+            +`<a class="dropdown-item" href="#" data-media-action="delete">Delete</a>`;
         html +=
             `<div id="card_media_${item.id}" class="sd-row sd-media-row" data-media-id="${item.id}">`
             +`<div class="sd-row-text">`
@@ -110,8 +222,13 @@ async function load_media_library(_silent: any = true)
             +`</div>`
             +`<div class="sd-row-control sd-media-control">`
                 +`<div class="sd-media-actions">`
-                    +`<button id="play_media_${item.id}" type="button" class="btn btn-sm icon sd-icon-btn sd-media-action sd-media-play" aria-label="Load file">${play_icon}</button>`
-                    +`<button id="delete_media_${item.id}" type="button" class="btn btn-sm icon sd-icon-btn sd-media-action sd-media-delete" aria-label="Delete file">${trash_icon}</button>`
+                    +`<button id="play_media_${item.id}" type="button" class="sd-btn sd-btn-accent sd-media-action sd-media-run">Run</button>`
+                    +`<div class="dropdown">`
+                        +`<button id="more_media_${item.id}" type="button" class="btn btn-sm icon sd-icon-btn sd-dropdown dropdown-toggle sd-media-action sd-media-more" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false" aria-label="More">${more_icon}</button>`
+                        +`<div class="dropdown-menu dropdown-menu-right" aria-labelledby="more_media_${item.id}">`
+                            + menu_items
+                        +`</div>`
+                    +`</div>`
                 +`</div>`
             +`</div>`
             +`</div>`;
@@ -122,7 +239,10 @@ async function load_media_library(_silent: any = true)
     {
         (function(media_item: any){
             var play_btn = document.getElementById('play_media_' + media_item.id);
-            var delete_btn = document.getElementById('delete_media_' + media_item.id);
+            var more_btn = document.getElementById('more_media_' + media_item.id);
+            var menu = more_btn && more_btn.parentElement
+                ? more_btn.parentElement.querySelector('.dropdown-menu')
+                : null;
             if(play_btn)
             {
                 play_btn.onclick = function(ev: any){
@@ -130,18 +250,40 @@ async function load_media_library(_silent: any = true)
                     load_media_file_by_id(media_item.id);
                 };
             }
-            if(delete_btn)
+            if(menu)
             {
-                delete_btn.onclick = async function(ev: any){
-                    ev.stopPropagation();
-                    try {
-                        await delete_media_file_per_id(media_item.id);
-                        $('#card_media_' + media_item.id).remove();
-                        hide_all_tooltips();
-                    } catch (e: any) {
-                        console.error(e);
-                    }
-                };
+                menu.querySelectorAll('a.dropdown-item[data-media-action]').forEach(function(link: any){
+                    link.onclick = function(ev: any){
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        var action = link.getAttribute('data-media-action');
+                        try { hide_open_sd_dropdowns(); } catch (e: any) {}
+                        if(action === 'run')
+                        {
+                            load_media_file_by_id(media_item.id);
+                        }
+                        else if(action === 'insert-disk-8')
+                        {
+                            insert_media_file_by_id(media_item.id, 8);
+                        }
+                        else if(action === 'insert-disk-9')
+                        {
+                            insert_media_file_by_id(media_item.id, 9);
+                        }
+                        else if(action === 'insert-tape' || action === 'insert-cart')
+                        {
+                            insert_media_file_by_id(media_item.id, 0);
+                        }
+                        else if(action === 'download')
+                        {
+                            download_media_file_by_id(media_item.id);
+                        }
+                        else if(action === 'delete')
+                        {
+                            delete_media_row_by_id(media_item.id);
+                        }
+                    };
+                });
             }
         })(rows[j]);
     }
