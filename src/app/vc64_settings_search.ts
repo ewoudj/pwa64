@@ -19,6 +19,7 @@ type SdSearchMediaHit = {
   label: string;
   desc: string;
   mediaId: number;
+  item: any;
 };
 
 type SdSearchSnapshotHit = {
@@ -30,6 +31,7 @@ type SdSearchSnapshotHit = {
   desc: string;
   appTitle: string;
   snapId: string | number;
+  item: any;
 };
 
 type SdSearchHit = SdSearchSettingHit | SdSearchMediaHit | SdSearchSnapshotHit;
@@ -134,6 +136,7 @@ async function sd_search_collect_media(term: string): Promise<SdSearchMediaHit[]
         label: label,
         desc: desc,
         mediaId: item.id,
+        item: item,
       });
     }
   } catch (e: any) {
@@ -153,6 +156,11 @@ async function sd_search_collect_snapshots(term: string): Promise<SdSearchSnapsh
           ? format_snapshot_taken_at(auto_snap_times[z])
           : '';
         if (sd_search_matches(term, [autoLabel, taken, sectionName, 'Snapshots', 'auto'])) {
+          var autoItem: any = {
+            id: 'a' + z,
+            internal_id: z,
+            created: auto_snap_times[z],
+          };
           hits.push({
             kind: 'snapshot',
             sectionId: 'state',
@@ -161,7 +169,8 @@ async function sd_search_collect_snapshots(term: string): Promise<SdSearchSnapsh
             label: autoLabel,
             desc: taken,
             appTitle: 'auto_save',
-            snapId: 'a' + z,
+            snapId: autoItem.id,
+            item: autoItem,
           });
         }
       }
@@ -193,6 +202,7 @@ async function sd_search_collect_snapshots(term: string): Promise<SdSearchSnapsh
             desc: taken_at,
             appTitle: app_title,
             snapId: snap.id,
+            item: snap,
           });
         }
       } catch (err: any) {
@@ -242,126 +252,104 @@ function steamos_jump_to_setting(hit: SdSearchSettingHit) {
   });
 }
 
-function sd_search_proxy_control(hit: SdSearchSettingHit): HTMLElement | null {
-  var control = hit.row.querySelector('.sd-row-control') as HTMLElement | null;
-  if (!control) return null;
-
-  var checkbox = control.querySelector(
-    'input[type="checkbox"]'
-  ) as HTMLInputElement | null;
-  if (checkbox) {
-    var wrap = document.createElement('div');
-    wrap.className = 'custom-control custom-switch sd-switch';
-    var proxyId = 'sd_search_proxy_' + Math.random().toString(36).slice(2, 10);
-    var proxy = document.createElement('input');
-    proxy.type = 'checkbox';
-    proxy.className = 'custom-control-input';
-    proxy.id = proxyId;
-    proxy.checked = !!checkbox.checked;
-    proxy.addEventListener('click', function (ev) {
-      ev.stopPropagation();
-    });
-    proxy.addEventListener('change', function () {
-      if (proxy.checked !== checkbox.checked) {
-        checkbox.click();
-      }
-      // Original handlers (e.g. warp) may sync from emulator state.
-      window.setTimeout(function () {
-        proxy.checked = !!checkbox.checked;
-      }, 0);
-    });
-    var lab = document.createElement('label');
-    lab.className = 'custom-control-label';
-    lab.htmlFor = proxyId;
-    lab.addEventListener('click', function (ev) {
-      ev.stopPropagation();
-    });
-    wrap.appendChild(proxy);
-    wrap.appendChild(lab);
-    return wrap;
-  }
-
-  var btn = control.querySelector('button.sd-btn, button.sd-icon-btn') as HTMLButtonElement | null;
-  if (btn && !btn.classList.contains('dropdown-toggle') && !btn.classList.contains('sd-dropdown')) {
-    var clone = document.createElement('button');
-    clone.type = 'button';
-    clone.className = btn.className;
-    clone.innerHTML = btn.innerHTML;
-    if (btn.getAttribute('aria-label')) {
-      clone.setAttribute('aria-label', btn.getAttribute('aria-label') || '');
-    }
-    clone.addEventListener('click', function (ev) {
-      ev.stopPropagation();
-      btn.click();
-    });
-    return clone;
-  }
-
-  // Dropdown / complex control: show current value + open target.
-  var dropBtn = control.querySelector(
-    'button.dropdown-toggle, button.sd-dropdown'
-  ) as HTMLButtonElement | null;
-  if (dropBtn) {
-    var openBtn = document.createElement('button');
-    openBtn.type = 'button';
-    openBtn.className = 'sd-btn';
-    var val = String(dropBtn.textContent || '').trim() || 'Open';
-    openBtn.textContent = val;
-    openBtn.addEventListener('click', function (ev) {
-      ev.stopPropagation();
-      steamos_jump_to_setting(hit);
-    });
-    return openBtn;
-  }
-
-  return null;
-}
-
+/** Clone a live settings row so Search matches native structure/controls. */
 function sd_search_build_setting_row(hit: SdSearchSettingHit): HTMLElement {
-  var row = document.createElement('div');
-  row.className = 'sd-row sd-search-hit';
+  var row = hit.row.cloneNode(true) as HTMLElement;
+  row.classList.add('sd-search-hit');
   row.setAttribute('role', 'button');
-  row.tabIndex = 0;
+  if (!row.hasAttribute('tabindex')) row.tabIndex = 0;
 
-  var text = document.createElement('div');
-  text.className = 'sd-row-text';
-  var label = document.createElement('div');
-  label.className = 'sd-row-label';
-  label.textContent = hit.label;
-  text.appendChild(label);
-  if (hit.desc) {
-    var desc = document.createElement('div');
-    desc.className = 'sd-row-desc';
-    desc.textContent = hit.desc;
-    text.appendChild(desc);
-  }
-  row.appendChild(text);
+  // Avoid duplicate document IDs while keeping label/for wiring intact.
+  var suffix = '_s' + Math.random().toString(36).slice(2, 9);
+  var idMap: Record<string, string> = {};
+  row.querySelectorAll('[id]').forEach(function (el: any) {
+    var oldId = el.id;
+    if (!oldId) return;
+    var neu = oldId + suffix;
+    idMap[oldId] = neu;
+    el.id = neu;
+  });
+  row.querySelectorAll('label[for]').forEach(function (lab: any) {
+    var f = lab.getAttribute('for');
+    if (f && idMap[f]) lab.setAttribute('for', idMap[f]);
+  });
+  row.querySelectorAll('[aria-labelledby]').forEach(function (el: any) {
+    var ids = String(el.getAttribute('aria-labelledby') || '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .map(function (id: string) { return idMap[id] || id; });
+    if (ids.length) el.setAttribute('aria-labelledby', ids.join(' '));
+  });
 
-  var controlHost = document.createElement('div');
-  controlHost.className = 'sd-row-control';
-  var proxy = sd_search_proxy_control(hit);
-  if (proxy) controlHost.appendChild(proxy);
-  else {
-    var go = document.createElement('button');
-    go.type = 'button';
-    go.className = 'sd-btn';
-    go.textContent = 'Open';
-    go.addEventListener('click', function (ev) {
-      ev.stopPropagation();
-      steamos_jump_to_setting(hit);
-    });
-    controlHost.appendChild(go);
+  // Forward cloned controls to the original row's live controls.
+  var origInputs = hit.row.querySelectorAll('input, select, textarea');
+  var cloneInputs = row.querySelectorAll('input, select, textarea');
+  for (var i = 0; i < cloneInputs.length && i < origInputs.length; i++) {
+    (function (proxy: any, real: any) {
+      if (proxy.type === 'checkbox' || proxy.type === 'radio') {
+        proxy.checked = !!real.checked;
+        proxy.addEventListener('click', function (ev: any) { ev.stopPropagation(); });
+        proxy.addEventListener('change', function () {
+          if (proxy.checked !== real.checked) real.click();
+          window.setTimeout(function () { proxy.checked = !!real.checked; }, 0);
+        });
+      } else {
+        proxy.value = real.value;
+        proxy.addEventListener('click', function (ev: any) { ev.stopPropagation(); });
+        proxy.addEventListener('change', function () {
+          real.value = proxy.value;
+          real.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        proxy.addEventListener('input', function () {
+          real.value = proxy.value;
+          real.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+      }
+    })(cloneInputs[i], origInputs[i]);
   }
-  row.appendChild(controlHost);
+
+  var origBtns = hit.row.querySelectorAll('button');
+  var cloneBtns = row.querySelectorAll('button');
+  for (var b = 0; b < cloneBtns.length && b < origBtns.length; b++) {
+    (function (proxy: any, real: any) {
+      // Leave dropdown toggles alone so Bootstrap's document data-api can open them.
+      if (proxy.classList.contains('dropdown-toggle') ||
+          proxy.getAttribute('data-toggle') === 'dropdown') {
+        return;
+      }
+      proxy.addEventListener('click', function (ev: any) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        real.click();
+      });
+    })(cloneBtns[b], origBtns[b]);
+  }
+
+  var origItems = hit.row.querySelectorAll('a.dropdown-item, .dropdown-menu button, .dropdown-menu a');
+  var cloneItems = row.querySelectorAll('a.dropdown-item, .dropdown-menu button, .dropdown-menu a');
+  for (var d = 0; d < cloneItems.length && d < origItems.length; d++) {
+    (function (proxy: any, real: any) {
+      proxy.addEventListener('click', function (ev: any) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        try { hide_open_sd_dropdowns(); } catch (e: any) {}
+        real.click();
+      });
+    })(cloneItems[d], origItems[d]);
+  }
 
   var activate = function () { steamos_jump_to_setting(hit); };
   row.addEventListener('click', function (ev) {
     var t = ev.target as HTMLElement | null;
-    if (t && t.closest('.sd-row-control')) return;
+    if (t && t.closest('.sd-row-control, .dropdown-menu, button, input, select, a, label')) {
+      return;
+    }
     activate();
   });
   row.addEventListener('keydown', function (ev: any) {
     if (ev.key === 'Enter' || ev.key === ' ') {
+      var t = ev.target as HTMLElement | null;
+      if (t && t !== row && t.closest('button, input, select, a')) return;
       ev.preventDefault();
       activate();
     }
@@ -370,106 +358,30 @@ function sd_search_build_setting_row(hit: SdSearchSettingHit): HTMLElement {
 }
 
 function sd_search_build_media_row(hit: SdSearchMediaHit): HTMLElement {
-  var row = document.createElement('div');
-  row.className = 'sd-row sd-search-hit sd-media-row';
-  row.setAttribute('role', 'button');
-  row.tabIndex = 0;
-
-  var text = document.createElement('div');
-  text.className = 'sd-row-text';
-  var label = document.createElement('div');
-  label.className = 'sd-row-label';
-  label.textContent = hit.label;
-  text.appendChild(label);
-  if (hit.desc) {
-    var desc = document.createElement('div');
-    desc.className = 'sd-row-desc';
-    desc.textContent = hit.desc;
-    text.appendChild(desc);
-  }
-  row.appendChild(text);
-
-  var control = document.createElement('div');
-  control.className = 'sd-row-control';
-  var play = document.createElement('button');
-  play.type = 'button';
-  play.className = 'sd-btn sd-btn-accent';
-  play.textContent = 'Run';
-  play.addEventListener('click', function (ev) {
-    ev.stopPropagation();
-    load_media_file_by_id(hit.mediaId);
-  });
-  control.appendChild(play);
-  row.appendChild(control);
-
-  var activate = function () { load_media_file_by_id(hit.mediaId); };
-  row.addEventListener('click', function (ev) {
-    var t = ev.target as HTMLElement | null;
-    if (t && t.closest('.sd-row-control')) return;
-    activate();
-  });
-  row.addEventListener('keydown', function (ev: any) {
-    if (ev.key === 'Enter' || ev.key === ' ') {
-      ev.preventDefault();
-      activate();
-    }
-  });
+  var wrap = document.createElement('div');
+  wrap.innerHTML = render_media_row_html(hit.item, 's');
+  var row = wrap.firstElementChild as HTMLElement;
+  row.classList.add('sd-search-hit');
+  // Append first so bind_media_row can resolve ids, then return the node.
   return row;
 }
 
+function sd_search_bind_media_row(hit: SdSearchMediaHit) {
+  bind_media_row(hit.item, 's');
+}
+
 function sd_search_build_snapshot_row(hit: SdSearchSnapshotHit): HTMLElement {
-  var row = document.createElement('div');
-  row.className = 'sd-row sd-search-hit sd-snap-row';
-  row.setAttribute('role', 'button');
-  row.tabIndex = 0;
-
-  var text = document.createElement('div');
-  text.className = 'sd-row-text';
-  var label = document.createElement('div');
-  label.className = 'sd-row-label';
-  label.textContent = hit.label;
-  text.appendChild(label);
-  if (hit.desc) {
-    var desc = document.createElement('div');
-    desc.className = 'sd-row-desc';
-    desc.textContent = hit.desc;
-    text.appendChild(desc);
-  }
-  row.appendChild(text);
-
-  var control = document.createElement('div');
-  control.className = 'sd-row-control';
-  var loadBtn = document.createElement('button');
-  loadBtn.type = 'button';
-  loadBtn.className = 'sd-btn sd-btn-accent';
-  loadBtn.textContent = 'Load';
-  var load = function () {
-    try {
-      var collector = get_data_collector('snapshots');
-      collector.show_detail(hit.appTitle, hit.snapId);
-    } catch (e: any) {
-      console.error(e);
-    }
-  };
-  loadBtn.addEventListener('click', function (ev) {
-    ev.stopPropagation();
-    load();
-  });
-  control.appendChild(loadBtn);
-  row.appendChild(control);
-
-  row.addEventListener('click', function (ev) {
-    var t = ev.target as HTMLElement | null;
-    if (t && t.closest('.sd-row-control')) return;
-    load();
-  });
-  row.addEventListener('keydown', function (ev: any) {
-    if (ev.key === 'Enter' || ev.key === ' ') {
-      ev.preventDefault();
-      load();
-    }
-  });
+  var collector = get_data_collector('snapshots');
+  var wrap = document.createElement('div');
+  wrap.innerHTML = render_snapshot_row_html(hit.appTitle, hit.item, collector, 's');
+  var row = wrap.firstElementChild as HTMLElement;
+  row.classList.add('sd-search-hit');
   return row;
+}
+
+function sd_search_bind_snapshot_row(hit: SdSearchSnapshotHit) {
+  var collector = get_data_collector('snapshots');
+  bind_snapshot_row(hit.appTitle, hit.item, collector, 's');
 }
 
 function steamos_show_search_panel() {
@@ -550,6 +462,8 @@ async function steamos_render_search_results(rawTerm: string) {
   host.innerHTML = '';
   var currentKey = '';
   var groupEl: HTMLElement | null = null;
+  var mediaToBind: SdSearchMediaHit[] = [];
+  var snapToBind: SdSearchSnapshotHit[] = [];
   for (var i = 0; i < all.length; i++) {
     var hit = all[i];
     var key = sd_search_group_key(hit);
@@ -564,10 +478,19 @@ async function steamos_render_search_results(rawTerm: string) {
       host.appendChild(groupEl);
     }
     if (!groupEl) continue;
-    if (hit.kind === 'setting') groupEl.appendChild(sd_search_build_setting_row(hit));
-    else if (hit.kind === 'media') groupEl.appendChild(sd_search_build_media_row(hit));
-    else groupEl.appendChild(sd_search_build_snapshot_row(hit));
+    if (hit.kind === 'setting') {
+      groupEl.appendChild(sd_search_build_setting_row(hit));
+    } else if (hit.kind === 'media') {
+      groupEl.appendChild(sd_search_build_media_row(hit));
+      mediaToBind.push(hit);
+    } else {
+      groupEl.appendChild(sd_search_build_snapshot_row(hit));
+      snapToBind.push(hit);
+    }
   }
+  // Bind after rows are in the document so getElementById resolves.
+  for (var m = 0; m < mediaToBind.length; m++) sd_search_bind_media_row(mediaToBind[m]);
+  for (var s = 0; s < snapToBind.length; s++) sd_search_bind_snapshot_row(snapToBind[s]);
 }
 
 function steamos_on_section_search_input() {

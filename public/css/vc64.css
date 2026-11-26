@@ -1309,14 +1309,19 @@ button[id^="detail_run"] {
     max-width: 100%;
 }
 .sd-state-list .sd-snap-row,
-.sd-state-list .sd-media-row {
+.sd-state-list .sd-media-row,
+.sd-search-results .sd-snap-row,
+.sd-search-results .sd-media-row {
     cursor: default;
 }
-.sd-state-list .sd-snap-row {
+.sd-state-list .sd-snap-row,
+.sd-search-results .sd-snap-row {
     gap: 0.75rem;
 }
 .sd-state-list .sd-snap-control,
-.sd-state-list .sd-media-control {
+.sd-state-list .sd-media-control,
+.sd-search-results .sd-snap-control,
+.sd-search-results .sd-media-control {
     max-width: none;
     gap: 0.55rem;
 }

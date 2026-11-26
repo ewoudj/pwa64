@@ -167,11 +167,105 @@ async function delete_media_row_by_id(the_id: any)
 {
     try {
         await delete_media_file_per_id(the_id);
-        $('#card_media_' + the_id).remove();
+        document.querySelectorAll('.sd-media-row[data-media-id="' + the_id + '"]').forEach(function(el: any){
+            el.remove();
+        });
         hide_all_tooltips();
     } catch (e: any) {
         console.error(e);
     }
+}
+
+var sd_row_more_icon_svg =
+    '<svg style="width:1.15em;height:1.15em" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M9.5 13a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"/></svg>';
+
+/** Stable DOM id stem; id_ns avoids collisions when the same item is also in Search. */
+function sd_row_id_stem(base: any, id: any, id_ns: any)
+{
+    var ns = id_ns ? String(id_ns) + '_' : '';
+    return String(base) + ns + String(id);
+}
+
+/** HTML for one Recent-files row (More menu only). */
+function render_media_row_html(item: any, id_ns: any = '')
+{
+    var stem = sd_row_id_stem('media_', item.id, id_ns);
+    var safe_label = $('<span>').text(item.name || 'File').html();
+    var desc = format_media_row_desc(item);
+    var safe_desc = $('<span>').text(desc).html();
+    var middle = media_middle_menu_items(item.name);
+    var menu_items =
+        `<a class="dropdown-item" href="#" data-media-action="run">Run</a>`;
+    for(var m=0; m<middle.length; m++)
+    {
+        menu_items +=
+            `<a class="dropdown-item" href="#" data-media-action="${middle[m].action}">`
+            + $('<span>').text(middle[m].label).html()
+            + `</a>`;
+    }
+    menu_items +=
+        `<a class="dropdown-item" href="#" data-media-action="download">Download</a>`
+        +`<a class="dropdown-item" href="#" data-media-action="delete">Delete</a>`;
+    return
+        `<div id="card_${stem}" class="sd-row sd-media-row" data-media-id="${item.id}">`
+        +`<div class="sd-row-text">`
+            +`<div class="sd-row-label">${safe_label}</div>`
+            +(desc ? `<div class="sd-row-desc">${safe_desc}</div>` : '')
+        +`</div>`
+        +`<div class="sd-row-control sd-media-control">`
+            +`<div class="sd-media-actions">`
+                +`<div class="dropdown">`
+                    +`<button id="more_${stem}" type="button" class="btn btn-sm icon sd-icon-btn sd-dropdown dropdown-toggle sd-media-action sd-media-more" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false" aria-label="More">${sd_row_more_icon_svg}</button>`
+                    +`<div class="dropdown-menu dropdown-menu-right" aria-labelledby="more_${stem}">`
+                        + menu_items
+                    +`</div>`
+                +`</div>`
+            +`</div>`
+        +`</div>`
+        +`</div>`;
+}
+
+/** Bind More-menu actions on a media row already in the DOM. */
+function bind_media_row(item: any, id_ns: any = '')
+{
+    var stem = sd_row_id_stem('media_', item.id, id_ns);
+    var more_btn = document.getElementById('more_' + stem);
+    var menu = more_btn && more_btn.parentElement
+        ? more_btn.parentElement.querySelector('.dropdown-menu')
+        : null;
+    if(!menu) return;
+    menu.querySelectorAll('a.dropdown-item[data-media-action]').forEach(function(link: any){
+        link.onclick = function(ev: any){
+            ev.preventDefault();
+            ev.stopPropagation();
+            var action = link.getAttribute('data-media-action');
+            try { hide_open_sd_dropdowns(); } catch (e: any) {}
+            if(action === 'run')
+            {
+                load_media_file_by_id(item.id);
+            }
+            else if(action === 'insert-disk-8')
+            {
+                insert_media_file_by_id(item.id, 8);
+            }
+            else if(action === 'insert-disk-9')
+            {
+                insert_media_file_by_id(item.id, 9);
+            }
+            else if(action === 'insert-tape' || action === 'insert-cart')
+            {
+                insert_media_file_by_id(item.id, 0);
+            }
+            else if(action === 'download')
+            {
+                download_media_file_by_id(item.id);
+            }
+            else if(action === 'delete')
+            {
+                delete_media_row_by_id(item.id);
+            }
+        };
+    });
 }
 
 var latest_media_load_context = 0;
@@ -193,90 +287,16 @@ async function load_media_library(_silent: any = true)
     }
     if(ctx !== latest_media_load_context) return;
 
-    var more_icon = '<svg style="width:1.15em;height:1.15em" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M9.5 13a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"/></svg>';
     var html = '';
     for(var i=0; i<rows.length; i++)
     {
-        var item = rows[i];
-        var safe_label = $('<span>').text(item.name || 'File').html();
-        var desc = format_media_row_desc(item);
-        var safe_desc = $('<span>').text(desc).html();
-        var middle = media_middle_menu_items(item.name);
-        var menu_items =
-            `<a class="dropdown-item" href="#" data-media-action="run">Run</a>`;
-        for(var m=0; m<middle.length; m++)
-        {
-            menu_items +=
-                `<a class="dropdown-item" href="#" data-media-action="${middle[m].action}">`
-                + $('<span>').text(middle[m].label).html()
-                + `</a>`;
-        }
-        menu_items +=
-            `<a class="dropdown-item" href="#" data-media-action="download">Download</a>`
-            +`<a class="dropdown-item" href="#" data-media-action="delete">Delete</a>`;
-        html +=
-            `<div id="card_media_${item.id}" class="sd-row sd-media-row" data-media-id="${item.id}">`
-            +`<div class="sd-row-text">`
-                +`<div class="sd-row-label">${safe_label}</div>`
-                +(desc ? `<div class="sd-row-desc">${safe_desc}</div>` : '')
-            +`</div>`
-            +`<div class="sd-row-control sd-media-control">`
-                +`<div class="sd-media-actions">`
-                    +`<div class="dropdown">`
-                        +`<button id="more_media_${item.id}" type="button" class="btn btn-sm icon sd-icon-btn sd-dropdown dropdown-toggle sd-media-action sd-media-more" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false" aria-label="More">${more_icon}</button>`
-                        +`<div class="dropdown-menu dropdown-menu-right" aria-labelledby="more_media_${item.id}">`
-                            + menu_items
-                        +`</div>`
-                    +`</div>`
-                +`</div>`
-            +`</div>`
-            +`</div>`;
+        html += render_media_row_html(rows[i]);
     }
     container.innerHTML = html;
 
     for(var j=0; j<rows.length; j++)
     {
-        (function(media_item: any){
-            var more_btn = document.getElementById('more_media_' + media_item.id);
-            var menu = more_btn && more_btn.parentElement
-                ? more_btn.parentElement.querySelector('.dropdown-menu')
-                : null;
-            if(menu)
-            {
-                menu.querySelectorAll('a.dropdown-item[data-media-action]').forEach(function(link: any){
-                    link.onclick = function(ev: any){
-                        ev.preventDefault();
-                        ev.stopPropagation();
-                        var action = link.getAttribute('data-media-action');
-                        try { hide_open_sd_dropdowns(); } catch (e: any) {}
-                        if(action === 'run')
-                        {
-                            load_media_file_by_id(media_item.id);
-                        }
-                        else if(action === 'insert-disk-8')
-                        {
-                            insert_media_file_by_id(media_item.id, 8);
-                        }
-                        else if(action === 'insert-disk-9')
-                        {
-                            insert_media_file_by_id(media_item.id, 9);
-                        }
-                        else if(action === 'insert-tape' || action === 'insert-cart')
-                        {
-                            insert_media_file_by_id(media_item.id, 0);
-                        }
-                        else if(action === 'download')
-                        {
-                            download_media_file_by_id(media_item.id);
-                        }
-                        else if(action === 'delete')
-                        {
-                            delete_media_row_by_id(media_item.id);
-                        }
-                    };
-                });
-            }
-        })(rows[j]);
+        bind_media_row(rows[j]);
     }
 }
 
@@ -312,138 +332,6 @@ async function load_browser(datasource_name: any, command: any="feeds", silent: 
     //console.log(`empty grid container ctx=#${latest_load_query_context}`);
     $('#container_snapshots').empty();
 
-    var more_icon = '<svg style="width:1.15em;height:1.15em" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M9.5 13a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"/></svg>';
-
-    var render_persistent_snapshot=function(app_title: any, item: any){
-        var label = app_title === 'auto_save'
-            ? 'Auto snapshot'
-            : (item.title || item.name || app_title || 'Snapshot');
-        var taken_at = format_snapshot_taken_at(item.created);
-        var safe_label = $('<span>').text(label).html();
-        var safe_desc = $('<span>').text(taken_at).html();
-        var menu_items =
-            `<a class="dropdown-item" href="#" data-snap-action="run">Run</a>`;
-        if(collector.can_export(app_title, item.id))
-        {
-            menu_items +=
-                `<a class="dropdown-item" href="#" data-snap-action="download">Download</a>`;
-        }
-        if(collector.can_delete(app_title, item.id))
-        {
-            menu_items +=
-                `<a class="dropdown-item" href="#" data-snap-action="delete">Delete</a>`;
-        }
-        var the_html =
-        `<div id="card_snap_${item.id}" class="sd-row sd-snap-row" data-snap-app="${$('<span>').text(app_title).html()}" data-snap-id="${item.id}">`
-            +`<div class="sd-snap-thumb-wrap">`
-                +`<img id="img_snap_${item.id}" class="sd-snap-thumb" alt="" width="96" height="68"/>`
-            +`</div>`
-            +`<div class="sd-row-text">`
-                +`<div class="sd-row-label">${safe_label}</div>`
-                +(taken_at ? `<div class="sd-row-desc">${safe_desc}</div>` : '')
-            +`</div>`
-            +`<div class="sd-row-control sd-snap-control">`
-                +`<div class="sd-snap-actions">`
-                    +`<div class="dropdown">`
-                        +`<button id="more_snap_${item.id}" type="button" class="btn btn-sm icon sd-icon-btn sd-dropdown dropdown-toggle sd-snap-action sd-snap-more" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false" aria-label="More">${more_icon}</button>`
-                        +`<div class="dropdown-menu dropdown-menu-right" aria-labelledby="more_snap_${item.id}">`
-                            + menu_items
-                        +`</div>`
-                    +`</div>`;
-        if(collector.can_like(app_title, item))
-        {
-            var like_icon = collector.is_like(app_title, item) ? like_icon_filled : like_icon_empty;
-            the_html += '<button id="like_snap_'+item.id+'" type="button" class="btn btn-sm icon sd-icon-btn sd-snap-action sd-snap-like" aria-label="Like snapshot">'+like_icon+'</button>';
-        }
-        the_html +=
-                `</div>`
-            +`</div>`
-        +`</div>`;
-        return the_html;
-    }
-
-    /** Bind menu/thumb handlers for one already-appended snapshot row. */
-    var bind_snapshot_row = function(app_title: any, snap_item: any) {
-        var canvas_id= "img_snap_"+snap_item.id;
-        var more_id= "more_snap_"+snap_item.id;
-        var like_id= "like_snap_"+snap_item.id;
-        var canvas = document.getElementById(canvas_id);
-        var more_btn = document.getElementById(more_id);
-        var like_btn = document.getElementById(like_id);
-        var menu = more_btn && more_btn.parentElement
-            ? more_btn.parentElement.querySelector('.dropdown-menu')
-            : null;
-
-        var load_snap = function(id: any) {
-            collector.show_detail(app_title, id);
-        };
-
-        var download_snap = function(id: any) {
-            get_snapshot_per_id(id,
-                function (snapshot: any) {
-                    let blob_data = new Blob([snapshot.data], {type: 'application/octet-binary'});
-                    const url = window.URL.createObjectURL(blob_data);
-                    const a = document.createElement('a');
-                    a.style.display = 'none';
-                    a.href = url;
-
-                    let app_name = snapshot.title;
-                    let extension_pos = app_name.indexOf(".");
-                    if(extension_pos >=0)
-                    {
-                        app_name = app_name.substring(0,extension_pos);
-                    }
-                    a.download = app_name+'_snap'+snapshot.id+'.vc64';
-                    document.body.appendChild(a);
-                    a.click();
-                    window.URL.revokeObjectURL(url);
-                }
-            );
-        };
-
-        var delete_snap = function(id: any) {
-            delete_snapshot_per_id(id);
-            $("#card_snap_"+id).remove();
-            hide_all_tooltips();
-        };
-
-        if(menu)
-        {
-            menu.querySelectorAll('a.dropdown-item[data-snap-action]').forEach(function(link: any){
-                link.onclick = function(ev: any){
-                    ev.preventDefault();
-                    ev.stopPropagation();
-                    var action = link.getAttribute('data-snap-action');
-                    try { hide_open_sd_dropdowns(); } catch (e: any) {}
-                    if(action === 'run')
-                    {
-                        load_snap(snap_item.id);
-                    }
-                    else if(action === 'download')
-                    {
-                        download_snap(snap_item.id);
-                    }
-                    else if(action === 'delete')
-                    {
-                        delete_snap(snap_item.id);
-                    }
-                };
-            });
-        }
-
-        if(like_btn != null)
-        {
-            like_btn.onclick = function(ev: any) {
-                ev.stopPropagation();
-                let id = this.id.match(/like_snap_(.*)/)[1];
-                var like_val = collector.set_like(app_title, id);
-                $(this).html(like_val ? like_icon_filled : like_icon_empty);
-            };
-        }
-
-        collector.draw_item_into_img(app_title, canvas, snap_item);
-    }
-
     /** Render a flat list of {app_title, item} already sorted newest-first. */
     var render_sorted_entries = function(ctx: any, entries: any) {
         if(latest_load_query_context != ctx || !entries || entries.length === 0)
@@ -453,17 +341,155 @@ async function load_browser(datasource_name: any, command: any="feeds", silent: 
         var the_grid ="";
         for(var z=0; z<entries.length; z++)
         {
-            the_grid += render_persistent_snapshot(entries[z].app_title, entries[z].item);
+            the_grid += render_snapshot_row_html(entries[z].app_title, entries[z].item, collector);
         }
         $('#container_snapshots').append(the_grid);
         for(var z=0; z<entries.length; z++)
         {
-            bind_snapshot_row(entries[z].app_title, entries[z].item);
+            bind_snapshot_row(entries[z].app_title, entries[z].item, collector);
         }
     }
 
     //start the loading process
     await collector.load(render_sorted_entries, silent);
+}
+
+/** HTML for one Snapshots row (thumb + More menu). */
+function render_snapshot_row_html(app_title: any, item: any, collector: any = null, id_ns: any = '')
+{
+    collector = collector || get_data_collector('snapshots');
+    var stem = sd_row_id_stem('snap_', item.id, id_ns);
+    var label = app_title === 'auto_save'
+        ? 'Auto snapshot'
+        : (item.title || item.name || app_title || 'Snapshot');
+    var taken_at = format_snapshot_taken_at(item.created);
+    var safe_label = $('<span>').text(label).html();
+    var safe_desc = $('<span>').text(taken_at).html();
+    var menu_items =
+        `<a class="dropdown-item" href="#" data-snap-action="run">Run</a>`;
+    if(collector.can_export(app_title, item.id))
+    {
+        menu_items +=
+            `<a class="dropdown-item" href="#" data-snap-action="download">Download</a>`;
+    }
+    if(collector.can_delete(app_title, item.id))
+    {
+        menu_items +=
+            `<a class="dropdown-item" href="#" data-snap-action="delete">Delete</a>`;
+    }
+    var the_html =
+    `<div id="card_${stem}" class="sd-row sd-snap-row" data-snap-app="${$('<span>').text(app_title).html()}" data-snap-id="${item.id}">`
+        +`<div class="sd-snap-thumb-wrap">`
+            +`<img id="img_${stem}" class="sd-snap-thumb" alt="" width="96" height="68"/>`
+        +`</div>`
+        +`<div class="sd-row-text">`
+            +`<div class="sd-row-label">${safe_label}</div>`
+            +(taken_at ? `<div class="sd-row-desc">${safe_desc}</div>` : '')
+        +`</div>`
+        +`<div class="sd-row-control sd-snap-control">`
+            +`<div class="sd-snap-actions">`
+                +`<div class="dropdown">`
+                    +`<button id="more_${stem}" type="button" class="btn btn-sm icon sd-icon-btn sd-dropdown dropdown-toggle sd-snap-action sd-snap-more" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false" aria-label="More">${sd_row_more_icon_svg}</button>`
+                    +`<div class="dropdown-menu dropdown-menu-right" aria-labelledby="more_${stem}">`
+                        + menu_items
+                    +`</div>`
+                +`</div>`;
+    if(collector.can_like(app_title, item))
+    {
+        var like_icon = collector.is_like(app_title, item) ? like_icon_filled : like_icon_empty;
+        the_html += '<button id="like_'+stem+'" type="button" class="btn btn-sm icon sd-icon-btn sd-snap-action sd-snap-like" aria-label="Like snapshot">'+like_icon+'</button>';
+    }
+    the_html +=
+            `</div>`
+        +`</div>`
+    +`</div>`;
+    return the_html;
+}
+
+/** Bind menu/thumb handlers for one already-appended snapshot row. */
+function bind_snapshot_row(app_title: any, snap_item: any, collector: any = null, id_ns: any = '')
+{
+    collector = collector || get_data_collector('snapshots');
+    var stem = sd_row_id_stem('snap_', snap_item.id, id_ns);
+    var canvas = document.getElementById('img_' + stem);
+    var more_btn = document.getElementById('more_' + stem);
+    var like_btn = document.getElementById('like_' + stem);
+    var menu = more_btn && more_btn.parentElement
+        ? more_btn.parentElement.querySelector('.dropdown-menu')
+        : null;
+
+    var load_snap = function(id: any) {
+        collector.show_detail(app_title, id);
+    };
+
+    var download_snap = function(id: any) {
+        get_snapshot_per_id(id,
+            function (snapshot: any) {
+                let blob_data = new Blob([snapshot.data], {type: 'application/octet-binary'});
+                const url = window.URL.createObjectURL(blob_data);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+
+                let app_name = snapshot.title;
+                let extension_pos = app_name.indexOf(".");
+                if(extension_pos >=0)
+                {
+                    app_name = app_name.substring(0,extension_pos);
+                }
+                a.download = app_name+'_snap'+snapshot.id+'.vc64';
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+            }
+        );
+    };
+
+    var delete_snap = function(id: any) {
+        delete_snapshot_per_id(id);
+        document.querySelectorAll('.sd-snap-row[data-snap-id="' + id + '"]').forEach(function(el: any){
+            el.remove();
+        });
+        hide_all_tooltips();
+    };
+
+    if(menu)
+    {
+        menu.querySelectorAll('a.dropdown-item[data-snap-action]').forEach(function(link: any){
+            link.onclick = function(ev: any){
+                ev.preventDefault();
+                ev.stopPropagation();
+                var action = link.getAttribute('data-snap-action');
+                try { hide_open_sd_dropdowns(); } catch (e: any) {}
+                if(action === 'run')
+                {
+                    load_snap(snap_item.id);
+                }
+                else if(action === 'download')
+                {
+                    download_snap(snap_item.id);
+                }
+                else if(action === 'delete')
+                {
+                    delete_snap(snap_item.id);
+                }
+            };
+        });
+    }
+
+    if(like_btn != null)
+    {
+        like_btn.onclick = function(ev: any) {
+            ev.stopPropagation();
+            var like_val = collector.set_like(app_title, snap_item.id);
+            $(this).html(like_val ? like_icon_filled : like_icon_empty);
+        };
+    }
+
+    if(canvas)
+    {
+        collector.draw_item_into_img(app_title, canvas, snap_item);
+    }
 }
 
 
