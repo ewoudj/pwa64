@@ -123,14 +123,14 @@ async function sd_search_collect_media(term: string): Promise<SdSearchMediaHit[]
       var desc = typeof format_media_row_desc === 'function'
         ? format_media_row_desc(item)
         : '';
-      if (!sd_search_matches(term, [label, desc, sectionName, 'Available files', 'Media'])) {
+      if (!sd_search_matches(term, [label, desc, sectionName, 'Recent files', 'Media'])) {
         continue;
       }
       hits.push({
         kind: 'media',
         sectionId: 'media',
         sectionName: sectionName,
-        groupTitle: 'Available files',
+        groupTitle: 'Recent files',
         label: label,
         desc: desc,
         mediaId: item.id,
