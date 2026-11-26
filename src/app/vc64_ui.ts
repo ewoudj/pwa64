@@ -828,7 +828,7 @@ current_side = 0; // 0 = no side loaded, 1 = side1/sideA, 2 = side2/sideB, etc.
 last_zip_archive_name = null;
 last_zip_archive = null;
 used_side_numbers = []; // Track which side numbers have been used with their filenames
-// Live System → Devices row subtitles (filename last inserted into each device).
+// Live System → Devices group row subtitles (filename last inserted into each device).
 drive_disk_names = {8: '', 9: ''};
 tape_device_name = '';
 tape_device_bytes = null;
@@ -2950,6 +2950,7 @@ function InitWrappers() {
         if(steamos_active_section === 'system')
         {
             try { load_system_recent_media(true); } catch (e: any) { console.error(e); }
+            try { refresh_disk_drive_rows(); } catch (e: any) { console.error(e); }
         }
         try { sd_start_gamepad_nav(); } catch (e: any) {}
         try { steamos_settings_focus(); } catch (e: any) {}
@@ -2984,10 +2985,6 @@ function InitWrappers() {
         {
             try { load_browser('snapshots'); } catch (e: any) { console.error(e); }
         }
-        if(sectionId === 'devices')
-        {
-            try { refresh_disk_drive_rows(); } catch (e: any) { console.error(e); }
-        }
         if(sectionId === 'media')
         {
             try { load_media_library(true); } catch (e: any) { console.error(e); }
@@ -2995,6 +2992,7 @@ function InitWrappers() {
         if(sectionId === 'system')
         {
             try { load_system_recent_media(true); } catch (e: any) { console.error(e); }
+            try { refresh_disk_drive_rows(); } catch (e: any) { console.error(e); }
         }
         if(sectionId === 'drives' || sectionId === 'performance' || sectionId === 'about')
             refresh_steamos_settings_panel();
