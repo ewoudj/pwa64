@@ -4683,19 +4683,22 @@ $('.layer').change( function(event: any) {
    
     add_click('button_take_snapshot',function() 
     {       
+        // Save immediately with the default name the dialog used to prefill.
         wasm_halt();
-        $("#modal_take_snapshot").modal('show');
-        $("#input_app_title").val(global_apptitle);
-        $("#input_app_title").focus();
+        let app_name = global_apptitle;
+        var snapshot_json= wasm_take_user_snapshot();
+        var snap_obj = JSON.parse(snapshot_json);
+        var snapshot_buffer = new Uint8Array(Module.HEAPU8.buffer, snap_obj.address, snap_obj.size);
+        save_snapshot(app_name, snapshot_buffer.slice(0,snap_obj.size));
 
-        if(wasm_has_disk("drive9"))
+        if(is_running())
         {
-            $("#button_export_disk9_snapshot").show();
+            setTimeout(function(){try{wasm_run();} catch (e: any) {}},200);
         }
-        else
+        if(document.querySelector('#sd-section-state.active'))
         {
-            $("#button_export_disk9_snapshot").hide();
-        }        
+            try { load_browser('snapshots'); } catch (e: any) { console.error(e); }
+        }
     });
 
     let export_disk_in_drive = function(drive: any) 
