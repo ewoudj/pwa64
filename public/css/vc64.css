@@ -282,9 +282,8 @@ color: #aaa !important;
     height: 100%;
     z-index: 1050;
     opacity: 1;
-    overflow-x: hidden;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
+    /* Columns own vertical scroll; outer shell stays a fixed viewport. */
+    overflow: hidden;
     padding: 0;
     box-sizing: border-box;
 }
@@ -377,9 +376,10 @@ body.menu-panel-open #button_keyboard {
 .sd-settings {
     display: flex;
     flex-direction: row;
-    align-items: flex-start;
+    align-items: stretch;
     width: 100%;
-    min-height: calc(100% - 0px);
+    height: 100%;
+    min-height: 0;
     max-width: none;
     margin: 0;
     gap: 0;
@@ -388,29 +388,39 @@ body.menu-panel-open #button_keyboard {
 .sd-sidebar {
     flex: 0 0 13.5rem;
     width: 13.5rem;
-    position: sticky;
-    top: 0;
-    align-self: flex-start;
-    height: 100vh;
-    max-height: 100dvh;
+    align-self: stretch;
+    min-height: 0;
     background: var(--sd-sidebar);
+    overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    /* No horizontal inset: .sd-nav-item fills edge-to-edge. */
+    /* Top inset lives on sticky Resume so nav can slide under it.
+       No horizontal inset: .sd-nav-item fills edge-to-edge. */
     padding:
-        calc(env(safe-area-inset-top, 0px) + 0.5rem) 0
+        0 0
         calc(env(safe-area-inset-bottom, 0px) + 0.75rem)
         env(safe-area-inset-left, 0px);
     box-sizing: border-box;
     border-right: 1px solid rgba(255,255,255,0.04);
 }
 
-/* Resume is a sidebar row (not a section); no hover/focus fill — idle only. */
-.sd-nav-resume {
-    margin-bottom: 0.35rem;
+/* Resume is a sidebar row (not a section); sticky header band; idle only. */
+.sd-nav-item.sd-nav-resume {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin-top: 0;
+    margin-bottom: 0;
+    background: var(--sd-sidebar);
+    /* Former sidebar top pad + item pad + former 0.35rem gap under Resume. */
+    padding-top: calc(env(safe-area-inset-top, 0px) + 0.5rem + 0.55rem);
+    padding-bottom: calc(0.55rem + 0.35rem);
+    min-height: calc(3rem + env(safe-area-inset-top, 0px) + 0.5rem + 0.35rem);
+    box-sizing: border-box;
 }
 #button_resume.sd-nav-resume:is(:hover, :focus, :focus-visible, :active) {
-    background: transparent !important;
+    /* Keep sticky band opaque so scrolling nav never shows through. */
+    background: var(--sd-sidebar) !important;
     outline: none !important;
     box-shadow: none !important;
     filter: none !important;
@@ -496,10 +506,13 @@ body.menu-panel-open #button_keyboard {
 .sd-content {
     flex: 1 1 auto;
     min-width: 0;
-    overflow: visible;
-    /* Top padding matches .sd-sidebar so search aligns with Resume. */
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    /* Top inset lives on sticky search so panels can slide under it. */
     padding:
-        calc(env(safe-area-inset-top, 0px) + 0.5rem) 1.25rem
+        0 1.25rem
         calc(env(safe-area-inset-bottom, 0px) + 1.5rem)
         1.25rem;
     background: var(--sd-bg);
@@ -507,15 +520,22 @@ body.menu-panel-open #button_keyboard {
 
 /* Shared section chrome: search above every panel (placeholder UI only). */
 .sd-search {
-    position: relative;
+    position: sticky;
+    top: 0;
+    z-index: 2;
     display: flex;
     align-items: center;
-    width: 100%;
+    width: auto;
     max-width: none;
-    /* Same vertical band as .sd-nav-item / Resume. */
-    min-height: 3rem;
-    margin: 0.1rem 0 0.85rem;
+    /* Same vertical band as .sd-nav-item / Resume; pad matches former content top. */
+    min-height: calc(3rem + env(safe-area-inset-top, 0px) + 0.5rem + 0.1rem);
+    margin: 0 -1.25rem 0;
+    padding:
+        calc(env(safe-area-inset-top, 0px) + 0.5rem + 0.1rem)
+        1.25rem
+        0.85rem;
     box-sizing: border-box;
+    background: var(--sd-bg);
 }
 .sd-search-icon {
     position: absolute;
@@ -1037,6 +1057,12 @@ body.menu-panel-open #button_keyboard {
     }
     /* Resume matches other .sd-nav-item rows: icon centered, label hidden. */
     .sd-content {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+    .sd-search {
+        margin-left: -0.75rem;
+        margin-right: -0.75rem;
         padding-left: 0.75rem;
         padding-right: 0.75rem;
     }
