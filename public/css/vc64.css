@@ -1319,23 +1319,27 @@ button[id^="detail_run"] {
     max-width: none;
     gap: 0.55rem;
 }
-.sd-media-actions {
+.sd-media-actions,
+.sd-snap-actions {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
     flex: 0 0 auto;
 }
-.sd-media-actions > .dropdown {
+.sd-media-actions > .dropdown,
+.sd-snap-actions > .dropdown {
     flex: 0 0 auto;
     width: auto;
     max-width: none;
 }
-.sd-media-action.sd-btn {
+.sd-media-action.sd-btn,
+.sd-snap-action.sd-btn {
     min-height: 2.4rem;
     padding: 0.35rem 0.85rem;
     line-height: 1.1;
 }
-.sd-media-action.sd-icon-btn {
+.sd-media-action.sd-icon-btn,
+.sd-snap-action.sd-icon-btn {
     position: static;
     min-width: 2.4rem;
     min-height: 2.4rem;
@@ -1345,10 +1349,13 @@ button[id^="detail_run"] {
 }
 /* Icon-only More control: keep sd-dropdown chrome, hide caret */
 .sd-media-more.sd-dropdown.dropdown-toggle::after,
-#navbar .sd-media-more.sd-dropdown.dropdown-toggle::after {
+#navbar .sd-media-more.sd-dropdown.dropdown-toggle::after,
+.sd-snap-more.sd-dropdown.dropdown-toggle::after,
+#navbar .sd-snap-more.sd-dropdown.dropdown-toggle::after {
     display: none !important;
 }
-.sd-media-more.sd-dropdown.btn {
+.sd-media-more.sd-dropdown.btn,
+.sd-snap-more.sd-dropdown.btn {
     width: 2.4rem;
     min-width: 2.4rem;
     max-width: 2.4rem;
@@ -1368,20 +1375,6 @@ button[id^="detail_run"] {
     max-width: 4.75rem;
     object-fit: cover;
     background: #000;
-    border-radius: 0;
-}
-.sd-snap-actions {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    flex: 0 0 auto;
-}
-.sd-snap-action.sd-icon-btn {
-    position: static;
-    min-width: 2.4rem;
-    min-height: 2.4rem;
-    padding: 0.35rem !important;
-    line-height: 1;
     border-radius: 0;
 }
 
