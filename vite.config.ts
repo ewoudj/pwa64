@@ -14,6 +14,7 @@ const APP_SCRIPT_ORDER = [
   "vc64_browser.ts",
   "vc64_ui.ts",
   "vc64_storage.ts",
+  "vc64_settings_search.ts",
   "vc64_keyboard.ts",
   "vc64_action_script.ts",
   "vc64_updater.ts",

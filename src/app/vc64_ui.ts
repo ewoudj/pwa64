@@ -2919,8 +2919,8 @@ function InitWrappers() {
         btn.removeAttribute("data-original-title");
     };
 
-    // SteamOS settings: left section nav
-    var steamos_active_section = 'system';
+    // SteamOS settings: left section nav (global — settings search reads/writes it)
+    steamos_active_section = 'system';
 
     $('#navbar').on('hide.bs.collapse', function () {
         if(steamos_active_section === 'state' && is_running())
@@ -2957,11 +2957,20 @@ function InitWrappers() {
     });
 
     steamos_show_section = function(sectionId: any) {
+        if(sectionId === 'search')
+        {
+            try { steamos_show_search_panel(); } catch (e: any) {}
+            return;
+        }
+        // Leaving live search for a normal section.
+        try { steamos_search_active = false; } catch (e: any) {}
         if(sectionId === 'firmware')
         {
             try { refresh_firmware_panel_status(); } catch (e) {}
         }
-        const leaving_state = steamos_active_section === 'state' && sectionId !== 'state';
+        const was_state = steamos_active_section === 'state' ||
+            (steamos_active_section === 'search' && steamos_search_prev_section === 'state');
+        const leaving_state = was_state && sectionId !== 'state';
         const items = document.querySelectorAll('.sd-nav-item[data-sd-section]');
         const panels = document.querySelectorAll('.sd-panel');
         items.forEach((el: any) => {
@@ -2977,6 +2986,10 @@ function InitWrappers() {
         const content = document.querySelector('.sd-content');
         if(content) content.scrollTop = 0;
         steamos_active_section = sectionId;
+        if(sectionId !== 'search')
+        {
+            steamos_search_prev_section = sectionId;
+        }
         if(leaving_state && is_running())
         {
             try{wasm_run();} catch (e: any) {}
@@ -3027,6 +3040,8 @@ function InitWrappers() {
             steamos_show_section(this.getAttribute('data-sd-section'));
         });
     });
+
+    try { setup_steamos_section_search(); } catch (e: any) { console.error(e); }
 
     add_click("button_resume", function() {
         $('#navbar').collapse('hide');

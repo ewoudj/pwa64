@@ -518,7 +518,7 @@ body.menu-panel-open #button_keyboard {
     background: var(--sd-bg);
 }
 
-/* Shared section chrome: search above every panel (placeholder UI only). */
+/* Shared section chrome: search above every panel. */
 .sd-search {
     position: sticky;
     top: 0;
@@ -595,6 +595,31 @@ body.menu-panel-open #button_keyboard {
     margin: 0 0 1rem 0;
     color: var(--sd-text);
     letter-spacing: -0.01em;
+}
+
+.sd-search-results {
+    min-height: 2rem;
+}
+.sd-search-results > .sd-inline-help {
+    margin: 0.25rem 0.15rem 1rem;
+    color: var(--sd-group);
+}
+/* Empty Bootstrap switch labels still need a hit target in search hits. */
+.sd-search-results .sd-switch {
+    padding-left: 2.75rem;
+    min-height: 1.5rem;
+}
+.sd-search-results .sd-switch .custom-control-label {
+    display: inline-block;
+    min-width: 2.5rem;
+    min-height: 1.5rem;
+}
+.sd-row.sd-search-flash {
+    animation: sd-search-flash 1.1s ease-out;
+}
+@keyframes sd-search-flash {
+    0% { background: #3a4a5c; }
+    100% { background: var(--sd-row); }
 }
 
 .sd-group {
