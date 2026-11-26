@@ -343,17 +343,16 @@ async function load_browser(datasource_name: any, command: any="feeds", silent: 
                 `<a class="dropdown-item" href="#" data-snap-action="delete">Delete</a>`;
         }
         var the_html =
-        `<div id="card_snap_${item.id}" class="sd-row sd-snap-row" role="button" tabindex="0" data-snap-app="${$('<span>').text(app_title).html()}" data-snap-id="${item.id}">`
+        `<div id="card_snap_${item.id}" class="sd-row sd-snap-row" data-snap-app="${$('<span>').text(app_title).html()}" data-snap-id="${item.id}">`
+            +`<div class="sd-snap-thumb-wrap">`
+                +`<img id="img_snap_${item.id}" class="sd-snap-thumb" alt="" width="96" height="68"/>`
+            +`</div>`
             +`<div class="sd-row-text">`
                 +`<div class="sd-row-label">${safe_label}</div>`
                 +(taken_at ? `<div class="sd-row-desc">${safe_desc}</div>` : '')
             +`</div>`
             +`<div class="sd-row-control sd-snap-control">`
-                +`<div class="sd-snap-thumb-wrap">`
-                    +`<img id="img_snap_${item.id}" class="sd-snap-thumb" alt="" width="96" height="68"/>`
-                +`</div>`
                 +`<div class="sd-snap-actions">`
-                    +`<button id="run_snap_${item.id}" type="button" class="sd-btn sd-btn-accent sd-snap-action sd-snap-run">Run</button>`
                     +`<div class="dropdown">`
                         +`<button id="more_snap_${item.id}" type="button" class="btn btn-sm icon sd-icon-btn sd-dropdown dropdown-toggle sd-snap-action sd-snap-more" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false" aria-label="More">${more_icon}</button>`
                         +`<div class="dropdown-menu dropdown-menu-right" aria-labelledby="more_snap_${item.id}">`
@@ -372,15 +371,12 @@ async function load_browser(datasource_name: any, command: any="feeds", silent: 
         return the_html;
     }
 
-    /** Bind click/thumb handlers for one already-appended snapshot row. */
+    /** Bind menu/thumb handlers for one already-appended snapshot row. */
     var bind_snapshot_row = function(app_title: any, snap_item: any) {
         var canvas_id= "img_snap_"+snap_item.id;
-        var run_id= "run_snap_"+snap_item.id;
         var more_id= "more_snap_"+snap_item.id;
         var like_id= "like_snap_"+snap_item.id;
-        var row_el = document.getElementById("card_snap_"+snap_item.id);
         var canvas = document.getElementById(canvas_id);
-        var run_btn = document.getElementById(run_id);
         var more_btn = document.getElementById(more_id);
         var like_btn = document.getElementById(like_id);
         var menu = more_btn && more_btn.parentElement
@@ -420,19 +416,6 @@ async function load_browser(datasource_name: any, command: any="feeds", silent: 
             hide_all_tooltips();
         };
 
-        if(run_btn != null)
-        {
-            run_btn.onclick = function(ev: any) {
-                ev.stopPropagation();
-                load_snap(snap_item.id);
-            };
-        }
-        if(more_btn != null)
-        {
-            more_btn.onclick = function(ev: any) {
-                ev.stopPropagation();
-            };
-        }
         if(menu)
         {
             menu.querySelectorAll('a.dropdown-item[data-snap-action]').forEach(function(link: any){
@@ -467,23 +450,6 @@ async function load_browser(datasource_name: any, command: any="feeds", silent: 
             };
         }
 
-        if(row_el != null)
-        {
-            row_el.onclick = function(ev: any) {
-                var t = ev && ev.target;
-                if(t && t.closest && t.closest('.sd-snap-actions')) return;
-                let id = this.getAttribute('data-snap-id');
-                load_snap(id);
-            };
-            row_el.onkeydown = function(ev: any) {
-                if(ev.key === 'Enter' || ev.key === ' ')
-                {
-                    ev.preventDefault();
-                    let id = this.getAttribute('data-snap-id');
-                    load_snap(id);
-                }
-            };
-        }
         collector.draw_item_into_img(app_title, canvas, snap_item);
     }
 

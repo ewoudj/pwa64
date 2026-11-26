@@ -1308,11 +1308,12 @@ button[id^="detail_run"] {
     padding-right: 0;
     max-width: 100%;
 }
-.sd-state-list .sd-snap-row {
-    cursor: pointer;
-}
+.sd-state-list .sd-snap-row,
 .sd-state-list .sd-media-row {
     cursor: default;
+}
+.sd-state-list .sd-snap-row {
+    gap: 0.75rem;
 }
 .sd-state-list .sd-snap-control,
 .sd-state-list .sd-media-control {

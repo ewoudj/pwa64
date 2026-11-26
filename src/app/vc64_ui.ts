@@ -3526,7 +3526,7 @@ function InitWrappers() {
             var t = ev.target as Element | null;
             if(!t || !t.closest) return;
             var hit = t.closest(
-                'button, a.dropdown-item, input, select, textarea, [tabindex="0"], .sd-nav-item, .sd-snap-row'
+                'button, a.dropdown-item, input, select, textarea, [tabindex="0"], .sd-nav-item'
             ) as HTMLElement | null;
             if(!hit || sd_is_disabled(hit)) return;
             if(hit.getAttribute('tabindex') === '-1') return;
