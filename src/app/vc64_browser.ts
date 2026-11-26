@@ -222,7 +222,6 @@ async function load_media_library(_silent: any = true)
             +`</div>`
             +`<div class="sd-row-control sd-media-control">`
                 +`<div class="sd-media-actions">`
-                    +`<button id="play_media_${item.id}" type="button" class="sd-btn sd-btn-accent sd-media-action sd-media-run">Run</button>`
                     +`<div class="dropdown">`
                         +`<button id="more_media_${item.id}" type="button" class="btn btn-sm icon sd-icon-btn sd-dropdown dropdown-toggle sd-media-action sd-media-more" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false" aria-label="More">${more_icon}</button>`
                         +`<div class="dropdown-menu dropdown-menu-right" aria-labelledby="more_media_${item.id}">`
@@ -238,18 +237,10 @@ async function load_media_library(_silent: any = true)
     for(var j=0; j<rows.length; j++)
     {
         (function(media_item: any){
-            var play_btn = document.getElementById('play_media_' + media_item.id);
             var more_btn = document.getElementById('more_media_' + media_item.id);
             var menu = more_btn && more_btn.parentElement
                 ? more_btn.parentElement.querySelector('.dropdown-menu')
                 : null;
-            if(play_btn)
-            {
-                play_btn.onclick = function(ev: any){
-                    ev.stopPropagation();
-                    load_media_file_by_id(media_item.id);
-                };
-            }
             if(menu)
             {
                 menu.querySelectorAll('a.dropdown-item[data-media-action]').forEach(function(link: any){
