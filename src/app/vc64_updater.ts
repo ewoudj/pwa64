@@ -50,14 +50,14 @@ function register_updater()
                 if (!base.includes('update available')) {
                     nav.setAttribute('aria-label', `${base} — update available`);
                 }
-                nav.setAttribute('title', 'Updates — update available');
+                nav.removeAttribute('title');
             }
         } else {
             badge.hidden = true;
             badge.setAttribute('aria-hidden', 'true');
             if (nav) {
                 nav.setAttribute('aria-label', 'Updates');
-                nav.setAttribute('title', 'Updates');
+                nav.removeAttribute('title');
             }
         }
     }

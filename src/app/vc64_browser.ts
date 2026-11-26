@@ -207,7 +207,7 @@ async function load_system_recent_media(_silent: any = true)
             +`</div>`
             +`<div class="sd-row-control sd-media-control">`
                 +`<div class="sd-media-actions">`
-                    +`<button id="play_system_media_${item.id}" type="button" class="btn btn-sm icon sd-icon-btn sd-media-action sd-media-play" aria-label="Load file" title="Load">${play_icon}</button>`
+                    +`<button id="play_system_media_${item.id}" type="button" class="btn btn-sm icon sd-icon-btn sd-media-action sd-media-play" aria-label="Load file">${play_icon}</button>`
                 +`</div>`
             +`</div>`
             +`</div>`;
@@ -271,8 +271,8 @@ async function load_media_library(_silent: any = true)
             +`</div>`
             +`<div class="sd-row-control sd-media-control">`
                 +`<div class="sd-media-actions">`
-                    +`<button id="play_media_${item.id}" type="button" class="btn btn-sm icon sd-icon-btn sd-media-action sd-media-play" aria-label="Load file" title="Load">${play_icon}</button>`
-                    +`<button id="delete_media_${item.id}" type="button" class="btn btn-sm icon sd-icon-btn sd-media-action sd-media-delete" aria-label="Delete file" title="Delete">${trash_icon}</button>`
+                    +`<button id="play_media_${item.id}" type="button" class="btn btn-sm icon sd-icon-btn sd-media-action sd-media-play" aria-label="Load file">${play_icon}</button>`
+                    +`<button id="delete_media_${item.id}" type="button" class="btn btn-sm icon sd-icon-btn sd-media-action sd-media-delete" aria-label="Delete file">${trash_icon}</button>`
                 +`</div>`
             +`</div>`
             +`</div>`;
@@ -368,11 +368,11 @@ async function load_browser(datasource_name: any, command: any="feeds", silent: 
                 +`<div class="sd-snap-actions">`;
         if(collector.can_export(app_title, item.id))
         {
-            the_html += '<button id="export_snap_'+item.id+'" type="button" class="btn btn-sm icon sd-icon-btn sd-snap-action sd-snap-export" aria-label="Download snapshot" title="Download">'+export_icon+'</button>';
+            the_html += '<button id="export_snap_'+item.id+'" type="button" class="btn btn-sm icon sd-icon-btn sd-snap-action sd-snap-export" aria-label="Download snapshot">'+export_icon+'</button>';
         }
         if(collector.can_delete(app_title, item.id))
         {
-            the_html += '<button id="delete_snap_'+item.id+'" type="button" class="btn btn-sm icon sd-icon-btn sd-snap-action sd-snap-delete" aria-label="Delete snapshot" title="Delete">'+trash_icon+'</button>';
+            the_html += '<button id="delete_snap_'+item.id+'" type="button" class="btn btn-sm icon sd-icon-btn sd-snap-action sd-snap-delete" aria-label="Delete snapshot">'+trash_icon+'</button>';
         }
         if(collector.can_like(app_title, item))
         {

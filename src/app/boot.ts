@@ -124,6 +124,5 @@
       //ready function
       $(function () {
         $('[data-toggle="popover"]').popover();
-        //$('[data-toggle="tooltip"]').tooltip();
-        $("body").tooltip({selector: '[data-toggle="tooltip"]'});
+        // Tooltips disabled — native/Bootstrap tips overlap and add nothing.
       });

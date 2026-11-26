@@ -80,13 +80,13 @@
 
 
     <!-- Floating chrome: pause opens full-screen menu; Resume lives in the sidebar; keyboard stays independent -->
-    <button id="button_show_menu" type="button" class="btn btn-sm icon" data-toggle="tooltip" data-placement="bottom" title="menu" aria-label="menu" aria-expanded="false">
+    <button id="button_show_menu" type="button" class="btn btn-sm icon" aria-label="menu" aria-expanded="false">
       <svg class="bi bi-pause-fill" width="1.6em" height="auto" viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
         <path d="M5.5 3.5A1.5 1.5 0 0 1 7 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5zm5 0A1.5 1.5 0 0 1 12 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5z"/>
       </svg>
     </button>
 
-    <button id="button_keyboard" class="btn btn-sm icon mr-0" type="button" data-toggle="tooltip" data-placement="top" title="virtual keyboard">
+    <button id="button_keyboard" class="btn btn-sm icon mr-0" type="button" aria-label="virtual keyboard">
       <svg class="bi bi-type" width="2.2em" height="auto" viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
         <path d="M14 5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h12zM2 4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H2z"/><path d="M13 10.25a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25v-.5zm0-2a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25v-.5zm-5 0A.25.25 0 0 1 8.25 8h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 8 8.75v-.5zm2 0a.25.25 0 0 1 .25-.25h1.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-1.5a.25.25 0 0 1-.25-.25v-.5zm1 2a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25v-.5zm-5-2A.25.25 0 0 1 6.25 8h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 6 8.75v-.5zm-2 0A.25.25 0 0 1 4.25 8h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 4 8.75v-.5zm-2 0A.25.25 0 0 1 2.25 8h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 2 8.75v-.5zm11-2a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25v-.5zm-2 0a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25v-.5zm-2 0A.25.25 0 0 1 9.25 6h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 9 6.75v-.5zm-2 0A.25.25 0 0 1 7.25 6h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 7 6.75v-.5zm-2 0A.25.25 0 0 1 5.25 6h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 5 6.75v-.5zm-3 0A.25.25 0 0 1 2.25 6h1.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-1.5A.25.25 0 0 1 2 6.75v-.5zm0 4a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25v-.5zm2 0a.25.25 0 0 1 .25-.25h5.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-5.5a.25.25 0 0 1-.25-.25v-.5z"/>
       </svg>
@@ -95,59 +95,61 @@
     <div class="collapse" id="navbar" tabindex="-1">
 <div class="sd-settings" id="navgrid">
   <nav class="sd-sidebar" aria-label="Settings sections">
-    <button type="button" id="button_resume" class="sd-nav-item sd-nav-resume" aria-label="Resume" title="Resume">
+    <button type="button" id="button_resume" class="sd-nav-item sd-nav-resume" aria-label="Resume">
   <svg class="sd-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.25 6.2v11.6c0 .7.75 1.13 1.35.78l9.2-5.8a.9.9 0 0 0 0-1.56l-9.2-5.8a.9.9 0 0 0-1.35.78Z"/></svg>
   <span class="sd-nav-label">Resume</span>
 </button>
-    <button type="button" class="sd-nav-item active" data-sd-section="system" aria-label="System" title="System">
+    <button type="button" class="sd-nav-item active" data-sd-section="system" aria-label="System">
   <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5h-4.3l1.4 2.5H16a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2h1.4L10.8 16H6.5A2.5 2.5 0 0 1 4 13.5v-7Z" stroke="currentColor" stroke-width="1.5"/><path d="M7 8.5h10M7 11.5h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
   <span class="sd-nav-label">System</span>
-</button><button type="button" class="sd-nav-item" data-sd-section="media" aria-label="Media" title="Media">
+</button><button type="button" class="sd-nav-item" data-sd-section="media" aria-label="Media">
   <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4.5h9.2L18.5 7.8V19A1.5 1.5 0 0 1 17 20.5H7A1.5 1.5 0 0 1 5.5 19V6A1.5 1.5 0 0 1 7 4.5H6Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.5 4.5v3.25h6V4.5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><rect x="8" y="12.25" width="8" height="5.75" rx="1" stroke="currentColor" stroke-width="1.5"/></svg>
   <span class="sd-nav-label">Media</span>
-</button><button type="button" class="sd-nav-item" data-sd-section="state" aria-label="State" title="State">
+</button><button type="button" class="sd-nav-item" data-sd-section="state" aria-label="State">
   <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="7.5" width="14" height="11" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M5 10H3.75A1.25 1.25 0 0 1 2.5 8.75v-2A1.25 1.25 0 0 1 3.75 5.5h13A1.25 1.25 0 0 1 18 6.75V8.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M9 12.5h6M9 15.5h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
   <span class="sd-nav-label">State</span>
-</button><button type="button" class="sd-nav-item" data-sd-section="display" aria-label="Display" title="Display">
+</button><button type="button" class="sd-nav-item" data-sd-section="display" aria-label="Display">
   <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M8 19.5h8M12 16.5v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
   <span class="sd-nav-label">Display</span>
-</button><button type="button" class="sd-nav-item" data-sd-section="audio" aria-label="Audio" title="Audio">
+</button><button type="button" class="sd-nav-item" data-sd-section="audio" aria-label="Audio">
   <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 9.5v5h3.2L12.5 18V6L7.7 9.5H4.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M15.2 9.2a3.2 3.2 0 0 1 0 5.6M17.5 7a5.5 5.5 0 0 1 0 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
   <span class="sd-nav-label">Audio</span>
-</button><button type="button" class="sd-nav-item" data-sd-section="input" aria-label="Input" title="Input">
+</button><button type="button" class="sd-nav-item" data-sd-section="input" aria-label="Input">
   <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="6.5" width="19" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M7.5 13.5h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
   <span class="sd-nav-label">Input</span>
-</button><button type="button" class="sd-nav-item" data-sd-section="controllers" aria-label="Controllers" title="Controllers">
+</button><button type="button" class="sd-nav-item" data-sd-section="controllers" aria-label="Controllers">
   <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.2 8.5h7.6c2.4 0 4.2 2.2 3.7 4.5l-.7 3.2A2.8 2.8 0 0 1 16.1 18h-1.3l-1.5-2H10.7l-1.5 2H7.9a2.8 2.8 0 0 1-2.7-1.8l-.7-3.2C4 10.7 5.8 8.5 8.2 8.5Z" stroke="currentColor" stroke-width="1.5"/><path d="M8.5 12.5h2M9.5 11.5v2M15 12h.01M16.5 11h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
   <span class="sd-nav-label">Controllers</span>
-</button><button type="button" class="sd-nav-item" data-sd-section="drives" aria-label="Drives" title="Drives">
+</button><button type="button" class="sd-nav-item" data-sd-section="drives" aria-label="Drives">
   <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="3.5" y="13.5" width="17" height="5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M16.5 8h.01M16.5 16h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
   <span class="sd-nav-label">Drives</span>
-</button><button type="button" class="sd-nav-item" data-sd-section="performance" aria-label="Performance" title="Performance">
+</button><button type="button" class="sd-nav-item" data-sd-section="performance" aria-label="Performance">
   <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 19a7 7 0 1 0-7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12 12l4-4M5 19l3-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>
   <span class="sd-nav-label">Performance</span>
-</button><button type="button" class="sd-nav-item" data-sd-section="firmware" aria-label="Firmware" title="Firmware">
+</button><button type="button" class="sd-nav-item" data-sd-section="firmware" aria-label="Firmware">
   <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9 4.5v2.5M12 4.5v2.5M15 4.5v2.5M9 17v2.5M12 17v2.5M15 17v2.5M4.5 9h2.5M4.5 12h2.5M4.5 15h2.5M17 9h2.5M17 12h2.5M17 15h2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
   <span class="sd-nav-label">Firmware</span>
-</button><button type="button" class="sd-nav-item" data-sd-section="updates" aria-label="Updates" title="Updates">
+</button><button type="button" class="sd-nav-item" data-sd-section="updates" aria-label="Updates">
   <span class="sd-nav-icon-wrap">
     <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 0 0-12.85-5.25M4.5 12a7.5 7.5 0 0 0 12.85 5.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M6.75 3.5v4.25H11M17.25 20.5v-4.25H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <span id="updates_nav_badge" class="sd-nav-update-badge" hidden aria-hidden="true">!</span>
   </span>
   <span class="sd-nav-label">Updates</span>
-</button><button type="button" class="sd-nav-item" data-sd-section="about" aria-label="About" title="About">
+</button><button type="button" class="sd-nav-item" data-sd-section="about" aria-label="About">
   <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.25" stroke="currentColor" stroke-width="1.5"/><path d="M12 10.5v5M12 8.2h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
   <span class="sd-nav-label">About</span>
 </button>
   </nav>
   <div class="sd-content">
     <div class="sd-search" role="search">
-      <svg class="sd-search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <circle cx="11" cy="11" r="6.25" stroke="currentColor" stroke-width="1.75"/>
-        <path d="M16.2 16.2 20 20" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
-      </svg>
-      <label class="sr-only" for="sd_section_search">Search settings</label>
-      <input id="sd_section_search" class="sd-search-input" type="search" placeholder="Search" autocomplete="off" spellcheck="false" enterkeyhint="search">
+      <div class="sd-search-field">
+        <svg class="sd-search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.25" stroke="currentColor" stroke-width="1.75"/>
+          <path d="M16.2 16.2 20 20" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+        </svg>
+        <label class="sr-only" for="sd_section_search">Search settings</label>
+        <input id="sd_section_search" class="sd-search-input" type="search" placeholder="Search" autocomplete="off" spellcheck="false" enterkeyhint="search">
+      </div>
     </div>
     <section class="sd-panel active" id="sd-section-system" data-sd-section="system">
   <h2 class="sd-title">System</h2>
@@ -157,7 +159,7 @@
     <div class="sd-row-desc">Run .g64, .d64, .t64, .crt, .prg, .tap, .vc64, .zip</div>
   </div>
   <div class="sd-row-control"><form id="theRunFileInput">
-        <button type="button" id="button_run_file" class="sd-btn sd-btn-accent" title="Run a media file">File…</button>
+        <button type="button" id="button_run_file" class="sd-btn sd-btn-accent">File…</button>
         <input id="run_filedialog" name="theRunFileDialog" type="file" style="position:absolute;left:-9999px;" accept=".g64,.d64,.t64,.crt,.prg,.tap,.vc64,.zip" >
       </form></div>
 </div>
@@ -197,7 +199,7 @@
   </div>
   <div class="sd-row-control">
     <div class="dropdown">
-      <button id="button_port1" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="game port 1">none</button>
+      <button id="button_port1" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">none</button>
       <div id="choose_port1" class="dropdown-menu dropdown-menu-right" aria-labelledby="button_port1">
         <a class="dropdown-item" href="#" data-value="none">none</a>
         <a class="dropdown-item" href="#" data-value="keys">cursor key (move) space (fire)</a>
@@ -215,7 +217,7 @@
   </div>
   <div class="sd-row-control">
     <div class="dropdown">
-      <button id="button_port2" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="game port 2">none</button>
+      <button id="button_port2" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">none</button>
       <div id="choose_port2" class="dropdown-menu dropdown-menu-right" aria-labelledby="button_port2">
         <a class="dropdown-item" href="#" data-value="none">none</a>
         <a class="dropdown-item" href="#" data-value="keys">cursor key (move) space (fire)</a>
@@ -235,8 +237,8 @@
     <div class="sd-row-desc" id="disk_drive8_name">No disk</div>
   </div>
   <div class="sd-row-control">
-    <button type="button" id="button_eject_drive8" class="sd-btn" title="eject disk in drive 8">Eject</button>
-    <button type="button" id="button_export_disk8" class="sd-btn" title="export the current state of disk in drive 8">Download</button>
+    <button type="button" id="button_eject_drive8" class="sd-btn">Eject</button>
+    <button type="button" id="button_export_disk8" class="sd-btn">Download</button>
   </div>
 </div><div class="sd-row" id="disk_drive9_row" hidden>
   <div class="sd-row-text">
@@ -244,8 +246,8 @@
     <div class="sd-row-desc" id="disk_drive9_name">No disk</div>
   </div>
   <div class="sd-row-control">
-    <button type="button" id="button_eject_drive9" class="sd-btn" title="eject disk in drive 9">Eject</button>
-    <button type="button" id="button_export_disk9" class="sd-btn" title="export the current state of disk in drive 9">Download</button>
+    <button type="button" id="button_eject_drive9" class="sd-btn">Eject</button>
+    <button type="button" id="button_export_disk9" class="sd-btn">Download</button>
   </div>
 </div><div class="sd-row" id="tape_device_row">
   <div class="sd-row-text">
@@ -253,8 +255,8 @@
     <div class="sd-row-desc" id="tape_device_name">Empty</div>
   </div>
   <div class="sd-row-control">
-    <button type="button" id="button_eject_tape" class="sd-btn" title="eject tape">Eject</button>
-    <button type="button" id="button_export_tape" class="sd-btn" title="download the tape currently in the datasette">Download</button>
+    <button type="button" id="button_eject_tape" class="sd-btn">Eject</button>
+    <button type="button" id="button_export_tape" class="sd-btn">Download</button>
   </div>
 </div><div class="sd-row" id="cart_device_row">
   <div class="sd-row-text">
@@ -262,8 +264,8 @@
     <div class="sd-row-desc" id="cart_device_name">Empty</div>
   </div>
   <div class="sd-row-control">
-    <button type="button" id="button_eject_cart" class="sd-btn" title="eject cartridge">Eject</button>
-    <button type="button" id="button_export_cart" class="sd-btn" title="download the cartridge currently attached">Download</button>
+    <button type="button" id="button_eject_cart" class="sd-btn">Eject</button>
+    <button type="button" id="button_export_cart" class="sd-btn">Download</button>
   </div>
 </div></div>
   <div class="sd-group"><div class="sd-group-title">FILES</div><div class="sd-row ">
@@ -272,7 +274,7 @@
     <div class="sd-row-desc">Upload .g64, .d64, .t64, .crt, .prg, .tap, .vc64, .zip</div>
   </div>
   <div class="sd-row-control"><form id="theFileInput">
-        <button type="button" id="button_upload_file" class="sd-btn sd-btn-accent" title="Upload a media file">Upload</button>
+        <button type="button" id="button_upload_file" class="sd-btn sd-btn-accent">Upload</button>
         <input id="filedialog" name="theFileDialog" type="file" style="position:absolute;left:-9999px;" accept=".g64,.d64,.t64,.crt,.prg,.tap,.vc64,.zip" >
       </form></div>
 </div></div>
@@ -641,7 +643,7 @@
     <div class="sd-row-label">Action buttons</div>
     <div class="sd-row-desc">Create and edit on-screen action buttons</div>
   </div>
-  <div class="sd-row-control"><button id="button_custom_key" class="btn btn-sm icon sd-icon-btn" type="button" data-toggle="tooltip" data-placement="top" title="action buttons">
+  <div class="sd-row-control"><button id="button_custom_key" class="btn btn-sm icon sd-icon-btn" type="button" aria-label="action buttons">
         <svg width="1.6em" height="auto" viewBox="0 0 16 16" class="bi bi-plus" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
           <path fill-rule="evenodd" d="M8 3.5a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-.5.5H4a.5.5 0 0 1 0-1h3.5V4a.5.5 0 0 1 .5-.5z"/>
           <path fill-rule="evenodd" d="M7.5 8a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 0 1H8.5V12a.5.5 0 0 1-1 0V8z"/>
@@ -845,11 +847,11 @@
   </div>
   <div class="sd-row-control">
     <div class="dropdown">
-      <button id="button_version" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="Installed versions" aria-label="Installed versions" data-value="">none</button>
+      <button id="button_version" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Installed versions" data-value="">none</button>
       <div id="choose_version" class="dropdown-menu dropdown-menu-right" aria-labelledby="button_version"></div>
     </div>
     <button type="button" id="activate_version" class="sd-btn" disabled>Activate</button>
-    <button type="button" id="remove_version" class="sd-btn" title="Remove selected version" aria-label="Remove selected version"><svg style="width:1.2em;height:1.2em" aria-hidden="true"><use xlink:href="img/sprites.svg#trash"/></svg></button>
+    <button type="button" id="remove_version" class="sd-btn" aria-label="Remove selected version"><svg style="width:1.2em;height:1.2em" aria-hidden="true"><use xlink:href="img/sprites.svg#trash"/></svg></button>
   </div>
 </div></div>
 </section><section class="sd-panel" id="sd-section-about" data-sd-section="about" hidden>
@@ -859,7 +861,7 @@
   <div>
     <div class="sd-row-label">PWA64</div>
     <div class="sd-row-desc">fork of vc64web / virtualC64 <span class="sd-core-badge">Core</span></div>
-    <a href="#" class="sd-sponsor" data-toggle="tooltip" data-placement="right" title="donate to the project" onclick="window.open('https://github.com/sponsors/vc64web','_blank');return false;">
+    <a href="#" class="sd-sponsor" onclick="window.open('https://github.com/sponsors/vc64web','_blank');return false;">
       <svg style="color:var(--red);width:1.0em;height:1.0em"><use xlink:href="img/sprites.svg#like_filled"></use></svg> Sponsor vc64web
     </a>
   </div>
@@ -947,7 +949,6 @@ The operators or creators of external web resources are soley responsible for th
                 <span class="input-group-text" id="inputGroup-sizing-default">app title</span>
               </div>
               <input id="input_app_title" type="text" spellcheck="false" class="form-control" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-default"
-              data-toggle="tooltip" data-placement="right" title="store in a snapshot browser row dedicated for this app title"
               >
             </div>
             
@@ -955,7 +956,7 @@ The operators or creators of external web resources are soley responsible for th
           <div class="modal-footer" style="align-items:baseline">
             <div class="justify-start">
               <div style="display:flex;flex-direction:column">
-            <button id="button_export_disk9_snapshot" type="button" class="btn btn-success ml-2" data-toggle="tooltip" data-placement="top" title="export the current state of disk in drive9">
+            <button id="button_export_disk9_snapshot" type="button" class="btn btn-success ml-2">
             <svg class="mr-2" style="margin-top:-7px" width="1.2em" height="1.2em" viewBox="0 0 16 16" class="bi bi-box-arrow-up" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
   <path fill-rule="evenodd" d="M3.5 6a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5v-8a.5.5 0 0 0-.5-.5h-2a.5.5 0 0 1 0-1h2A1.5 1.5 0 0 1 14 6.5v8a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 14.5v-8A1.5 1.5 0 0 1 3.5 5h2a.5.5 0 0 1 0 1h-2z"/>
   <path fill-rule="evenodd" d="M7.646.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 1.707V10.5a.5.5 0 0 1-1 0V1.707L5.354 3.854a.5.5 0 1 1-.708-.708l3-3z"/>
@@ -990,23 +991,23 @@ The operators or creators of external web resources are soley responsible for th
           </div>
           <div class="modal-footer flex-wrap justify-content-start" id="retro_shell_buttons" style="gap:6px">
             <div id="retro_shell_dpad">
-              <button type="button" class="btn btn-sm btn-secondary" data-rsh="up" title="history back" style="grid-area:up">&#9650;</button>
-              <button type="button" class="btn btn-sm btn-secondary" data-rsh="left" title="cursor left" style="grid-area:left">&#9664;</button>
-              <button type="button" class="btn btn-sm btn-secondary" data-rsh="down" title="history forward" style="grid-area:down">&#9660;</button>
-              <button type="button" class="btn btn-sm btn-secondary" data-rsh="right" title="cursor right" style="grid-area:right">&#9654;</button>
+              <button type="button" class="btn btn-sm btn-secondary" data-rsh="up" style="grid-area:up">&#9650;</button>
+              <button type="button" class="btn btn-sm btn-secondary" data-rsh="left" style="grid-area:left">&#9664;</button>
+              <button type="button" class="btn btn-sm btn-secondary" data-rsh="down" style="grid-area:down">&#9660;</button>
+              <button type="button" class="btn btn-sm btn-secondary" data-rsh="right" style="grid-area:right">&#9654;</button>
             </div>
             <div class="rsh-btn-row">
               <button type="button" class="btn btn-sm btn-secondary" style="font-size:large"
-               data-rsh="home" title="line start (Home)">&#8676;</button>
-              <button type="button" class="btn btn-sm btn-secondary" style="font-size:large" data-rsh="end" title="line end (End)">&#8677;</button>
+               data-rsh="home">&#8676;</button>
+              <button type="button" class="btn btn-sm btn-secondary" style="font-size:large" data-rsh="end">&#8677;</button>
             </div>
             <div class="rsh-btn-row">
-              <button type="button" class="btn btn-sm btn-secondary" data-rsh="clear" title="clear console">clear</button>
-              <button type="button" class="btn btn-sm btn-secondary" data-rsh="backspace" title="delete">&#9003;</button>
+              <button type="button" class="btn btn-sm btn-secondary" data-rsh="clear">clear</button>
+              <button type="button" class="btn btn-sm btn-secondary" data-rsh="backspace">&#9003;</button>
             </div>
             <div class="rsh-btn-row">
-              <button type="button" class="btn btn-sm btn-secondary" data-rsh="tab" title="tab / autocomplete">tab</button>
-              <button type="button" class="btn btn-sm btn-primary" data-rsh="return" title="return">&#9166;</button>
+              <button type="button" class="btn btn-sm btn-secondary" data-rsh="tab">tab</button>
+              <button type="button" class="btn btn-sm btn-primary" data-rsh="return">&#9166;</button>
             </div>
           </div>
         </div>
@@ -1378,8 +1379,7 @@ The operators or creators of external web resources are soley responsible for th
       //ready function
       $(function () {
         $('[data-toggle="popover"]').popover();
-        //$('[data-toggle="tooltip"]').tooltip();
-        $("body").tooltip({selector: '[data-toggle="tooltip"]'});
+        // Tooltips disabled — native/Bootstrap tips overlap and add nothing.
       });
 
     </script>

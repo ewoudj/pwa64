@@ -2891,7 +2891,6 @@ function InitWrappers() {
     add_click("button_keyboard", function(){
         $('#virtual_keyboard').collapse('toggle');
         setTimeout( scaleVMCanvas, 500);
-        setTimeout( hide_all_tooltips, 1000);
     });
 
 
@@ -2915,15 +2914,14 @@ function InitWrappers() {
         btn.innerHTML = menu_toggle_pause_svg;
         btn.setAttribute("aria-expanded", menu_open ? "true" : "false");
         btn.setAttribute("aria-label", "menu");
-        $(btn).attr("title", "menu").attr("data-original-title", "menu");
+        btn.removeAttribute("title");
+        btn.removeAttribute("data-original-title");
     };
 
     // SteamOS settings: left section nav
     var steamos_active_section = 'system';
 
     $('#navbar').on('hide.bs.collapse', function () {
-        //close all open tooltips on hiding navbar
-        hide_all_tooltips();
         if(steamos_active_section === 'state' && is_running())
         {
             try{wasm_run();} catch (e: any) {}
@@ -5372,8 +5370,6 @@ $('#choose_vic_rev a').click(function ()
             `;
             }
 
-            $('#select_other_group').tooltip('hide');
-
             if($("#other_buttons").html().length==0)
             {
                 $("#other_buttons").html(`
@@ -5386,7 +5382,7 @@ $('#choose_vic_rev a').click(function ()
                     <div style="width:100%;display:flex;justify-content:center">
                         <select onclick="event.stopPropagation();" id="select_other_group" 
                             style="width:95%"
-                            class="custom-select" data-placement="left" data-toggle="tooltip" title="action button group">
+                            class="custom-select" aria-label="action button group">
                         ${other_groups}
                         </select>
                     </div>
@@ -6637,8 +6633,7 @@ function emit_key(the_key: any, type_first_key_time: any=200, release_delay_in_m
 
 function hide_all_tooltips()
 {
-    //close all open tooltips
-    $('[data-toggle="tooltip"]').tooltip('hide');
+    // Tooltips removed from the UI; keep a no-op for any leftover call sites.
 }
     
 add_pencil_support = (element: any) => {
