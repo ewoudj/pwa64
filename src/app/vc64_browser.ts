@@ -83,13 +83,6 @@ function setup_media_library_interface()
     var search_el = document.getElementById('media_search') as HTMLInputElement | null;
     var search_symbol = document.getElementById('media_search_symbol');
     var search_clear = document.getElementById('media_search_clear') as HTMLButtonElement | null;
-    var more_btn = document.getElementById('button_system_media_more');
-    if(more_btn)
-    {
-        more_btn.addEventListener('click', function(){
-            try { steamos_show_section('media'); } catch (e: any) { console.error(e); }
-        });
-    }
     if(!search_el) return;
 
     var sync_search_clear = function(){
@@ -160,7 +153,7 @@ async function load_media_file_by_id(the_id: any)
             : new Uint8Array(record.data);
         file_slot_file_name = record.name;
         file_slot_file = bytes;
-        // Same as System → Run file: skip options dialog; force reset+load+run; close settings.
+        // Same as Media → Run file: skip options dialog; force reset+load+run; close settings.
         run_file_without_options_dialog();
         try { $('#navbar').collapse('hide'); } catch (e: any) {}
         // Refresh lists so last-used / last-run order updates without a wait flash.

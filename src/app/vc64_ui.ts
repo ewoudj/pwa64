@@ -969,7 +969,7 @@ function get_side_number(filename) {
     return entry ? entry.side : 0;
 }
 
-// 'upload' = Media → Upload file (dialog as before); 'run' = System → Run file (auto run, no options dialog).
+// 'upload' = Media → Upload file (dialog as before); 'run' = Media → Run file (auto run, no options dialog).
 file_pick_intent = 'upload';
 // When true, disk/tape option modal is skipped and auto reset/load/run stay forced on.
 force_run_file_autos = false;
@@ -2946,10 +2946,10 @@ function InitWrappers() {
         if(steamos_active_section === 'media')
         {
             try { load_media_library(true); } catch (e: any) { console.error(e); }
+            try { load_system_recent_media(true); } catch (e: any) { console.error(e); }
         }
         if(steamos_active_section === 'system')
         {
-            try { load_system_recent_media(true); } catch (e: any) { console.error(e); }
             try { refresh_disk_drive_rows(); } catch (e: any) { console.error(e); }
         }
         try { sd_start_gamepad_nav(); } catch (e: any) {}
@@ -2988,10 +2988,10 @@ function InitWrappers() {
         if(sectionId === 'media')
         {
             try { load_media_library(true); } catch (e: any) { console.error(e); }
+            try { load_system_recent_media(true); } catch (e: any) { console.error(e); }
         }
         if(sectionId === 'system')
         {
-            try { load_system_recent_media(true); } catch (e: any) { console.error(e); }
             try { refresh_disk_drive_rows(); } catch (e: any) { console.error(e); }
         }
         if(sectionId === 'drives' || sectionId === 'performance' || sectionId === 'about')
