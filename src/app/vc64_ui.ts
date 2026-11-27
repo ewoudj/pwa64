@@ -2911,7 +2911,7 @@ function InitWrappers() {
     set_menu_toggle_icon = function(menu_open: any) {
         const btn = document.getElementById("button_show_menu");
         if(!btn) return;
-        // Pause chrome only; Resume is a sidebar nav item while the panel is open.
+        // Pause chrome only; Resume lives in the settings top toolbar while the panel is open.
         btn.innerHTML = menu_toggle_pause_svg;
         btn.setAttribute("aria-expanded", menu_open ? "true" : "false");
         btn.setAttribute("aria-label", "menu");
@@ -3167,7 +3167,11 @@ function InitWrappers() {
     var sd_zone_of = function(el: any)
     {
         if(!el) return 'content';
-        if(el.closest && el.closest('.sd-sidebar')) return 'sidebar';
+        if(el.closest && (
+            el.closest('.sd-sidebar') ||
+            el.closest('.sd-toolbar-resume') ||
+            (el.classList && el.classList.contains('sd-nav-resume'))
+        )) return 'sidebar';
         if(sd_open_dropdown_menu() && el.closest && el.closest('.dropdown-menu')) return 'dropdown';
         return 'content';
     };

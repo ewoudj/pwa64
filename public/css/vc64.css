@@ -375,7 +375,7 @@ body.menu-panel-open #button_keyboard {
 #navgrid.sd-settings,
 .sd-settings {
     display: flex;
-    flex-direction: row;
+    flex-direction: column;
     align-items: stretch;
     width: 100%;
     height: 100%;
@@ -383,6 +383,32 @@ body.menu-panel-open #button_keyboard {
     max-width: none;
     margin: 0;
     gap: 0;
+}
+
+/* Top toolbar: Resume + search stay fixed; only body columns scroll. */
+.sd-toolbar {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    min-width: 0;
+    z-index: 2;
+}
+.sd-toolbar-resume {
+    flex: 0 0 13.5rem;
+    width: 13.5rem;
+    box-sizing: border-box;
+    background: var(--sd-sidebar);
+    border-right: 1px solid rgba(255,255,255,0.04);
+    padding-left: env(safe-area-inset-left, 0px);
+}
+.sd-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
 }
 
 .sd-sidebar {
@@ -394,8 +420,8 @@ body.menu-panel-open #button_keyboard {
     overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    /* Top inset lives on sticky Resume so nav can slide under it.
-       No horizontal inset: .sd-nav-item fills edge-to-edge. */
+    /* No horizontal inset: .sd-nav-item fills edge-to-edge.
+       Top inset lives on the toolbar Resume band above. */
     padding:
         0 0
         calc(env(safe-area-inset-bottom, 0px) + 0.75rem)
@@ -404,11 +430,8 @@ body.menu-panel-open #button_keyboard {
     border-right: 1px solid rgba(255,255,255,0.04);
 }
 
-/* Resume is a sidebar row (not a section); sticky header band; idle only. */
+/* Resume is toolbar chrome (not a section); same band as before; idle only. */
 .sd-nav-item.sd-nav-resume {
-    position: sticky;
-    top: 0;
-    z-index: 2;
     margin-top: 0;
     margin-bottom: 0;
     background: var(--sd-sidebar);
@@ -419,7 +442,6 @@ body.menu-panel-open #button_keyboard {
     box-sizing: border-box;
 }
 #button_resume.sd-nav-resume:is(:hover, :focus, :focus-visible, :active) {
-    /* Keep sticky band opaque so scrolling nav never shows through. */
     background: var(--sd-sidebar) !important;
     outline: none !important;
     box-shadow: none !important;
@@ -510,7 +532,7 @@ body.menu-panel-open #button_keyboard {
     overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    /* Top inset lives on sticky search so panels can slide under it. */
+    /* Top inset lives on the toolbar search band above. */
     padding:
         0 1.25rem
         calc(env(safe-area-inset-bottom, 0px) + 1.5rem)
@@ -518,18 +540,17 @@ body.menu-panel-open #button_keyboard {
     background: var(--sd-bg);
 }
 
-/* Shared section chrome: search above every panel. */
+/* Shared section chrome: search in the top toolbar above every panel. */
 .sd-search {
-    position: sticky;
-    top: 0;
-    z-index: 2;
+    flex: 1 1 auto;
+    min-width: 0;
     display: flex;
     align-items: center;
     width: auto;
     max-width: none;
     /* Same vertical band as .sd-nav-item / Resume; pad matches former content top. */
     min-height: calc(3rem + env(safe-area-inset-top, 0px) + 0.5rem + 0.1rem);
-    margin: 0 -1.25rem 0;
+    margin: 0;
     padding:
         calc(env(safe-area-inset-top, 0px) + 0.5rem + 0.1rem)
         1.25rem
@@ -537,7 +558,7 @@ body.menu-panel-open #button_keyboard {
     box-sizing: border-box;
     background: var(--sd-bg);
 }
-/* Icon is positioned inside the field wrapper, not the sticky pad. */
+/* Icon is positioned inside the field wrapper, not the toolbar pad. */
 .sd-search-field {
     position: relative;
     flex: 1 1 auto;
@@ -1075,6 +1096,7 @@ body.menu-panel-open #button_keyboard {
 
 /* Narrow / iPhone: sidebar collapses to Fluent icons only */
 @media (max-width: 720px) {
+    .sd-toolbar-resume,
     .sd-sidebar {
         flex: 0 0 3.6rem;
         width: 3.6rem;
@@ -1095,8 +1117,6 @@ body.menu-panel-open #button_keyboard {
         padding-right: 0.75rem;
     }
     .sd-search {
-        margin-left: -0.75rem;
-        margin-right: -0.75rem;
         padding-left: 0.75rem;
         padding-right: 0.75rem;
     }
