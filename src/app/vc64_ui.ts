@@ -832,6 +832,7 @@ last_zip_archive = null;
 used_side_numbers = []; // Track which side numbers have been used with their filenames
 // Live System → Devices group row subtitles (filename last inserted into each device).
 drive_disk_names = {8: '', 9: ''};
+drive_disk_bytes = {8: null, 9: null};
 tape_device_name = '';
 tape_device_bytes = null;
 cart_device_name = '';
@@ -860,6 +861,238 @@ function download_media_bytes(filename: any, bytes: any)
     a.remove();
 }
 
+export_disk_in_drive = function(drive: any)
+{
+    // Prefer the original inserted bytes (.d64/.g64) when still tracked.
+    try {
+        const tracked = drive_disk_bytes[drive];
+        const tracked_name = drive_disk_names[drive];
+        if(tracked && tracked.byteLength && tracked_name && /\.(d64|g64)$/i.test(String(tracked_name)))
+        {
+            download_media_bytes(tracked_name, tracked);
+            return;
+        }
+    } catch (e: any) {}
+
+    let d64_json = wasm_export_disk(drive);
+    let d64_obj = JSON.parse(d64_json);
+    let d64_buffer = new Uint8Array(Module.HEAPU8.buffer, d64_obj.address, d64_obj.size);
+    let filebuffer = d64_buffer.slice(0,d64_obj.size);
+    let blob_data = new Blob([filebuffer], {type: 'application/octet-binary'});
+    Module._wasm_delete_disk();
+
+    const url = window.URL.createObjectURL(blob_data);
+    const a = document.createElement('a');
+    a.style.display = 'none';
+    a.href = url;
+
+    let app_name = drive_disk_names[drive]
+        || $("#input_app_title").val()
+        || global_apptitle
+        || "disk";
+    let extension_pos = app_name.indexOf(".");
+    if(extension_pos >=0)
+    {
+        app_name = app_name.substring(0,extension_pos);
+    }
+    a.download = app_name+'.d64';
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+};
+
+device_insert_target = null;
+
+function device_disk_present(dn: any)
+{
+    try {
+        if(typeof wasm_has_disk === 'function')
+            return !!wasm_has_disk("drive"+dn);
+    } catch (e: any) {}
+    return !!drive_disk_names[dn];
+}
+
+function device_tape_present()
+{
+    try {
+        if(typeof wasm_has_tape === 'function')
+            return !!wasm_has_tape();
+    } catch (e: any) {}
+    return !!tape_device_name;
+}
+
+function device_cart_present()
+{
+    try {
+        if(typeof wasm_expansion_port_info === 'function')
+            return !!wasm_expansion_port_info();
+    } catch (e: any) {}
+    return !!cart_device_name;
+}
+
+function set_device_menu_media_actions(row: HTMLElement | null, present: boolean)
+{
+    if(!row) return;
+    const menu = row.querySelector('.dropdown-menu');
+    if(!menu) return;
+    menu.querySelectorAll('a.dropdown-item[data-device-action="eject"], a.dropdown-item[data-device-action="download"]').forEach(function(el: any){
+        if(present) el.removeAttribute('hidden');
+        else el.setAttribute('hidden', '');
+    });
+}
+
+function open_device_insert_picker(kind: string, drive?: number)
+{
+    const input = document.getElementById('device_insert_filedialog') as HTMLInputElement | null;
+    if(!input) return;
+    device_insert_target = { kind: kind, drive: drive };
+    if(kind === 'disk') input.accept = '.g64,.d64,application/octet-stream';
+    else if(kind === 'tape') input.accept = '.t64,.tap,application/octet-stream';
+    else input.accept = '.crt,application/octet-stream';
+    input.value = '';
+    input.click();
+}
+
+async function handle_device_insert_file(file: File)
+{
+    const target = device_insert_target;
+    device_insert_target = null;
+    if(!target || !file) return;
+
+    const name = String(file.name || '');
+    const ok =
+        (target.kind === 'disk' && /\.(g64|d64)$/i.test(name)) ||
+        (target.kind === 'tape' && /\.(t64|tap)$/i.test(name)) ||
+        (target.kind === 'cart' && /\.crt$/i.test(name));
+    if(!ok)
+    {
+        alert(
+            target.kind === 'disk' ? 'Please choose a .g64 or .d64 disk file.' :
+            target.kind === 'tape' ? 'Please choose a .t64 or .tap tape file.' :
+            'Please choose a .crt cartridge file.'
+        );
+        return;
+    }
+
+    try {
+        const arrayBuffer = await file.arrayBuffer();
+        const bytes = new Uint8Array(arrayBuffer);
+        file_slot_file_name = name;
+        file_slot_file = bytes;
+        try {
+            await save_media_file(name, bytes, false);
+        } catch (e: any) {
+            console.error(e);
+        }
+
+        force_run_file_autos = false;
+        $('#auto_reset').prop('checked', false);
+        $('#auto_load').prop('checked', false);
+        $('#auto_run').prop('checked', false);
+        $('#auto_press_play').prop('checked', false);
+        $('#div_zip_content').hide();
+        $('#button_eject_zip').hide();
+
+        if(target.kind === 'disk')
+            insert_file(target.drive || 8);
+        else
+            insert_file(0);
+        try { load_media_library(true); } catch (e: any) { console.error(e); }
+    } catch (e: any) {
+        console.error(e);
+        alert(e && e.message ? e.message : String(e));
+    }
+}
+
+function eject_device_disk(dn: number)
+{
+    try { wasm_eject_disk("drive"+dn); } catch (e: any) {}
+    drive_disk_names[dn] = '';
+    drive_disk_bytes[dn] = null;
+    refresh_disk_drive_rows();
+}
+
+function eject_device_tape()
+{
+    try {
+        if(typeof wasm_eject_tape === 'function') wasm_eject_tape();
+        else {
+            try { wasm_press_stop(); } catch (e: any) {}
+            try { wasm_rewind(); } catch (e: any) {}
+        }
+    } catch (e: any) {}
+    tape_device_name = '';
+    tape_device_bytes = null;
+    refresh_disk_drive_rows();
+}
+
+function eject_device_cart()
+{
+    try {
+        if(typeof wasm_detach_cartridge === 'function') wasm_detach_cartridge();
+    } catch (e: any) {}
+    cart_device_name = '';
+    cart_device_bytes = null;
+    refresh_disk_drive_rows();
+}
+
+function bind_device_more_menus()
+{
+    const input = document.getElementById('device_insert_filedialog') as HTMLInputElement | null;
+    if(input && !(input as any)._device_insert_bound)
+    {
+        (input as any)._device_insert_bound = true;
+        input.addEventListener('change', function() {
+            const file = input.files && input.files[0];
+            input.value = '';
+            if(file) handle_device_insert_file(file);
+            else device_insert_target = null;
+        });
+    }
+
+    document.querySelectorAll('.sd-row[data-device-kind]').forEach(function(row: any){
+        if(row._device_menu_bound) return;
+        row._device_menu_bound = true;
+        const menu = row.querySelector('.dropdown-menu');
+        if(!menu) return;
+        menu.querySelectorAll('a.dropdown-item[data-device-action]').forEach(function(link: any){
+            link.addEventListener('click', function(ev: any){
+                ev.preventDefault();
+                ev.stopPropagation();
+                const action = link.getAttribute('data-device-action');
+                const kind = row.getAttribute('data-device-kind') || '';
+                const drive = Number(row.getAttribute('data-device-drive') || 0);
+                try { hide_open_sd_dropdowns(); } catch (e: any) {}
+                if(action === 'insert')
+                {
+                    open_device_insert_picker(kind, drive || undefined);
+                }
+                else if(action === 'eject')
+                {
+                    if(kind === 'disk') eject_device_disk(drive);
+                    else if(kind === 'tape') eject_device_tape();
+                    else if(kind === 'cart') eject_device_cart();
+                }
+                else if(action === 'download')
+                {
+                    if(kind === 'disk')
+                    {
+                        if(device_disk_present(drive)) export_disk_in_drive(drive);
+                    }
+                    else if(kind === 'tape')
+                    {
+                        download_media_bytes(tape_device_name, tape_device_bytes);
+                    }
+                    else if(kind === 'cart')
+                    {
+                        download_media_bytes(cart_device_name, cart_device_bytes);
+                    }
+                }
+            });
+        });
+    });
+}
+
 refresh_disk_drive_rows = function() {
     let two_drives = false;
     try {
@@ -876,29 +1109,36 @@ refresh_disk_drive_rows = function() {
     for(const dn of [8, 9] as const)
     {
         let label = 'No disk';
+        let present = false;
         try {
             if(typeof wasm_has_disk === 'function' && wasm_has_disk("drive"+dn))
             {
+                present = true;
                 label = basename_media_label(drive_disk_names[dn]) || 'No disk';
             }
             else
             {
                 drive_disk_names[dn] = '';
+                drive_disk_bytes[dn] = null;
             }
         } catch (e: any) {
+            present = !!drive_disk_names[dn];
             label = basename_media_label(drive_disk_names[dn]) || 'No disk';
         }
         const el = document.getElementById('disk_drive'+dn+'_name');
         if(el) el.textContent = label;
+        set_device_menu_media_actions(document.getElementById('disk_drive'+dn+'_row'), present);
     }
 
     let tape_label = 'Empty';
+    let tape_present = false;
     try {
         const has_tape = (typeof wasm_has_tape === 'function')
             ? !!wasm_has_tape()
             : !!tape_device_name;
         if(has_tape)
         {
+            tape_present = true;
             tape_label = basename_media_label(tape_device_name) || 'Empty';
         }
         else
@@ -907,18 +1147,22 @@ refresh_disk_drive_rows = function() {
             tape_device_bytes = null;
         }
     } catch (e: any) {
+        tape_present = !!tape_device_name;
         tape_label = basename_media_label(tape_device_name) || 'Empty';
     }
     const tape_el = document.getElementById('tape_device_name');
     if(tape_el) tape_el.textContent = tape_label;
+    set_device_menu_media_actions(document.getElementById('tape_device_row'), tape_present);
 
     let cart_label = 'Empty';
+    let cart_present = false;
     try {
         const has_cart = (typeof wasm_expansion_port_info === 'function')
             ? !!wasm_expansion_port_info()
             : !!cart_device_name;
         if(has_cart)
         {
+            cart_present = true;
             cart_label = basename_media_label(cart_device_name) || 'Empty';
         }
         else
@@ -927,10 +1171,12 @@ refresh_disk_drive_rows = function() {
             cart_device_bytes = null;
         }
     } catch (e: any) {
+        cart_present = !!cart_device_name;
         cart_label = basename_media_label(cart_device_name) || 'Empty';
     }
     const cart_el = document.getElementById('cart_device_name');
     if(cart_el) cart_el.textContent = cart_label;
+    set_device_menu_media_actions(document.getElementById('cart_device_row'), cart_present);
 };
 
 // Function to scan all files and build used_side_numbers
@@ -3047,42 +3293,9 @@ function InitWrappers() {
         $('#navbar').collapse('hide');
     });
 
-    // Bind eject once (previously re-bound each time modal_settings opened)
-    for(var dn=8; dn<=9; dn++)
-    {
-        $('#button_eject_drive'+dn).off('click.steamos').on('click.steamos', function() {
-            let n = Number(this.id.at(-1));
-            wasm_eject_disk("drive"+n);
-            drive_disk_names[n] = '';
-            refresh_disk_drive_rows();
-        });
-    }
-    $('#button_eject_tape').off('click.steamos').on('click.steamos', function() {
-        try {
-            if(typeof wasm_eject_tape === 'function') wasm_eject_tape();
-            else {
-                try { wasm_press_stop(); } catch (e: any) {}
-                try { wasm_rewind(); } catch (e: any) {}
-            }
-        } catch (e: any) {}
-        tape_device_name = '';
-        tape_device_bytes = null;
-        refresh_disk_drive_rows();
-    });
-    $('#button_export_tape').off('click.steamos').on('click.steamos', function() {
-        download_media_bytes(tape_device_name, tape_device_bytes);
-    });
-    $('#button_eject_cart').off('click.steamos').on('click.steamos', function() {
-        try {
-            if(typeof wasm_detach_cartridge === 'function') wasm_detach_cartridge();
-        } catch (e: any) {}
-        cart_device_name = '';
-        cart_device_bytes = null;
-        refresh_disk_drive_rows();
-    });
-    $('#button_export_cart').off('click.steamos').on('click.steamos', function() {
-        download_media_bytes(cart_device_name, cart_device_bytes);
-    });
+    // Devices group: three-dot More menus (Insert / Eject / Download + Cancel chrome)
+    try { bind_device_more_menus(); } catch (e: any) { console.error(e); }
+    try { refresh_disk_drive_rows(); } catch (e: any) {}
 
     // ---- Settings multi-input focus navigation (keyboard / gamepad / touch) ----
     // Focus affordance is CSS :hover / :focus only — no extra rings.
@@ -4512,9 +4725,10 @@ $('.layer').change( function(event: any) {
                 if(drive >= 8 && loaded_name.match(/[.](d64|g64)$/i))
                 {
                     drive_disk_names[drive] = loaded_name;
+                    drive_disk_bytes[drive] = file_slot_file ? file_slot_file.slice(0) : null;
                     try { refresh_disk_drive_rows(); } catch (e: any) {}
                 }
-                else if(loaded_name.match(/[.]tap$/i))
+                else if(loaded_name.match(/[.](tap|t64)$/i))
                 {
                     tape_device_name = loaded_name;
                     tape_device_bytes = file_slot_file ? file_slot_file.slice(0) : null;
@@ -4705,36 +4919,6 @@ $('.layer').change( function(event: any) {
         }
     });
 
-    let export_disk_in_drive = function(drive: any) 
-    {
-        let d64_json = wasm_export_disk(drive);
-        let d64_obj = JSON.parse(d64_json);
-        let d64_buffer = new Uint8Array(Module.HEAPU8.buffer, d64_obj.address, d64_obj.size);
-        let filebuffer = d64_buffer.slice(0,d64_obj.size);
-        let blob_data = new Blob([filebuffer], {type: 'application/octet-binary'});
-        Module._wasm_delete_disk();
-        
-        const url = window.URL.createObjectURL(blob_data);
-        const a = document.createElement('a');
-        a.style.display = 'none';
-        a.href = url;
-
-        let app_name = drive_disk_names[drive]
-            || $("#input_app_title").val()
-            || global_apptitle
-            || "disk";
-        let extension_pos = app_name.indexOf(".");
-        if(extension_pos >=0)
-        {
-            app_name = app_name.substring(0,extension_pos);
-        }
-        a.download = app_name+'.d64';
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(url);
-    }
-    $('#button_export_disk8').click(()=>export_disk_in_drive(8));
-    $('#button_export_disk9').click(()=>export_disk_in_drive(9));
     $('#button_export_disk9_snapshot').click(()=>export_disk_in_drive(9));
 
     $('#button_save_snapshot').click(function() 

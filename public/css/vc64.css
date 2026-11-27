@@ -1384,16 +1384,22 @@ button[id^="detail_run"] {
 .sd-media-more.sd-dropdown.dropdown-toggle::after,
 #navbar .sd-media-more.sd-dropdown.dropdown-toggle::after,
 .sd-snap-more.sd-dropdown.dropdown-toggle::after,
-#navbar .sd-snap-more.sd-dropdown.dropdown-toggle::after {
+#navbar .sd-snap-more.sd-dropdown.dropdown-toggle::after,
+.sd-device-more.sd-dropdown.dropdown-toggle::after,
+#navbar .sd-device-more.sd-dropdown.dropdown-toggle::after {
     display: none !important;
 }
 .sd-media-more.sd-dropdown.btn,
-.sd-snap-more.sd-dropdown.btn {
+.sd-snap-more.sd-dropdown.btn,
+.sd-device-more.sd-dropdown.btn {
     width: 2.4rem;
     min-width: 2.4rem;
     max-width: 2.4rem;
     justify-content: center;
     padding: 0.35rem !important;
+}
+#navbar .dropdown-menu .dropdown-item[hidden] {
+    display: none !important;
 }
 .sd-snap-thumb-wrap {
     display: inline-flex;
