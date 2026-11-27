@@ -548,12 +548,13 @@ body.menu-panel-open #button_keyboard {
     align-items: center;
     width: auto;
     max-width: none;
-    /* Same vertical band as .sd-nav-item / Resume; pad matches former content top. */
+    /* Same vertical band as .sd-nav-item / Resume; pad matches former content top.
+       No L/R inset: search field fills the content column edge-to-edge. */
     min-height: calc(3rem + env(safe-area-inset-top, 0px) + 0.5rem + 0.1rem);
     margin: 0;
     padding:
         calc(env(safe-area-inset-top, 0px) + 0.5rem + 0.1rem)
-        1.25rem
+        0
         0.85rem;
     box-sizing: border-box;
     background: var(--sd-bg);
@@ -1116,10 +1117,7 @@ body.menu-panel-open #button_keyboard {
         padding-left: 0.75rem;
         padding-right: 0.75rem;
     }
-    .sd-search {
-        padding-left: 0.75rem;
-        padding-right: 0.75rem;
-    }
+    /* Search stays edge-to-edge in the content column (no L/R pad). */
     /* Keep Steam Deck horizontal rows (label left, control right).
        Only the sidebar collapses to icons; stacking is opt-in via .sd-row-stack. */
     .sd-title {
