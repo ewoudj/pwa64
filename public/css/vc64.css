@@ -386,8 +386,8 @@ body.menu-panel-open #button_keyboard {
 }
 
 /* Top toolbar: Resume + search stay fixed; only body columns scroll.
-   Drop shadow spans the scrollable gap under the toolbar so content
-   clearly slides underneath. */
+   Soft drop shadow starts at the search-box bottom edge (no solid band)
+   and falls over the scrollable under-gap. */
 .sd-toolbar {
     position: relative;
     flex: 0 0 auto;
@@ -396,7 +396,8 @@ body.menu-panel-open #button_keyboard {
     align-items: stretch;
     min-width: 0;
     z-index: 2;
-    box-shadow: 0 0.35rem 0.75rem rgba(0, 0, 0, 0.45);
+    /* y≈0 so the transparent shadow begins immediately under the box. */
+    box-shadow: 0 0.15rem 0.85rem rgba(0, 0, 0, 0.4);
 }
 .sd-toolbar-resume {
     flex: 0 0 13.5rem;
@@ -549,23 +550,27 @@ body.menu-panel-open #button_keyboard {
     flex: 1 1 auto;
     min-width: 0;
     display: flex;
-    align-items: flex-start;
+    align-items: stretch;
     width: auto;
     max-width: none;
     /* Same vertical band as Resume; field flush under safe-area (no dark hairline above).
+       Light field fills to the toolbar bottom — no solid black strip under the box.
        Under-search gap lives in .sd-content top pad. No L/R inset. */
     min-height: calc(3rem + env(safe-area-inset-top, 0px));
     margin: 0;
     padding: env(safe-area-inset-top, 0px) 0 0;
     box-sizing: border-box;
-    background: var(--sd-bg);
+    background: transparent;
 }
 /* Icon is positioned inside the field wrapper, not the toolbar pad. */
 .sd-search-field {
     position: relative;
     flex: 1 1 auto;
+    display: flex;
+    align-items: stretch;
     width: 100%;
     min-width: 0;
+    min-height: 3rem;
 }
 .sd-search-icon {
     position: absolute;
@@ -580,7 +585,10 @@ body.menu-panel-open #button_keyboard {
 }
 .sd-search-input {
     width: 100%;
-    height: 2.75rem;
+    /* Fill the toolbar band so the drop shadow starts at the box bottom. */
+    height: auto;
+    min-height: 3rem;
+    flex: 1 1 auto;
     margin: 0;
     padding: 0 0.9rem 0 2.6rem;
     border: 0;
