@@ -385,14 +385,18 @@ body.menu-panel-open #button_keyboard {
     gap: 0;
 }
 
-/* Top toolbar: Resume + search stay fixed; only body columns scroll. */
+/* Top toolbar: Resume + search stay fixed; only body columns scroll.
+   Drop shadow spans the scrollable gap under the toolbar so content
+   clearly slides underneath. */
 .sd-toolbar {
+    position: relative;
     flex: 0 0 auto;
     display: flex;
     flex-direction: row;
     align-items: stretch;
     min-width: 0;
     z-index: 2;
+    box-shadow: 0 0.35rem 0.75rem rgba(0, 0, 0, 0.45);
 }
 .sd-toolbar-resume {
     flex: 0 0 13.5rem;
@@ -421,9 +425,9 @@ body.menu-panel-open #button_keyboard {
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     /* No horizontal inset: .sd-nav-item fills edge-to-edge.
-       Top inset lives on the toolbar Resume band above. */
+       Top gap (former whitespace under Resume) scrolls with the nav. */
     padding:
-        0 0
+        0.35rem 0
         calc(env(safe-area-inset-bottom, 0px) + 0.75rem)
         env(safe-area-inset-left, 0px);
     box-sizing: border-box;
@@ -435,10 +439,10 @@ body.menu-panel-open #button_keyboard {
     margin-top: 0;
     margin-bottom: 0;
     background: var(--sd-sidebar);
-    /* Safe-area + item pad; former 0.35rem gap under Resume. */
+    /* Safe-area + item pad; under-Resume gap lives in .sd-sidebar top pad. */
     padding-top: calc(env(safe-area-inset-top, 0px) + 0.55rem);
-    padding-bottom: calc(0.55rem + 0.35rem);
-    min-height: calc(3rem + env(safe-area-inset-top, 0px) + 0.35rem);
+    padding-bottom: 0.55rem;
+    min-height: calc(3rem + env(safe-area-inset-top, 0px));
     box-sizing: border-box;
 }
 #button_resume.sd-nav-resume:is(:hover, :focus, :focus-visible, :active) {
@@ -532,9 +536,9 @@ body.menu-panel-open #button_keyboard {
     overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    /* Top inset lives on the toolbar search band above. */
+    /* Top gap (former whitespace under search) scrolls with the panel. */
     padding:
-        0 1.25rem
+        0.85rem 1.25rem
         calc(env(safe-area-inset-bottom, 0px) + 1.5rem)
         1.25rem;
     background: var(--sd-bg);
@@ -545,17 +549,14 @@ body.menu-panel-open #button_keyboard {
     flex: 1 1 auto;
     min-width: 0;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     width: auto;
     max-width: none;
     /* Same vertical band as Resume; field flush under safe-area (no dark hairline above).
-       No L/R inset: search field fills the content column edge-to-edge. */
+       Under-search gap lives in .sd-content top pad. No L/R inset. */
     min-height: calc(3rem + env(safe-area-inset-top, 0px));
     margin: 0;
-    padding:
-        env(safe-area-inset-top, 0px)
-        0
-        0.85rem;
+    padding: env(safe-area-inset-top, 0px) 0 0;
     box-sizing: border-box;
     background: var(--sd-bg);
 }
