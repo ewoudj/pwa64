@@ -521,6 +521,8 @@ function message_handler_queue_worker(msg, data1, data2)
     else if(msg == "MSG_SNAPSHOT_RESTORED")
     {
         $("#drop_zone").html(`snapshot`);
+        // Snapshot embeds its own media/config — refresh System UI from emu, not prefs.
+        try { sync_ui_after_state_load(); } catch (e: any) { console.error(e); }
     }
     else if(msg == "MSG_SER_IDLE" || 
             msg == "MSG_SER_BUSY" || 
@@ -1123,7 +1125,8 @@ refresh_disk_drive_rows = function() {
                 has = !!wasm_has_disk("drive"+dn);
         } catch (e: any) {}
         const present = has || !!drive_disk_names[dn];
-        const label = tracked || 'No disk';
+        // Snapshot-restored media has no library filename — show Mounted when present.
+        const label = tracked || (has ? 'Mounted' : 'No disk');
         const el = document.getElementById('disk_drive'+dn+'_name');
         if(el) el.textContent = label;
         set_device_menu_media_actions(document.getElementById('disk_drive'+dn+'_row'), present);
@@ -1136,7 +1139,7 @@ refresh_disk_drive_rows = function() {
     } catch (e: any) {}
     const tape_tracked = basename_media_label(tape_device_name);
     const tape_present = has_tape || !!tape_device_name;
-    const tape_label = tape_tracked || 'Empty';
+    const tape_label = tape_tracked || (has_tape ? 'Mounted' : 'Empty');
     const tape_el = document.getElementById('tape_device_name');
     if(tape_el) tape_el.textContent = tape_label;
     set_device_menu_media_actions(document.getElementById('tape_device_row'), tape_present);
@@ -1148,7 +1151,7 @@ refresh_disk_drive_rows = function() {
     } catch (e: any) {}
     const cart_tracked = basename_media_label(cart_device_name);
     const cart_present = has_cart || !!cart_device_name;
-    const cart_label = cart_tracked || 'Empty';
+    const cart_label = cart_tracked || (has_cart ? 'Attached' : 'Empty');
     const cart_el = document.getElementById('cart_device_name');
     if(cart_el) cart_el.textContent = cart_label;
     set_device_menu_media_actions(document.getElementById('cart_device_row'), cart_present);
@@ -1709,6 +1712,68 @@ async function restore_device_mounts()
         }
     }
     try { refresh_disk_drive_rows(); } catch (e: any) {}
+}
+
+/**
+ * After .vc64 / snapshot restore: System → Port 1/2 + Devices must follow the
+ * emulator (embedded media, drive connect), not remounted localStorage prefs.
+ * Also blocks a later restore_device_mounts() from stomping snapshot media.
+ * reapply_port_choices is wired once apply_port*_choice exists.
+ */
+reapply_port_choices = null;
+
+function sync_ui_after_state_load()
+{
+    // Snapshot owns mounted media — never remount library prefs on top.
+    device_mounts_restored = true;
+
+    // Drop JS-side filenames/bytes; snapshot disks have no media-library name.
+    drive_disk_names[8] = '';
+    drive_disk_names[9] = '';
+    drive_disk_bytes[8] = null;
+    drive_disk_bytes[9] = null;
+    tape_device_name = '';
+    tape_device_bytes = null;
+    cart_device_name = '';
+    cart_device_bytes = null;
+
+    persist_device_mount('disk8', null);
+    persist_device_mount('disk9', null);
+    persist_device_mount('tape', null);
+    persist_device_mount('cart', null);
+
+    // Best-effort cart label from ROM/cart traits (type string, not a filename).
+    try {
+        if(typeof wasm_expansion_port_info === 'function' && wasm_expansion_port_info())
+        {
+            var traits = JSON.parse(wasm_rom_info());
+            if(traits && traits.crt && String(traits.crt).toLowerCase() !== 'none')
+                cart_device_name = String(traits.crt);
+        }
+    } catch (e: any) {}
+
+    // Drive 9 connect is serialized in the snapshot — sync Drives UI + pref.
+    try {
+        var drv9 = wasm_get_config("DRIVE_CONNECT", 9) == 1;
+        save_setting('floppy_drive_count', drv9 ? 2 : 1);
+    } catch (e: any) {}
+    try {
+        if(typeof show_drive_config === 'function') show_drive_config();
+    } catch (e: any) {}
+
+    try { refresh_disk_drive_rows(); } catch (e: any) {}
+
+    // ControlPort.device is not in the snapshot; re-apply live Port 1/2 bindings
+    // so mouse/joystick attach again and dropdown labels stay in sync.
+    try {
+        if(typeof reapply_port_choices === 'function')
+            reapply_port_choices();
+        else
+        {
+            sync_port_dropdown(1, port1);
+            sync_port_dropdown(2, port2);
+        }
+    } catch (e: any) { console.error(e); }
 }
 
 joystick_keydown_map = {
@@ -5317,6 +5382,11 @@ $('#choose_vic_rev a').click(function ()
     apply_port1_choice(port1, { requestLock: false, persist: false });
     apply_port2_choice(port2, { requestLock: false, persist: false });
     persist_port_settings();
+    // Used by sync_ui_after_state_load after MSG_SNAPSHOT_RESTORED.
+    reapply_port_choices = function() {
+        apply_port1_choice(port1, { requestLock: false, persist: false });
+        apply_port2_choice(port2, { requestLock: false, persist: false });
+    };
     bind_sd_dropdown_menus();
 
     // Handle touch_swap_move_button switch to update touch joystick option texts
