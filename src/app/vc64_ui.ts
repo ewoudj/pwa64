@@ -475,6 +475,7 @@ function message_handler_queue_worker(msg, data1, data2)
         required_roms_loaded=true;
         emulator_currently_runs=true;
         document.body.setAttribute('warpstate',Module._wasm_is_warping());
+        try { restore_device_mounts(); } catch (e: any) { console.error(e); }
     }
     else if(msg == "MSG_PAUSE")
     {
@@ -980,9 +981,10 @@ async function handle_device_insert_file(file: File)
         file_slot_file_name = name;
         file_slot_file = bytes;
         try {
-            await save_media_file(name, bytes, false);
+            pending_media_file_id = await save_media_file(name, bytes, false);
         } catch (e: any) {
             console.error(e);
+            pending_media_file_id = null;
         }
 
         force_run_file_autos = false;
@@ -1009,6 +1011,7 @@ function eject_device_disk(dn: number)
     try { wasm_eject_disk("drive"+dn); } catch (e: any) {}
     drive_disk_names[dn] = '';
     drive_disk_bytes[dn] = null;
+    persist_device_mount('disk' + dn, null);
     refresh_disk_drive_rows();
 }
 
@@ -1023,6 +1026,7 @@ function eject_device_tape()
     } catch (e: any) {}
     tape_device_name = '';
     tape_device_bytes = null;
+    persist_device_mount('tape', null);
     refresh_disk_drive_rows();
 }
 
@@ -1033,6 +1037,7 @@ function eject_device_cart()
     } catch (e: any) {}
     cart_device_name = '';
     cart_device_bytes = null;
+    persist_device_mount('cart', null);
     refresh_disk_drive_rows();
 }
 
@@ -1260,7 +1265,8 @@ function pushFile(file) {
         var mark_run = intent === 'run';
         // Persist binary uploads in IndexedDB for the Media library (content-hash dedupe).
         try {
-            save_media_file(file_slot_file_name, file_slot_file, mark_run).then(function(){
+            save_media_file(file_slot_file_name, file_slot_file, mark_run).then(function(id: any){
+                pending_media_file_id = id;
                 if(document.querySelector('#sd-section-media.active'))
                 {
                     try { load_media_library(true); } catch (e: any) { console.error(e); }
@@ -1600,8 +1606,111 @@ async function prompt_for_drive()
 
 
 
-var port1 = 'none';
-var port2 = 'none';
+var port1 = load_setting('port1', 'none');
+var port2 = load_setting('port2', 'none');
+if(port1 == null || port1 === '') port1 = 'none';
+if(port2 == null || port2 === '') port2 = 'none';
+
+function persist_port_settings()
+{
+    save_setting('port1', port1);
+    save_setting('port2', port2);
+}
+
+/** Last media library id staged into file_slot (Devices / Media insert). */
+pending_media_file_id = null;
+device_mounts_restored = false;
+
+function persist_device_mount(slot: any, media_id: any)
+{
+    if(media_id == null || media_id === '')
+        save_setting('device_mount_' + slot, null);
+    else
+        save_setting('device_mount_' + slot, String(media_id));
+}
+
+function remember_device_mount(slot: any)
+{
+    if(pending_media_file_id != null && pending_media_file_id !== '')
+    {
+        persist_device_mount(slot, pending_media_file_id);
+        return;
+    }
+    var name = file_slot_file_name;
+    if(!name) return;
+    try {
+        find_media_file_by_name(name).then(function(row: any) {
+            if(row && row.id != null) persist_device_mount(slot, row.id);
+        }).catch(function(err: any) { console.error(err); });
+    } catch (e: any) {
+        console.error(e);
+    }
+}
+
+async function remount_device_media(the_id: any, drive: any)
+{
+    var record: any = await get_media_file_per_id(the_id);
+    if(!record || !record.data)
+        throw new Error('media file missing id=' + the_id);
+    var bytes = record.data instanceof Uint8Array
+        ? record.data
+        : new Uint8Array(record.data);
+    var name = String(record.name || '');
+    if(!name) throw new Error('media file has no name id=' + the_id);
+
+    // Mount only — no reset / LOAD / RUN. Avoid insert_file (async file_slot races).
+    wasm_loadfile(name, bytes, bytes.byteLength, drive);
+
+    if(drive >= 8 && name.match(/[.](d64|g64)$/i))
+    {
+        drive_disk_names[drive] = name;
+        drive_disk_bytes[drive] = bytes.slice(0);
+    }
+    else if(name.match(/[.](tap|t64)$/i))
+    {
+        tape_device_name = name;
+        tape_device_bytes = bytes.slice(0);
+    }
+    else if(name.match(/[.]crt$/i))
+    {
+        cart_device_name = name;
+        cart_device_bytes = bytes.slice(0);
+    }
+}
+
+async function restore_device_mounts()
+{
+    if(device_mounts_restored) return;
+    device_mounts_restored = true;
+
+    var mounts = [
+        { slot: 'disk8', drive: 8 },
+        { slot: 'disk9', drive: 9 },
+        { slot: 'tape', drive: 0 },
+        { slot: 'cart', drive: 0 }
+    ];
+    for(var i = 0; i < mounts.length; i++)
+    {
+        var m = mounts[i];
+        if(m.slot === 'disk9')
+        {
+            try {
+                if(typeof media_drive9_available === 'function' && !media_drive9_available())
+                    continue;
+            } catch (e: any) {}
+        }
+        var id = load_setting('device_mount_' + m.slot, '');
+        if(!id) continue;
+        try {
+            await remount_device_media(id, m.drive);
+        } catch (e: any) {
+            console.error('restore device mount ' + m.slot, e);
+            persist_device_mount(m.slot, null);
+        }
+    }
+    try { refresh_disk_drive_rows(); } catch (e: any) {}
+}
+
 joystick_keydown_map = {
     'ArrowUp':'PULL_UP',
     'ArrowDown':'PULL_DOWN',
@@ -4696,18 +4805,21 @@ $('.layer').change( function(event: any) {
                 {
                     drive_disk_names[drive] = loaded_name;
                     drive_disk_bytes[drive] = file_slot_file ? file_slot_file.slice(0) : null;
+                    remember_device_mount('disk' + drive);
                     try { refresh_disk_drive_rows(); } catch (e: any) {}
                 }
                 else if(loaded_name.match(/[.](tap|t64)$/i))
                 {
                     tape_device_name = loaded_name;
                     tape_device_bytes = file_slot_file ? file_slot_file.slice(0) : null;
+                    remember_device_mount('tape');
                     try { refresh_disk_drive_rows(); } catch (e: any) {}
                 }
                 else if(loaded_name.match(/[.]crt$/i))
                 {
                     cart_device_name = loaded_name;
                     cart_device_bytes = file_slot_file ? file_slot_file.slice(0) : null;
+                    remember_device_mount('cart');
                     try { refresh_disk_drive_rows(); } catch (e: any) {}
                 }
             }
@@ -5091,7 +5203,9 @@ $('#choose_vic_rev a').click(function ()
 
     setup_browser_interface();
 
-    function apply_port1_choice(value: any) {
+    function apply_port1_choice(value: any, opts: any = null) {
+        var requestLock = !opts || opts.requestLock !== false;
+        var shouldPersist = !opts || opts.persist !== false;
         port1 = value;
         sync_port_dropdown(1, port1);
         if(port1 == port2 ||
@@ -5114,14 +5228,14 @@ $('#choose_vic_rev a').click(function ()
         {                
             mouse_port=1;    
             canvas.addEventListener('click', request_pointerlock);
-            request_pointerlock();
+            if(requestLock) request_pointerlock();
         }
         else if(port2 != 'mouse')
         {
             canvas.removeEventListener('click', request_pointerlock);
             remove_pointer_lock_fallback();
         }
-        if(port1.startsWith('mouse touch'))
+        if(typeof port1 === 'string' && port1.startsWith('mouse touch'))
         {
             mouse_touchpad_pattern=port1;
             mouse_touchpad_port=1;
@@ -5129,19 +5243,23 @@ $('#choose_vic_rev a').click(function ()
             document.addEventListener('touchmove',emulate_mouse_touchpad_move, false);
             document.addEventListener('touchend',emulate_mouse_touchpad_end, false);
         }
-        else if(!port2.startsWith('mouse touch'))
+        else if(!(typeof port2 === 'string' && port2.startsWith('mouse touch')))
         {
             document.removeEventListener('touchstart',emulate_mouse_touchpad_start, false);
             document.removeEventListener('touchmove',emulate_mouse_touchpad_move, false);
             document.removeEventListener('touchend',emulate_mouse_touchpad_end, false);
         }
+        if(shouldPersist) persist_port_settings();
     }
 
-    function apply_port2_choice(value: any) {
+    function apply_port2_choice(value: any, opts: any = null) {
+        var requestLock = !opts || opts.requestLock !== false;
+        var shouldPersist = !opts || opts.persist !== false;
         port2 = value;
         sync_port_dropdown(2, port2);
         if(port1 == port2 || 
-           port1.indexOf("touch")>=0 && port2.indexOf("touch")>=0 ||
+           (typeof port1 === 'string' && typeof port2 === 'string' &&
+            port1.indexOf("touch")>=0 && port2.indexOf("touch")>=0) ||
            (is_keyboard_joystick_port(port1) && is_keyboard_joystick_port(port2)))
         {
             port1 = 'none';
@@ -5161,14 +5279,14 @@ $('#choose_vic_rev a').click(function ()
         {                
             mouse_port=2;
             canvas.addEventListener('click', request_pointerlock);
-            request_pointerlock();
+            if(requestLock) request_pointerlock();
         }
         else if(port1 != 'mouse')
         {
             canvas.removeEventListener('click', request_pointerlock);
             remove_pointer_lock_fallback();
         }
-        if(port2.startsWith('mouse touch'))
+        if(typeof port2 === 'string' && port2.startsWith('mouse touch'))
         {
             mouse_touchpad_pattern=port2;
             mouse_touchpad_port=2;
@@ -5176,12 +5294,13 @@ $('#choose_vic_rev a').click(function ()
             document.addEventListener('touchmove',emulate_mouse_touchpad_move, false);
             document.addEventListener('touchend',emulate_mouse_touchpad_end, false);
         }
-        else if(!port1.startsWith('mouse touch'))
+        else if(!(typeof port1 === 'string' && port1.startsWith('mouse touch')))
         {
             document.removeEventListener('touchstart',emulate_mouse_touchpad_start, false);
             document.removeEventListener('touchmove',emulate_mouse_touchpad_move, false);
             document.removeEventListener('touchend',emulate_mouse_touchpad_end, false);
         }
+        if(shouldPersist) persist_port_settings();
     }
 
     $('#choose_port1').on('click', 'a.dropdown-item:not(.sd-dropdown-cancel)', function (e: any) {
@@ -5194,8 +5313,10 @@ $('#choose_vic_rev a').click(function ()
         apply_port2_choice($(this).attr('data-value'));
         steamos_settings_focus();
     });
-    sync_port_dropdown(1, port1);
-    sync_port_dropdown(2, port2);
+    // Wire side effects for persisted (or URL-overridden) port selections; no pointer-lock popup on load.
+    apply_port1_choice(port1, { requestLock: false, persist: false });
+    apply_port2_choice(port2, { requestLock: false, persist: false });
+    persist_port_settings();
     bind_sd_dropdown_menus();
 
     // Handle touch_swap_move_button switch to update touch joystick option texts
@@ -5365,6 +5486,8 @@ $('#choose_vic_rev a').click(function ()
             item.appendChild(document.createTextNode(gp.id));
             sd_dropdown_items_host(menu).appendChild(item);
         });
+        if(String(port1) === value) sync_port_dropdown(1, port1);
+        if(String(port2) === value) sync_port_dropdown(2, port2);
     });
     window.addEventListener("gamepaddisconnected", (event: any) => {
         console.log("A gamepad disconnected:");

@@ -317,6 +317,7 @@ async function execute_single_action(cmd: any, execute: any=true, execution_id: 
             port2=port1_value;
             sync_port_dropdown(1, port1);
             sync_port_dropdown(2, port2);
+            try { persist_port_settings(); } catch (e: any) {}
         }
     }
     else if(

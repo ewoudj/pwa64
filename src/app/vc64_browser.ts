@@ -105,6 +105,7 @@ async function prepare_media_file_slot(the_id: any, mark_run: any)
         : new Uint8Array(record.data);
     file_slot_file_name = record.name;
     file_slot_file = bytes;
+    pending_media_file_id = record.id;
     return record;
 }
 
