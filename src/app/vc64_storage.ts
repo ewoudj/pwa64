@@ -121,10 +121,17 @@ async function save_snapshot(the_name: any, the_data: any) {
   //im Snapshotbrowser jeden titel als eigene row darstellen
   //erste row autosnapshot, danach kommen die Titel
   //extra user snapshot ist dann unnötig
+  // media_names: JS-only display labels (not inside the .vc64 blob).
+  var media_names = null;
+  try {
+    if(typeof collect_device_media_names === 'function')
+      media_names = collect_device_media_names();
+  } catch (e: any) {}
   let the_snapshot = {
     title: the_name,
     data: the_data,
-    created: Date.now()
+    created: Date.now(),
+    media_names: media_names
   };
 
   let tx_apps = (await db()).transaction('apps', 'readwrite');

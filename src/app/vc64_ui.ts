@@ -840,6 +840,33 @@ tape_device_name = '';
 tape_device_bytes = null;
 cart_device_name = '';
 cart_device_bytes = null;
+/** Armed before wasm_loadfile of a .vc64; consumed by sync_ui_after_state_load. */
+pending_state_media_names = null;
+
+function collect_device_media_names()
+{
+    return {
+        disk8: String(drive_disk_names[8] || ''),
+        disk9: String(drive_disk_names[9] || ''),
+        tape: String(tape_device_name || ''),
+        cart: String(cart_device_name || '')
+    };
+}
+
+function arm_state_media_names(names: any)
+{
+    if(!names || typeof names !== 'object')
+    {
+        pending_state_media_names = null;
+        return;
+    }
+    pending_state_media_names = {
+        disk8: String(names.disk8 || ''),
+        disk9: String(names.disk9 || ''),
+        tape: String(names.tape || ''),
+        cart: String(names.cart || '')
+    };
+}
 
 function basename_media_label(name: any)
 {
@@ -1125,7 +1152,7 @@ refresh_disk_drive_rows = function() {
                 has = !!wasm_has_disk("drive"+dn);
         } catch (e: any) {}
         const present = has || !!drive_disk_names[dn];
-        // Snapshot-restored media has no library filename — show Mounted when present.
+        // Without a tracked/restored filename, snapshot media shows Mounted.
         const label = tracked || (has ? 'Mounted' : 'No disk');
         const el = document.getElementById('disk_drive'+dn+'_name');
         if(el) el.textContent = label;
@@ -1718,6 +1745,8 @@ async function restore_device_mounts()
  * After .vc64 / snapshot restore: System → Port 1/2 + Devices must follow the
  * emulator (embedded media, drive connect), not remounted localStorage prefs.
  * Also blocks a later restore_device_mounts() from stomping snapshot media.
+ * Display names are JS-only (not in the .vc64 blob); restore from
+ * pending_state_media_names when the host armed them at save/load time.
  * reapply_port_choices is wired once apply_port*_choice exists.
  */
 reapply_port_choices = null;
@@ -1727,30 +1756,44 @@ function sync_ui_after_state_load()
     // Snapshot owns mounted media — never remount library prefs on top.
     device_mounts_restored = true;
 
-    // Drop JS-side filenames/bytes; snapshot disks have no media-library name.
-    drive_disk_names[8] = '';
-    drive_disk_names[9] = '';
+    var names = pending_state_media_names;
+    pending_state_media_names = null;
+
+    // Bytes are not side-car'd with snapshots; export uses wasm after restore.
     drive_disk_bytes[8] = null;
     drive_disk_bytes[9] = null;
-    tape_device_name = '';
     tape_device_bytes = null;
-    cart_device_name = '';
     cart_device_bytes = null;
+
+    if(names)
+    {
+        drive_disk_names[8] = names.disk8 || '';
+        drive_disk_names[9] = names.disk9 || '';
+        tape_device_name = names.tape || '';
+        cart_device_name = names.cart || '';
+    }
+    else
+    {
+        drive_disk_names[8] = '';
+        drive_disk_names[9] = '';
+        tape_device_name = '';
+        cart_device_name = '';
+
+        // Raw .vc64 with no host metadata: best-effort cart type string.
+        try {
+            if(typeof wasm_expansion_port_info === 'function' && wasm_expansion_port_info())
+            {
+                var traits = JSON.parse(wasm_rom_info());
+                if(traits && traits.crt && String(traits.crt).toLowerCase() !== 'none')
+                    cart_device_name = String(traits.crt);
+            }
+        } catch (e: any) {}
+    }
 
     persist_device_mount('disk8', null);
     persist_device_mount('disk9', null);
     persist_device_mount('tape', null);
     persist_device_mount('cart', null);
-
-    // Best-effort cart label from ROM/cart traits (type string, not a filename).
-    try {
-        if(typeof wasm_expansion_port_info === 'function' && wasm_expansion_port_info())
-        {
-            var traits = JSON.parse(wasm_rom_info());
-            if(traits && traits.crt && String(traits.crt).toLowerCase() !== 'none')
-                cart_device_name = String(traits.crt);
-        }
-    } catch (e: any) {}
 
     // Drive 9 connect is serialized in the snapshot — sync Drives UI + pref.
     try {

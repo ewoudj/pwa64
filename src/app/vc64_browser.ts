@@ -708,6 +708,10 @@ var collectors = {
                 {
                     wasm_halt();
                 }
+                try {
+                    if(typeof arm_state_media_names === 'function')
+                        arm_state_media_names(auto_snap_media_names[_id]);
+                } catch (e: any) {}
                 wasm_loadfile(
                             global_apptitle /*snapshot.title*/+".vc64",
                             snapshot_data, 
@@ -728,6 +732,10 @@ var collectors = {
                             alert(`This snapshot has been taken with the older virtual C64 version ${version} and can not be loaded with the current version ${vc64web_version}, sorry. You can try to switch to an older version in the settings to run it.`);
                             return;
                         }
+                        try {
+                            if(typeof arm_state_media_names === 'function')
+                                arm_state_media_names(snapshot.media_names);
+                        } catch (e: any) {}
                         wasm_loadfile(
                             snapshot.title+".vc64",
                             snapshot.data, 
@@ -798,6 +806,7 @@ SlowRingBuffer.prototype.push = function(element: any) {
 
 var auto_snaps= new SlowRingBuffer(5);
 var auto_snap_times= new SlowRingBuffer(5);
+var auto_snap_media_names= new SlowRingBuffer(5);
 var auto_snap_interval=null;
 function set_take_auto_snapshots(on: any) {
     if(on == false && auto_snap_interval != null)
@@ -820,6 +829,15 @@ function set_take_auto_snapshots(on: any) {
                 //snapshot_buffer is only a typed array view therefore slice, which creates a new array with byteposition 0 ...
                 auto_snaps.push(snapshot_buffer.slice(0,snap_obj.size));
                 auto_snap_times.push(Date.now());
+                try {
+                    auto_snap_media_names.push(
+                        typeof collect_device_media_names === 'function'
+                            ? collect_device_media_names()
+                            : null
+                    );
+                } catch (e: any) {
+                    auto_snap_media_names.push(null);
+                }
 
                 console.log(`auto_snaps count = ${auto_snaps.length}`);
             }

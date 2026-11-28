@@ -471,6 +471,10 @@ function execute_joystick_script(cmd_tokens: any)
         {
             wasm_halt();
         }
+        try {
+            if(typeof arm_state_media_names === 'function')
+                arm_state_media_names(snapshot.media_names);
+        } catch (e: any) {}
         wasm_loadfile(
             snapshot.title+".vc64",
             snapshot.data, 
