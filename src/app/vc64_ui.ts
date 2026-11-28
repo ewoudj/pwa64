@@ -1108,72 +1108,42 @@ refresh_disk_drive_rows = function() {
 
     for(const dn of [8, 9] as const)
     {
-        let label = 'No disk';
-        let present = false;
+        // Tracked names stay until explicit eject. wasm_has_disk is false during
+        // the async insert/swap animation (and MSG_DISK_EJECT mid-swap), so clearing
+        // here made the row flash the filename then stick on "No disk".
+        const tracked = basename_media_label(drive_disk_names[dn]);
+        let has = false;
         try {
-            if(typeof wasm_has_disk === 'function' && wasm_has_disk("drive"+dn))
-            {
-                present = true;
-                label = basename_media_label(drive_disk_names[dn]) || 'No disk';
-            }
-            else
-            {
-                drive_disk_names[dn] = '';
-                drive_disk_bytes[dn] = null;
-            }
-        } catch (e: any) {
-            present = !!drive_disk_names[dn];
-            label = basename_media_label(drive_disk_names[dn]) || 'No disk';
-        }
+            if(typeof wasm_has_disk === 'function')
+                has = !!wasm_has_disk("drive"+dn);
+        } catch (e: any) {}
+        const present = has || !!drive_disk_names[dn];
+        const label = tracked || 'No disk';
         const el = document.getElementById('disk_drive'+dn+'_name');
         if(el) el.textContent = label;
         set_device_menu_media_actions(document.getElementById('disk_drive'+dn+'_row'), present);
     }
 
-    let tape_label = 'Empty';
-    let tape_present = false;
+    let has_tape = false;
     try {
-        const has_tape = (typeof wasm_has_tape === 'function')
-            ? !!wasm_has_tape()
-            : !!tape_device_name;
-        if(has_tape)
-        {
-            tape_present = true;
-            tape_label = basename_media_label(tape_device_name) || 'Empty';
-        }
-        else
-        {
-            tape_device_name = '';
-            tape_device_bytes = null;
-        }
-    } catch (e: any) {
-        tape_present = !!tape_device_name;
-        tape_label = basename_media_label(tape_device_name) || 'Empty';
-    }
+        if(typeof wasm_has_tape === 'function')
+            has_tape = !!wasm_has_tape();
+    } catch (e: any) {}
+    const tape_tracked = basename_media_label(tape_device_name);
+    const tape_present = has_tape || !!tape_device_name;
+    const tape_label = tape_tracked || 'Empty';
     const tape_el = document.getElementById('tape_device_name');
     if(tape_el) tape_el.textContent = tape_label;
     set_device_menu_media_actions(document.getElementById('tape_device_row'), tape_present);
 
-    let cart_label = 'Empty';
-    let cart_present = false;
+    let has_cart = false;
     try {
-        const has_cart = (typeof wasm_expansion_port_info === 'function')
-            ? !!wasm_expansion_port_info()
-            : !!cart_device_name;
-        if(has_cart)
-        {
-            cart_present = true;
-            cart_label = basename_media_label(cart_device_name) || 'Empty';
-        }
-        else
-        {
-            cart_device_name = '';
-            cart_device_bytes = null;
-        }
-    } catch (e: any) {
-        cart_present = !!cart_device_name;
-        cart_label = basename_media_label(cart_device_name) || 'Empty';
-    }
+        if(typeof wasm_expansion_port_info === 'function')
+            has_cart = !!wasm_expansion_port_info();
+    } catch (e: any) {}
+    const cart_tracked = basename_media_label(cart_device_name);
+    const cart_present = has_cart || !!cart_device_name;
+    const cart_label = cart_tracked || 'Empty';
     const cart_el = document.getElementById('cart_device_name');
     if(cart_el) cart_el.textContent = cart_label;
     set_device_menu_media_actions(document.getElementById('cart_device_row'), cart_present);
