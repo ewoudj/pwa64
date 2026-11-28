@@ -1650,6 +1650,62 @@ function persist_port_settings()
 /** Last media library id staged into file_slot (Devices / Media insert). */
 pending_media_file_id = null;
 device_mounts_restored = false;
+/** True while boot remount from localStorage prefs is in flight. */
+device_mount_restore_active = false;
+/**
+ * Slots the user has mounted this session. Boot remount must not call
+ * wasm_loadfile on these — Drive::insertDisk silently ignores a second
+ * insert while diskToInsert is set, which left the UI showing the new name
+ * while the emulator kept the remounted disk.
+ */
+device_mount_user_claimed = Object.create(null);
+
+function claim_device_mount_slot(slot: any)
+{
+    if(slot) device_mount_user_claimed[String(slot)] = true;
+}
+
+function device_mount_slot_claimed(slot: any)
+{
+    return !!device_mount_user_claimed[String(slot)];
+}
+
+function device_slot_for_media(drive: any, name: any)
+{
+    var n = String(name || '');
+    if(drive >= 8 && n.match(/[.](d64|g64)$/i)) return 'disk' + drive;
+    if(n.match(/[.](tap|t64)$/i)) return 'tape';
+    if(n.match(/[.]crt$/i)) return 'cart';
+    if(drive >= 8) return 'disk' + drive;
+    return null;
+}
+
+async function wait_ms(ms: any)
+{
+    await new Promise(function(resolve: any){ setTimeout(resolve, ms); });
+}
+
+/** Wait out boot remount so a user insert is not dropped on diskToInsert. */
+async function wait_for_device_mount_restore_idle(timeout_ms: any = 10000)
+{
+    var start = Date.now();
+    while(device_mount_restore_active && (Date.now() - start) < timeout_ms)
+        await wait_ms(50);
+}
+
+async function wait_for_disk_mounted(drive: any, timeout_ms: any = 5000)
+{
+    var start = Date.now();
+    while((Date.now() - start) < timeout_ms)
+    {
+        try {
+            if(typeof wasm_has_disk === 'function' && wasm_has_disk('drive' + drive))
+                return true;
+        } catch (e: any) {}
+        await wait_ms(50);
+    }
+    return false;
+}
 
 function persist_device_mount(slot: any, media_id: any)
 {
@@ -1661,6 +1717,7 @@ function persist_device_mount(slot: any, media_id: any)
 
 function remember_device_mount(slot: any)
 {
+    claim_device_mount_slot(slot);
     if(pending_media_file_id != null && pending_media_file_id !== '')
     {
         persist_device_mount(slot, pending_media_file_id);
@@ -1688,8 +1745,15 @@ async function remount_device_media(the_id: any, drive: any)
     var name = String(record.name || '');
     if(!name) throw new Error('media file has no name id=' + the_id);
 
+    var slot = device_slot_for_media(drive, name);
+    // User already mounted this slot while we were reading IDB — do not stomp.
+    if(slot && device_mount_slot_claimed(slot)) return;
+
     // Mount only — no reset / LOAD / RUN. Avoid insert_file (async file_slot races).
     wasm_loadfile(name, bytes, bytes.byteLength, drive);
+
+    // Re-check: user insert may have claimed during loadfile / animation arming.
+    if(slot && device_mount_slot_claimed(slot)) return;
 
     if(drive >= 8 && name.match(/[.](d64|g64)$/i))
     {
@@ -1712,6 +1776,7 @@ async function restore_device_mounts()
 {
     if(device_mounts_restored) return;
     device_mounts_restored = true;
+    device_mount_restore_active = true;
 
     var mounts = [
         { slot: 'disk8', drive: 8 },
@@ -1719,24 +1784,37 @@ async function restore_device_mounts()
         { slot: 'tape', drive: 0 },
         { slot: 'cart', drive: 0 }
     ];
-    for(var i = 0; i < mounts.length; i++)
-    {
-        var m = mounts[i];
-        if(m.slot === 'disk9')
+    try {
+        for(var i = 0; i < mounts.length; i++)
         {
+            var m = mounts[i];
+            if(device_mount_slot_claimed(m.slot)) continue;
+            if(m.slot === 'disk9')
+            {
+                try {
+                    if(typeof media_drive9_available === 'function' && !media_drive9_available())
+                        continue;
+                } catch (e: any) {}
+            }
+            var id = load_setting('device_mount_' + m.slot, '');
+            if(!id) continue;
             try {
-                if(typeof media_drive9_available === 'function' && !media_drive9_available())
-                    continue;
-            } catch (e: any) {}
+                await remount_device_media(id, m.drive);
+                if(device_mount_slot_claimed(m.slot)) continue;
+                // Finish the async disk-change animation before the next slot /
+                // before clearing restore_active — otherwise a user insert hits
+                // Drive::insertDisk while diskToInsert is set and is dropped.
+                if(m.drive >= 8)
+                    await wait_for_disk_mounted(m.drive);
+                else
+                    await wait_ms(400);
+            } catch (e: any) {
+                console.error('restore device mount ' + m.slot, e);
+                persist_device_mount(m.slot, null);
+            }
         }
-        var id = load_setting('device_mount_' + m.slot, '');
-        if(!id) continue;
-        try {
-            await remount_device_media(id, m.drive);
-        } catch (e: any) {
-            console.error('restore device mount ' + m.slot, e);
-            persist_device_mount(m.slot, null);
-        }
+    } finally {
+        device_mount_restore_active = false;
     }
     try { refresh_disk_drive_rows(); } catch (e: any) {}
 }
@@ -4901,6 +4979,11 @@ $('.layer').change( function(event: any) {
         $('#modal_file_slot').modal('hide');
 
         var execute_load = async function(drive: any){
+            // Claim before waiting so an in-flight boot remount skips this slot.
+            var claim_slot = device_slot_for_media(drive, file_slot_file_name);
+            if(claim_slot) claim_device_mount_slot(claim_slot);
+            await wait_for_device_mount_restore_idle();
+
             var filetype = wasm_loadfile(file_slot_file_name, file_slot_file, file_slot_file.byteLength, drive);
 
             // Update current_side based on the mounted file
