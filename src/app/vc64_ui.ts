@@ -2090,6 +2090,75 @@ function sd_dropdown_items_host(menu: HTMLElement): HTMLElement
     return (menu.querySelector('.sd-dropdown-menu-body') as HTMLElement) || menu;
 }
 
+/** Three-dot action sheets (Devices / Recent / Snapshots) — not value pickers. */
+function sd_dropdown_is_action_menu(toggle: HTMLElement): boolean
+{
+    return toggle.classList.contains('sd-device-more')
+        || toggle.classList.contains('sd-media-more')
+        || toggle.classList.contains('sd-snap-more');
+}
+
+function sd_dropdown_clear_selected(menu: HTMLElement)
+{
+    var marked = menu.querySelectorAll('.sd-selected, [aria-selected="true"]');
+    for(var i = 0; i < marked.length; i++)
+    {
+        var el = marked[i] as HTMLElement;
+        el.classList.remove('sd-selected');
+        el.removeAttribute('aria-selected');
+    }
+}
+
+/**
+ * Mark the row that matches the toggle's current value (data-value, else label text).
+ * Skips action menus. Returns the selected item for focus, or null.
+ */
+function sd_dropdown_mark_current_value(menu: HTMLElement, toggle: HTMLElement): HTMLElement | null
+{
+    sd_dropdown_clear_selected(menu);
+    if(sd_dropdown_is_action_menu(toggle)) return null;
+
+    var currentValue = toggle.getAttribute('data-value');
+    var currentLabel = (toggle.textContent || '').trim();
+    var items = menu.querySelectorAll(
+        'a.dropdown-item:not(.sd-dropdown-cancel), button.dropdown-item:not(.sd-dropdown-cancel)'
+    );
+    var selected: HTMLElement | null = null;
+
+    if(currentValue != null && currentValue !== '')
+    {
+        for(var i = 0; i < items.length; i++)
+        {
+            var el = items[i] as HTMLElement;
+            if(el.hidden || el.style.display === 'none') continue;
+            if(el.getAttribute('data-value') === currentValue)
+            {
+                selected = el;
+                break;
+            }
+        }
+    }
+    if(!selected && currentLabel)
+    {
+        for(var j = 0; j < items.length; j++)
+        {
+            var el2 = items[j] as HTMLElement;
+            if(el2.hidden || el2.style.display === 'none') continue;
+            if((el2.textContent || '').trim() === currentLabel)
+            {
+                selected = el2;
+                break;
+            }
+        }
+    }
+    if(selected)
+    {
+        selected.classList.add('sd-selected');
+        selected.setAttribute('aria-selected', 'true');
+    }
+    return selected;
+}
+
 function ensure_sd_dropdown_shim(): HTMLElement
 {
     let shim = document.getElementById('sd-dropdown-shim');
@@ -2205,13 +2274,15 @@ function bind_sd_dropdown_menus()
     });
 
     $(document).on('show.bs.dropdown', '.dropdown', function(this: HTMLElement) {
-        let toggle = this.querySelector(':scope > button.sd-dropdown');
+        let toggle = this.querySelector(':scope > button.sd-dropdown') as HTMLElement | null;
         if(!toggle) return;
         let menu = this.querySelector(':scope > .dropdown-menu') as HTMLElement | null;
         if(!menu) return;
         ensure_sd_dropdown_chrome(menu);
         ensure_sd_dropdown_shim();
         set_sd_dropdown_open(true);
+        // Mark current value before paint so value menus do not flash the first row.
+        sd_dropdown_mark_current_value(menu, toggle);
     });
 
     $(document).on('shown.bs.dropdown', '.dropdown', function(this: HTMLElement) {
@@ -2219,16 +2290,37 @@ function bind_sd_dropdown_menus()
         if(!toggle) return;
         let menu = this.querySelector(':scope > .dropdown-menu') as HTMLElement | null;
         if(!menu) return;
-        let first = menu.querySelector('a.dropdown-item, button.dropdown-item') as HTMLElement | null;
-        if(first)
+        // Re-mark in case live items changed between show and shown.
+        let selected = sd_dropdown_mark_current_value(menu, toggle);
+        let focus_el = selected as HTMLElement | null;
+        if(!focus_el)
         {
-            try { first.focus({preventScroll: true}); } catch (e: any) { try { first.focus(); } catch (e2: any) {} }
+            // Action menus / unmatched: land on first actionable row (not Cancel).
+            let candidates = menu.querySelectorAll(
+                'a.dropdown-item:not(.sd-dropdown-cancel), button.dropdown-item:not(.sd-dropdown-cancel)'
+            );
+            for(let i = 0; i < candidates.length; i++)
+            {
+                let el = candidates[i] as HTMLElement;
+                if(el.hidden || el.style.display === 'none') continue;
+                focus_el = el;
+                break;
+            }
+        }
+        if(!focus_el)
+            focus_el = menu.querySelector('a.dropdown-item, button.dropdown-item') as HTMLElement | null;
+        if(focus_el)
+        {
+            try { focus_el.focus({preventScroll: true}); } catch (e: any) { try { focus_el.focus(); } catch (e2: any) {} }
+            try { focus_el.scrollIntoView({block: 'nearest'}); } catch (e3: any) {}
         }
     });
 
     $(document).on('hide.bs.dropdown', '.dropdown', function(this: HTMLElement) {
         let toggle = this.querySelector(':scope > button.sd-dropdown');
         if(!toggle) return;
+        let menu = this.querySelector(':scope > .dropdown-menu') as HTMLElement | null;
+        if(menu) sd_dropdown_clear_selected(menu);
         // Another sd-dropdown may be opening in the same tick — leave shim if so.
         setTimeout(function() {
             if(!document.querySelector('.sd-dropdown[aria-expanded="true"], .dropdown-menu.sd-dropdown-menu-centered.show'))

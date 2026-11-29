@@ -941,6 +941,23 @@ body.menu-panel-open #button_keyboard {
     padding-top: 0.5rem;
     padding-bottom: 0.5rem;
 }
+/* Current value in setting pickers (not ⋯ action menus). Distinct from focus invert. */
+#navbar .dropdown-item.sd-selected,
+#navbar .dropdown-menu.sd-dropdown-menu-centered .dropdown-item.sd-selected {
+    background-color: #5c6570;
+    color: var(--sd-text);
+}
+#navbar .dropdown-item.sd-selected:hover,
+#navbar .dropdown-item.sd-selected:focus,
+#navbar .dropdown-item.sd-selected:focus-visible,
+#navbar .dropdown-item.sd-selected:active,
+[data-theme="dark"] #navbar .dropdown-item.sd-selected:hover,
+[data-theme="dark"] #navbar .dropdown-item.sd-selected:focus,
+[data-theme="dark"] #navbar .dropdown-item.sd-selected:focus-visible,
+[data-theme="dark"] #navbar .dropdown-item.sd-selected:active {
+    background-color: var(--sd-control-active-bg);
+    color: var(--sd-control-active-fg);
+}
 #navbar .dropdown-menu.sd-dropdown-menu-centered .sd-dropdown-cancel-sep {
     flex: 0 0 auto;
     height: 0;
