@@ -1947,16 +1947,127 @@ function keyboard_joystick_maps(mode: any)
     return { down: joystick_keydown_map, up: joystick_keyup_map };
 }
 
+/** Fixed Port 1/2 labels (menu text + button value). */
+var PORT_MODE_LABELS: Record<string, string> = {
+    none: 'None',
+    keys: 'Arrow keys, space',
+    wasd: 'WASD keys, space',
+    touch: 'Touch joystick',
+    'mouse touchpad': 'Touch mouse',
+    mouse: 'Mouse',
+};
+
+function match_media_safe(query: string): boolean
+{
+    try {
+        return !!(window.matchMedia && window.matchMedia(query).matches);
+    } catch (_e) {
+        return false;
+    }
+}
+
+function is_ios_like_device(): boolean
+{
+    var ua = navigator.userAgent || '';
+    if(/iPhone|iPad|iPod/i.test(ua)) return true;
+    // iPadOS 13+ may report as MacIntel with touch points.
+    if(navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1)
+        return true;
+    return false;
+}
+
+function device_has_touch(): boolean
+{
+    if((navigator.maxTouchPoints || 0) > 0) return true;
+    if('ontouchstart' in window) return true;
+    if(match_media_safe('(pointer: coarse)') || match_media_safe('(any-pointer: coarse)'))
+        return true;
+    return false;
+}
+
+function device_has_physical_keyboard(): boolean
+{
+    // iPhone / iPad (and similar) — no built-in physical keyboard.
+    if(is_ios_like_device()) return false;
+    // Touch-primary phone/tablet: coarse pointer, no hover, no fine pointer.
+    var touch_primary =
+        device_has_touch() &&
+        match_media_safe('(hover: none)') &&
+        !match_media_safe('(hover: hover)') &&
+        match_media_safe('(pointer: coarse)') &&
+        !match_media_safe('(pointer: fine)');
+    if(touch_primary) return false;
+    return true;
+}
+
+function device_has_mouse(): boolean
+{
+    if(match_media_safe('(pointer: fine)') || match_media_safe('(any-pointer: fine)'))
+        return true;
+    if(is_ios_like_device()) return false;
+    // Desktop without touch almost always has a mouse/trackpad.
+    if(!device_has_touch()) return true;
+    return match_media_safe('(hover: hover)');
+}
+
+function port_mode_available(value: any): boolean
+{
+    var v = value == null ? 'none' : String(value);
+    if(v === '' || v === 'none') return true;
+    if(v === 'keys' || v === 'wasd') return device_has_physical_keyboard();
+    if(v === 'touch' || v.indexOf('mouse touch') === 0) return device_has_touch();
+    if(v === 'mouse') return device_has_mouse();
+    // Connected gamepad indices and other dynamic entries stay available.
+    return true;
+}
+
+function clamp_port_mode(value: any): string
+{
+    if(value == null || value === '') return 'none';
+    return port_mode_available(value) ? String(value) : 'none';
+}
+
+/** Hide Port 1/2 options the current device cannot use; clamp persisted values. */
+function apply_port_capability_filter()
+{
+    var show_keyboard = device_has_physical_keyboard();
+    var show_touch = device_has_touch();
+    var show_mouse = device_has_mouse();
+    ['choose_port1', 'choose_port2'].forEach(function(menu_id) {
+        var menu = document.getElementById(menu_id);
+        if(!menu) return;
+        var items = menu.querySelectorAll('a.dropdown-item:not(.sd-dropdown-cancel)');
+        for(var i = 0; i < items.length; i++)
+        {
+            var el = items[i] as HTMLElement;
+            var v = el.getAttribute('data-value') || '';
+            var show = true;
+            if(v === 'keys' || v === 'wasd') show = show_keyboard;
+            else if(v === 'touch' || v.indexOf('mouse touch') === 0) show = show_touch;
+            else if(v === 'mouse') show = show_mouse;
+            el.hidden = !show;
+            el.style.display = show ? '' : 'none';
+        }
+    });
+    var next1 = clamp_port_mode(port1);
+    var next2 = clamp_port_mode(port2);
+    var changed = false;
+    if(next1 !== String(port1)) { port1 = next1; changed = true; }
+    if(next2 !== String(port2)) { port2 = next2; changed = true; }
+    if(changed) persist_port_settings();
+}
+
 function port_dropdown_label(port_num: any, value: any)
 {
-    let label = String(value);
+    var key = String(value);
+    var label = PORT_MODE_LABELS[key] || key;
     let menu = document.getElementById('choose_port' + port_num);
     if(menu)
     {
         let items = menu.querySelectorAll('a.dropdown-item');
         for(let i = 0; i < items.length; i++)
         {
-            if((items[i] as HTMLElement).getAttribute('data-value') === String(value))
+            if((items[i] as HTMLElement).getAttribute('data-value') === key)
             {
                 label = items[i].textContent || label;
                 break;
@@ -5496,26 +5607,33 @@ $('#choose_vic_rev a').click(function ()
 
     $('#choose_port1').on('click', 'a.dropdown-item:not(.sd-dropdown-cancel)', function (e: any) {
         e.preventDefault();
-        apply_port1_choice($(this).attr('data-value'));
+        var chosen = $(this).attr('data-value');
+        if(!port_mode_available(chosen)) return;
+        apply_port1_choice(chosen);
         steamos_settings_focus();
     });
     $('#choose_port2').on('click', 'a.dropdown-item:not(.sd-dropdown-cancel)', function (e: any) {
         e.preventDefault();
-        apply_port2_choice($(this).attr('data-value'));
+        var chosen = $(this).attr('data-value');
+        if(!port_mode_available(chosen)) return;
+        apply_port2_choice(chosen);
         steamos_settings_focus();
     });
+    // Capability filter first so unavailable persisted modes fall back before wiring.
+    apply_port_capability_filter();
     // Wire side effects for persisted (or URL-overridden) port selections; no pointer-lock popup on load.
     apply_port1_choice(port1, { requestLock: false, persist: false });
     apply_port2_choice(port2, { requestLock: false, persist: false });
     persist_port_settings();
     // Used by sync_ui_after_state_load after MSG_SNAPSHOT_RESTORED.
     reapply_port_choices = function() {
+        apply_port_capability_filter();
         apply_port1_choice(port1, { requestLock: false, persist: false });
         apply_port2_choice(port2, { requestLock: false, persist: false });
     };
     bind_sd_dropdown_menus();
 
-    // Handle touch_swap_move_button switch to update touch joystick option texts
+    // Touch layout swap updates Controllers help text; Port labels stay fixed.
     touch_swap_move_button_switch = document.getElementById('touch_swap_move_button');
     if(touch_swap_move_button_switch) {
         const updateTouchLayoutOptions = () => {
@@ -5526,14 +5644,10 @@ $('#choose_vic_rev a').click(function ()
             
             left_handed = touch_swap_move_button_switch.checked;
 
-            if(left_handed) {
-                j_option1.textContent = j_option2.textContent = 'touch joystick (fire|move)';
-                m_option1.textContent = m_option2.textContent = 'touch mouse (btn/btn|move)';
-
-            } else {
-                j_option2.textContent = j_option1.textContent = 'touch joystick (move|fire)';
-                m_option1.textContent = m_option2.textContent = 'touch mouse (move|btn/btn)';
-            }
+            if(j_option1) j_option1.textContent = PORT_MODE_LABELS.touch;
+            if(j_option2) j_option2.textContent = PORT_MODE_LABELS.touch;
+            if(m_option1) m_option1.textContent = PORT_MODE_LABELS['mouse touchpad'];
+            if(m_option2) m_option2.textContent = PORT_MODE_LABELS['mouse touchpad'];
             if(port1 == 'touch' || (typeof port1 === 'string' && port1.startsWith('mouse touch')))
                 sync_port_dropdown(1, port1);
             if(port2 == 'touch' || (typeof port2 === 'string' && port2.startsWith('mouse touch')))
