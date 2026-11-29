@@ -337,7 +337,7 @@ function register_updater()
             set_active_version_desc(wasm_get_core_version(), current_ui, null);
             let desc = document.getElementById('active_version_desc');
             if (desc) {
-                desc.textContent = `${format_version_parts(wasm_get_core_version(), current_ui)} — waiting for service worker…`;
+                desc.textContent = `${format_version_parts(wasm_get_core_version(), current_ui)} — waiting for the service worker…`;
             }
         };
         init_version_display();

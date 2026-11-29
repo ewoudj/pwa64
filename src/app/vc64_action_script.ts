@@ -80,7 +80,7 @@ async function parse_script(script_lang: any, action_script: any, execute: any =
     action_script = action_script.trim();
     if(action_script.length==0)
     {
-        $('#action_button_syntax_error').html('you have to enter at least one action ...');
+        $('#action_button_syntax_error').html('You must enter at least one action.');
         return false;
     }
     if(script_lang == 'javascript')

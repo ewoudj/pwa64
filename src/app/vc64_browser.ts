@@ -729,7 +729,7 @@ var collectors = {
                         var version = snapshot.data[4] +'.'+snapshot.data[5]+'.'+snapshot.data[6];
                         if(!version.startsWith(vc64web_version))
                         {
-                            alert(`This snapshot has been taken with the older virtual C64 version ${version} and can not be loaded with the current version ${vc64web_version}, sorry. You can try to switch to an older version in the settings to run it.`);
+                            alert(`This snapshot was taken with the older Virtual C64 version ${version} and cannot be loaded with the current version ${vc64web_version}. You can try switching to an older version in Settings to run it.`);
                             return;
                         }
                         try {

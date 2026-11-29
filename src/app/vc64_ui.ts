@@ -556,7 +556,7 @@ function message_handler_queue_worker(msg, data1, data2)
     }
     else if(msg == "MSG_CPU_JAMMED")
     {
-        alert("The 6502 CPU has got jammed, e.g. because it executed an illegal opcode. The emulator will now do a hard reset.");   
+        alert("The 6502 CPU has jammed, for example because it executed an illegal opcode. The emulator will now do a hard reset.");   
         _wasm_hard_reset();
         _wasm_run();
     }
@@ -786,7 +786,7 @@ async function drop_handler(ev) {
             }
             else if (item.kind == "string") 
             {
-                alert("Sorry only C64 files (.g64 .d64 .t64 .crt .prg .tap .vc64 .zip) are currently supported.");
+                alert("Sorry, only C64 files (.g64, .d64, .t64, .crt, .prg, .tap, .vc64, .zip) are currently supported.");
                 break;
             }
         }
@@ -1360,7 +1360,7 @@ function configure_file_dialog(reset=false)
                 $("#div_auto_load").show(); auto_load = true;
                 $("#div_auto_press_play").show(); auto_press_play = true;
                 $("#div_auto_run").hide(); auto_run = skip_options_dialog ? true : false;
-                $("#button_insert_file").html("insert tape"+return_icon);
+                $("#button_insert_file").html("Insert tape"+return_icon);
                 if(skip_options_dialog)
                 {
                     insert_file(0);
@@ -1390,7 +1390,7 @@ function configure_file_dialog(reset=false)
                 $("#div_auto_reset").show();
                 
                 $("#div_auto_press_play").hide();
-                $("#button_insert_file").html("insert disk"+return_icon);
+                $("#button_insert_file").html("Insert disk"+return_icon);
                 
                 if (local_storage_get('vc1541_rom.bin')==null)
                 {
@@ -1472,7 +1472,7 @@ function configure_file_dialog(reset=false)
                         }
                     });
                     list += '</ul>';
-                    $("#div_zip_content").html("select a file<br><br>"+ list);
+                    $("#div_zip_content").html("Select a file<br><br>"+ list);
                     
                     queueMicrotask(()=> {                   
                         // Find and select the appropriate file
@@ -1516,7 +1516,7 @@ function configure_file_dialog(reset=false)
                                 }        
                                 else*/
                                 {//file is ready to insert
-                                    $("#button_insert_file").html("mount file"+return_icon);
+                                    $("#button_insert_file").html("Mount file"+return_icon);
                                     $("#button_insert_file").removeAttr("disabled");
                                 }
                                 uncompress_progress=null;
@@ -1546,7 +1546,7 @@ function configure_file_dialog(reset=false)
                     }
                 });
 
-                $("#button_insert_file").html("mount file"+return_icon);
+                                    $("#button_insert_file").html("Mount file"+return_icon);
                 $("#button_insert_file").attr("disabled", true);
             }
 
@@ -2920,7 +2920,7 @@ function InitWrappers() {
         current_sound_volume = volume*2.5;
         drive_loudness = current_sound_volume;
         console.log(`drive loudness set to: ${volume * 100}%`);
-        $("#drive_loudness_text").text(`drive loudness = ${Math.round(volume * 100)}%`)
+        $("#drive_loudness_text").text(`Drive loudness = ${Math.round(volume * 100)}%`)
         save_setting('drive_loudness', new_volume);
     }
     drive_loudness_slider.addEventListener('input', (event: any) => {
@@ -2939,7 +2939,7 @@ function InitWrappers() {
         if(typeof gainNode !== "undefined") 
             gainNode.gain.value = current_sound_volume;
         console.log(`Volume set to: ${volume * 100}%`);
-        $("#volumetext").text(`sound volume = ${Math.round(volume * 100)}%`)
+        $("#volumetext").text(`Sound volume = ${Math.round(volume * 100)}%`)
         save_setting('master_sound_volume', new_volume);
     }
     volumeSlider.addEventListener('input', (event: any) => {
@@ -4248,10 +4248,10 @@ function InitWrappers() {
 
         $("#button_floppy_drive_count").text(drv8_connected && drv9_connected ? "two" : "one");
         $('#div_drives').html(`
-            ${drv8_connected?"<span style='display:inline-block'>drive 8 <svg style='width:1.5em;height:1.5em'><use xlink:href='img/sprites.svg#floppy_cable'/></svg></span>":""} 
-            ${drv9_connected?"<span style='display:inline-block'>drive 9 <svg style='width:1.5em;height:1.5em'><use xlink:href='img/sprites.svg#floppy_cable'/></svg></span><br>"
-                +"<b style='color:#d2691e'>WARNING</b> - Most modern disk based demos require a single drive on the bus. These demos are not compatible with two drives connected.":""} 
-            ${local_storage_get('vc1541_rom.bin')==null?"<span>1541 ROM</span>is missing. Provide one under Firmware to connect floppy drives":""}
+            ${drv8_connected?"<span style='display:inline-block'>Drive 8 <svg style='width:1.5em;height:1.5em'><use xlink:href='img/sprites.svg#floppy_cable'/></svg></span>":""} 
+            ${drv9_connected?"<span style='display:inline-block'>Drive 9 <svg style='width:1.5em;height:1.5em'><use xlink:href='img/sprites.svg#floppy_cable'/></svg></span><br>"
+                +"<b style='color:#d2691e'>WARNING</b> — Most modern disk-based demos require a single drive on the bus. These demos are not compatible with two drives connected.":""} 
+            ${local_storage_get('vc1541_rom.bin')==null?"<span>1541 ROM</span> is missing. Provide one under Firmware to connect floppy drives.":""}
         `);
         document.getElementById("button_floppy_drive_count").disabled = local_storage_get('vc1541_rom.bin')==null;
         try { refresh_disk_drive_rows(); } catch (e: any) {}
@@ -4537,8 +4537,8 @@ $('#modal_retro_shell').on('hidden.bs.modal', function() {
             app storage:<br>
             <div class="vbk_choice_text" style="display:flex;gap:20px;margin-left:10px;margin-top:5px">
             <span>quota ${Math.round(estimation.quota/1024/1024)}MB</span>
-            <span>used ${Math.round(estimation.usage/1024/1024)}MB</span> 
-            <span>free ${Math.round((estimation.quota - estimation.usage)/1024/1024)}MB</span>
+            <span>Used ${Math.round(estimation.usage/1024/1024)}&nbsp;MB</span> 
+            <span>Free ${Math.round((estimation.quota - estimation.usage)/1024/1024)}&nbsp;MB</span>
             </div>            
             ` ;
         }
@@ -4549,10 +4549,10 @@ $('#modal_retro_shell').on('hidden.bs.modal', function() {
             `
             ${quota_display}
 
-            <div style="margin-left: 13px;margin-top:4px">persistent storage 
+            <div style="margin-left: 13px;margin-top:4px">Persistent storage 
             ${await isStoragePersisted() ? 
-                "enabled. data won't be cleared automatically." : 
-                "disabled. data may be cleared automatically if storage is low."
+                "enabled. Data will not be cleared automatically." : 
+                "disabled. Data may be cleared automatically if storage is low."
             }
             </div>     
             `
@@ -4612,15 +4612,15 @@ $('#modal_retro_shell').on('hidden.bs.modal', function() {
     let set_move_action_buttons_label=()=>{
         $('#move_action_buttons_label').html(
             movable_action_buttons ? 
-            `Once created, you can <span>move any 'action button' by dragging</span>… A <span>long press will enter 'edit mode'</span>… While 'moveable action buttons' is switched on, <span>scripts can not detect release</span> state (to allow this, you must disable the long press gesture by turning 'moveable action buttons' off)`
+            `Once created, you can <span>move any action button by dragging</span>… A <span>long press enters edit mode</span>… While <span>Movable action buttons</span> is on, <span>scripts cannot detect the release</span> state (to allow that, turn Movable action buttons off to disable the long-press gesture).`
             :
-            `All <span>'action button' positions are now locked</span>… <span>scripts are able to trigger actions when the button is released</span>… <span>long press edit mode is disabled</span> (instead use the <span>+</span> from the top menu bar and choose any buttons from the list to edit)`
+            `All <span>action button positions are now locked</span>… <span>Scripts can trigger actions when the button is released</span>… <span>Long-press edit mode is disabled</span> (instead use <span>+</span> in the top menu bar and choose a button from the list to edit).`
         );
         $('#move_action_buttons_label_settings').html(
             movable_action_buttons ? 
-            `long press action button to enter edit mode. movable by dragging. action scripts are unable to detect buttons release state.`
+            `Long-press an action button to enter edit mode. Movable by dragging. Action scripts cannot detect the button release state.`
             :
-            `action button positions locked. action scripts can detect release state. Long press edit gesture disabled, use <span>+</span> from the top menu bar and choose any buttons from list to edit`
+            `Action button positions are locked. Action scripts can detect the release state. Long-press edit gesture is disabled — use <span>+</span> in the top menu bar and choose a button from the list to edit.`
         );
     }
     set_move_action_buttons_label();
@@ -4637,7 +4637,14 @@ $('#modal_retro_shell').on('hidden.bs.modal', function() {
 
 //----
 
+  let normalize_vbk_choice = function (choice: any) {
+        var c = String(choice == null ? '' : choice);
+        // Migrate pre-UK label; element id is smartphone-like_text.
+        if(c === 'smartphone like') return 'smartphone-like';
+        return c;
+    }
   let set_vbk_choice = function (choice: any) {
+        choice = normalize_vbk_choice(choice);
         $(`#button_vbk_touch`).text(choice);
         current_vbk_touch=choice;
         save_setting("vbk_touch",choice);   
@@ -4646,9 +4653,11 @@ $('#modal_retro_shell').on('hidden.bs.modal', function() {
         {
             el.style.display="none";
         }
-        document.getElementById(choice.replace(" ","_").replace(" ","_")+"_text").style.display="inherit";
+        var help_id = choice.replaceAll(" ","_") + "_text";
+        var help_el = document.getElementById(help_id);
+        if(help_el) help_el.style.display="inherit";
     }
-    current_vbk_touch=load_setting("vbk_touch", "mix of both");
+    current_vbk_touch=normalize_vbk_choice(load_setting("vbk_touch", "mix of both"));
     set_vbk_choice(current_vbk_touch);
 
     $(`#choose_vbk_touch a`).click(function () 
@@ -4944,7 +4953,7 @@ requestWakeLock = async () => {
       wakeLock = await navigator.wakeLock.request('screen');
 
       // change up our interface to reflect wake lock active
-      $("#wake_lock_status").text("(wake lock active, app will stay awake, no auto off)");
+      $("#wake_lock_status").text("(Wake lock active — the app will stay awake; no auto-off.)");
       wake_lock_switch.prop('checked', true);
 
       // listen for our release event
@@ -4954,15 +4963,15 @@ requestWakeLock = async () => {
       wakeLock.addEventListener('release', () => {
         // if wake lock is released alter the button accordingly
         if(wakeLock==null)
-            $("#wake_lock_status").text(`(no wake lock, system will probably auto off and sleep after a while)`);
+            $("#wake_lock_status").text(`(No wake lock — the system will probably auto-off and sleep after a while.)`);
         else
-            $("#wake_lock_status").text(`(wake lock released while pausing, system will probably auto off and sleep after a while)`);
+            $("#wake_lock_status").text(`(Wake lock released while paused — the system will probably auto-off and sleep after a while.)`);
         wake_lock_switch.prop('checked', false);
 
       });
     } catch (err: any) {
       // if wake lock request fails - usually system related, such as battery
-      $("#wake_lock_status").text(`(no wake lock, system will probably auto off and sleep after a while). ${err.name}, ${err.message}`);
+      $("#wake_lock_status").text(`(No wake lock — the system will probably auto-off and sleep after a while.) ${err.name}, ${err.message}`);
       wake_lock_switch.prop('checked', false);
       console.error(err);
 //      alert(`error while requesting wakelock: ${err.name}, ${err.message}`);
@@ -4972,7 +4981,7 @@ requestWakeLock = async () => {
 set_wake_lock = (use_wake_lock: any)=>{
     if (! ('wakeLock' in navigator)) {
         wake_lock_switch.prop('disabled', true);
-        $("#wake_lock_status").text("(wake lock is not supported on this browser, your system will decide when it turns your device off)");
+        $("#wake_lock_status").text("(Wake lock is not supported in this browser — your system will decide when to turn the device off.)");
         return;
     }
     
@@ -5438,13 +5447,13 @@ $('.layer').change( function(event: any) {
     //--
     const speed_percentage_text =`Execute the number of frames per host refresh needed to match <span>{0}</span> of the original C64's speed.
 
-The PAL C64 refreshes at 50.125 Hz, which doesn't match the refresh rates of most modern monitors. Similarly, the NTSC C64 runs at 59.826 Hz, which is also slightly off from today's standard.
+The PAL C64 refreshes at 50.125&nbsp;Hz, which does not match the refresh rates of most modern monitors. Similarly, the NTSC C64 runs at 59.826&nbsp;Hz, which is also slightly off today's standard.
 <br>
-This discrepancy can lead to stuttering or jumpy movement, depending on the content being displayed. <br><br> For a smoother video output, consider enabling the <span>vsync</span> option. Vsync synchronizes the emulation with your display's refresh rate, resulting in smoother visuals by adjusting the C64's emulation speed to match the monitor's refresh rate.
+This discrepancy can lead to stuttering or jumpy movement, depending on the content being displayed.<br><br>For smoother video output, consider enabling the <span>vsync</span> option. Vsync synchronises the emulation with your display's refresh rate, giving smoother visuals by adjusting the C64's emulation speed to match the monitor.
     `;
     const vsync_text=" Video output is smoother when using <span>vsync</span>. However, depending on your monitor's refresh rate, the resulting speed may not be exactly 100% of the original C64's speed.";
     speed_text={
-        "every 2nd vsync": "Render one C64 frame every second vsync."+vsync_text,
+        "every 2nd vsync": "Render one C64 frame on every second vsync."+vsync_text,
         "vsync":"Render exactly one C64 frame on vsync."+vsync_text,
         "2 frames on vsync":"Render two C64 frames on vsync."+vsync_text,
         "50%":`<span>slow motion</span> ${speed_percentage_text.replace("{0}","50%")}`,
@@ -5582,16 +5591,27 @@ $('#choose_vic_rev a').click(function ()
 
 
 
+    // WASM expects US key "color"; UI shows UK "colour".
+    function palette_wasm_key(value: any): string {
+        var key = String(value == null ? '' : value).replace('_', ' ').trim();
+        return key === 'colour' ? 'color' : key;
+    }
+    function palette_display_label(value: any): string {
+        var key = palette_wasm_key(value);
+        return key === 'color' ? 'colour' : key;
+    }
     set_color_palette(load_setting('color_palette', 'color'));
     function set_color_palette(color_palette: any) {
-        $("#button_color_palette").text(color_palette.replace("_", " "));
-        wasm_set_color_palette(color_palette);
+        var wasm_key = palette_wasm_key(color_palette);
+        $("#button_color_palette").text(palette_display_label(wasm_key));
+        wasm_set_color_palette(wasm_key);
     }
     $('#choose_color_palette a').click(function () 
     {
         var color_palette=$(this).text();
-        set_color_palette(color_palette);
-        save_setting('color_palette',color_palette);
+        var wasm_key = palette_wasm_key(color_palette);
+        set_color_palette(wasm_key);
+        save_setting('color_palette', wasm_key);
         steamos_settings_focus();
     });
 
@@ -5942,8 +5962,8 @@ $('#choose_vic_rev a').click(function ()
                         _cm6_c_lineNumbers.reconfigure(isJs ? CM6.lineNumbers() : []),
                         _cm6_c_lint.reconfigure(isJs ? [_cm6_jshintLinter, CM6.lintGutter()] : []),
                         _cm6_c_placeholder.reconfigure(isJs
-                            ? CM6.placeholder("add example code with the menu button 'add'->'javascript'")
-                            : CM6.placeholder("type a single key like 'B' for bomb ... or compose a sequence of actions separated by '=>'")),
+                            ? CM6.placeholder("Add example code with the menu button Add → JavaScript")
+                            : CM6.placeholder("Type a single key like 'B' for bomb… or compose a sequence of actions separated by '=>'")),
                         _cm6_c_autocomplete.reconfigure(
                             isJs
                                 ? CM6.autocompletion({ activateOnTyping: false })
@@ -5959,7 +5979,7 @@ $('#choose_vic_rev a').click(function ()
         set_complete_label = function(){
           $('#check_livecomplete_label').text(  
               $('#check_livecomplete').prop('checked') ?
-              "live complete":"autocomplete on ctrl+space");
+              "Live complete":"Autocomplete on Ctrl+Space");
         }
         $('#check_livecomplete').change( function(){ 
             set_complete_label();
@@ -6014,11 +6034,11 @@ $('#choose_vic_rev a').click(function ()
         bind_custom_key = async function () {
             $('#choose_padding a').click(function () 
             {
-                 $('#button_padding').text('btn size = '+ $(this).text() ); 
+                 $('#button_padding').text('Btn size = '+ $(this).text() ); 
             });
             $('#choose_opacity a').click(function () 
             {
-                 $('#button_opacity').text('btn opacity = '+ $(this).text() ); 
+                 $('#button_opacity').text('Btn opacity = '+ $(this).text() ); 
             });
 
             function set_script_language(script_language: any) {
@@ -6081,7 +6101,7 @@ $('#choose_vic_rev a').click(function ()
                     <div style="width:100%;display:flex;justify-content:center">
                         <select onclick="event.stopPropagation();" id="select_other_group" 
                             style="width:95%"
-                            class="custom-select" aria-label="action button group">
+                            class="custom-select" aria-label="Action button group">
                         ${other_groups}
                         </select>
                     </div>
@@ -6100,7 +6120,7 @@ $('#choose_vic_rev a').click(function ()
                 document.getElementById("button_delete_group").addEventListener("click",
                     (e: any)=>{
                         e.stopPropagation();
-                        if(confirm(`delete all actions specific to group ${global_apptitle}?`))
+                        if(confirm(`Delete all actions specific to group ${global_apptitle}?`))
                         {
                             delete_button_group(global_apptitle);
                             switch_to_other_group(default_app_title);                       
@@ -6205,9 +6225,9 @@ $('#choose_vic_rev a').click(function ()
                 $('#input_button_shortcut').val(btn_def.key);
                 
                 let padding = btn_def.padding == undefined ? 'default':btn_def.padding ;
-                $('#button_padding').text('btn size = '+ padding );
+                $('#button_padding').text('Btn size = '+ padding );
                 let opacity = btn_def.opacity == undefined ? 'default':btn_def.opacity ;
-                $('#button_opacity').text('btn opacity = '+ opacity);
+                $('#button_opacity').text('Btn opacity = '+ opacity);
                 
                 $('#check_app_scope').prop('checked',btn_def.app_scope);
                 $('#input_action_script').val(btn_def.script);
@@ -6226,7 +6246,7 @@ $('#choose_vic_rev a').click(function ()
             if(btn_def !== undefined && btn_def.transient !== undefined && btn_def.transient)
             {
                 $('#check_app_scope_label').html(
-                    '[ transient button from preconfig, globally visible ]'
+                    '[ Transient button from preconfig; globally visible ]'
                 );
                 $('#check_app_scope').prop("disabled",true);
             }
@@ -6236,8 +6256,8 @@ $('#choose_vic_rev a').click(function ()
                 set_scope_label = function (){
                     $('#check_app_scope_label').html(
                         $('#check_app_scope').prop('checked') ? 
-                        '[ currently visible only for '+global_apptitle+' ]' :
-                        '[ currently globally visible ]'
+                        '[ Currently visible only for '+global_apptitle+' ]' :
+                        '[ Currently globally visible ]'
                     );
                 }
                 set_scope_label();
@@ -6353,7 +6373,7 @@ release_key('ControlLeft');`;
                     }
                     else
                     {
-                        alert('first empty manually the existing script code then try again to insert '+txt+' template')
+                        alert('Please clear the existing script code first, then try inserting the '+txt+' template again.')
                     }
 
                     editor.getDoc().setValue(action_script_val);
@@ -6601,7 +6621,7 @@ release_key('ControlLeft');`;
                         { key: "Ctrl-Space", run: CM6.startCompletion }
                     ]),
                     CM6.history(),
-                    _cm6_c_placeholder.of(CM6.placeholder("add example code with the menu button 'add'->'javascript'")),
+                    _cm6_c_placeholder.of(CM6.placeholder("Add example code with the menu button Add → JavaScript")),
                     _cm6_c_theme.of([]),
                     CM6.EditorView.lineWrapping,
                     CM6.EditorView.updateListener.of((update: any) => {
@@ -7373,7 +7393,7 @@ add_pencil_support = (element: any) => {
 function copy_to_clipboard(element: any) {
     var textToCopy = element.innerText;
     navigator.clipboard.writeText(textToCopy).then(function() {
-        alert(`copied to clipboard: ${textToCopy}`);
+        alert(`Copied to clipboard: ${textToCopy}`);
     }, function(err: any) {
         console.error(err);
     });

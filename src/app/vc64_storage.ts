@@ -159,7 +159,7 @@ async function save_snapshot(the_name: any, the_data: any) {
     };
   } catch (err: any) {
     if (err.name == 'ConstraintError') {
-      alert("Such snapshot exists already");
+      alert("A snapshot with that name already exists.");
     } else {
       throw err;
     }
