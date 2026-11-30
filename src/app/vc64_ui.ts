@@ -3645,11 +3645,21 @@ function InitWrappers() {
         set_menu_toggle_icon(false);
         try { sd_stop_gamepad_nav(); } catch (e: any) {}
         sd_nav_last_el = null;
+        // Resume: settings closed via Resume / Escape / toggle — run again if paused for the panel.
+        if(typeof app !== 'undefined' && typeof app.button_run_click === 'function' && !is_running())
+        {
+            app.button_run_click();
+        }
     });
 
     $('#navbar').on('show.bs.collapse', function () {
         document.body.classList.add('menu-panel-open');
         set_menu_toggle_icon(true);
+        // Pause emulation while settings are open (CPU/main loop, not just the overlay).
+        if(typeof app !== 'undefined' && typeof app.button_run_click === 'function' && is_running())
+        {
+            app.button_run_click();
+        }
     });
 
     $('#navbar').on('shown.bs.collapse', function () {
