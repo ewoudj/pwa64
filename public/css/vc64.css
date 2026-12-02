@@ -736,6 +736,9 @@ body.menu-panel-open #button_keyboard {
     --sd-control-idle: #414953; /* ~10% lighter than --sd-row-hover #2c3540 */
     --sd-control-active-bg: #e8ecf1;
     --sd-control-active-fg: #12161c;
+    /* Value-picker current row: mid tone between idle and highlight invert */
+    --sd-dropdown-selected-bg: #959da8;
+    --sd-dropdown-selected-fg: #12161c;
 }
 .sd-btn {
     appearance: none;
@@ -941,20 +944,39 @@ body.menu-panel-open #button_keyboard {
     padding-top: 0.5rem;
     padding-bottom: 0.5rem;
 }
-/* Current value in setting pickers (not ⋯ action menus). Distinct from focus invert. */
+/*
+ * Value-picker rows — three distinct states (⋯ action menus never get .sd-selected):
+ *   normal      = transparent on --sd-control-idle menu
+ *   selected    = mid grey (lighter than idle, darker than highlight)
+ *   highlighted = near-white invert (hover / focus); wins over selected when combined
+ */
 #navbar .dropdown-item.sd-selected,
-#navbar .dropdown-menu.sd-dropdown-menu-centered .dropdown-item.sd-selected {
-    background-color: #5c6570;
-    color: var(--sd-text);
+#navbar .dropdown-item[aria-selected="true"],
+#navbar .dropdown-menu.sd-dropdown-menu-centered .dropdown-item.sd-selected,
+#navbar .dropdown-menu.sd-dropdown-menu-centered .dropdown-item[aria-selected="true"],
+[data-theme="dark"] #navbar .dropdown-item.sd-selected,
+[data-theme="dark"] #navbar .dropdown-item[aria-selected="true"],
+[data-theme="dark"] #navbar .dropdown-menu.sd-dropdown-menu-centered .dropdown-item.sd-selected,
+[data-theme="dark"] #navbar .dropdown-menu.sd-dropdown-menu-centered .dropdown-item[aria-selected="true"] {
+    background-color: var(--sd-dropdown-selected-bg);
+    color: var(--sd-dropdown-selected-fg);
 }
 #navbar .dropdown-item.sd-selected:hover,
 #navbar .dropdown-item.sd-selected:focus,
 #navbar .dropdown-item.sd-selected:focus-visible,
 #navbar .dropdown-item.sd-selected:active,
+#navbar .dropdown-item[aria-selected="true"]:hover,
+#navbar .dropdown-item[aria-selected="true"]:focus,
+#navbar .dropdown-item[aria-selected="true"]:focus-visible,
+#navbar .dropdown-item[aria-selected="true"]:active,
 [data-theme="dark"] #navbar .dropdown-item.sd-selected:hover,
 [data-theme="dark"] #navbar .dropdown-item.sd-selected:focus,
 [data-theme="dark"] #navbar .dropdown-item.sd-selected:focus-visible,
-[data-theme="dark"] #navbar .dropdown-item.sd-selected:active {
+[data-theme="dark"] #navbar .dropdown-item.sd-selected:active,
+[data-theme="dark"] #navbar .dropdown-item[aria-selected="true"]:hover,
+[data-theme="dark"] #navbar .dropdown-item[aria-selected="true"]:focus,
+[data-theme="dark"] #navbar .dropdown-item[aria-selected="true"]:focus-visible,
+[data-theme="dark"] #navbar .dropdown-item[aria-selected="true"]:active {
     background-color: var(--sd-control-active-bg);
     color: var(--sd-control-active-fg);
 }
