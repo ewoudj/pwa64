@@ -3711,8 +3711,9 @@ function InitWrappers() {
         if(sectionId === 'system')
         {
             try { refresh_disk_drive_rows(); } catch (e: any) { console.error(e); }
+            try { show_browser_storage_info(); } catch (e: any) { console.error(e); }
         }
-        if(sectionId === 'drives' || sectionId === 'performance' || sectionId === 'about')
+        if(sectionId === 'drives' || sectionId === 'performance')
             refresh_steamos_settings_panel();
     };
 
@@ -4522,34 +4523,31 @@ $('#modal_retro_shell').on('hidden.bs.modal', function() {
         if(navigator.storage && navigator.storage.persist && !await navigator.storage.persisted())
             await navigator.storage.persist();
 
-        let quota_display = "";
-        if (navigator.storage && navigator.storage.estimate) {
-            const estimation = await navigator.storage.estimate();
-            quota_display = `
-            app storage:<br>
-            <div class="vbk_choice_text" style="display:flex;gap:20px;margin-left:10px;margin-top:5px">
-            <span>quota ${Math.round(estimation.quota/1024/1024)}MB</span>
-            <span>Used ${Math.round(estimation.usage/1024/1024)}&nbsp;MB</span> 
-            <span>Free ${Math.round((estimation.quota - estimation.usage)/1024/1024)}&nbsp;MB</span>
-            </div>            
-            ` ;
+        function set_storage_value(id: string, text: string) {
+            const el = document.getElementById(id);
+            if(el) el.textContent = text;
         }
 
-  
+        if (navigator.storage && navigator.storage.estimate) {
+            const estimation = await navigator.storage.estimate();
+            const quotaMb = Math.round((estimation.quota || 0) / 1024 / 1024);
+            const usedMb = Math.round((estimation.usage || 0) / 1024 / 1024);
+            const freeMb = Math.round(((estimation.quota || 0) - (estimation.usage || 0)) / 1024 / 1024);
+            set_storage_value('storage_available_value', quotaMb + ' MB');
+            set_storage_value('storage_used_value', usedMb + ' MB');
+            set_storage_value('storage_free_value', freeMb + ' MB');
+        } else {
+            set_storage_value('storage_available_value', '—');
+            set_storage_value('storage_used_value', '—');
+            set_storage_value('storage_free_value', '—');
+        }
 
-        $("#storage_info").html(
-            `
-            ${quota_display}
-
-            <div style="margin-left: 13px;margin-top:4px">Persistent storage 
-            ${await isStoragePersisted() ? 
-                "enabled. Data will not be cleared automatically." : 
-                "disabled. Data may be cleared automatically if storage is low."
-            }
-            </div>     
-            `
-        );
-
+        const help = document.getElementById('storage_info');
+        if(help) {
+            help.textContent = await isStoragePersisted()
+                ? 'Persistent storage enabled. Data will not be cleared automatically.'
+                : 'Persistent storage disabled. Data may be cleared automatically if storage is low.';
+        }
     }
 
 

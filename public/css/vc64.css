@@ -707,6 +707,13 @@ body.menu-panel-open #button_keyboard {
     gap: 0.45rem;
     max-width: 55%;
 }
+.sd-row-value {
+    color: var(--sd-muted);
+    font-size: 0.95rem;
+    line-height: 1.25;
+    text-align: right;
+    white-space: nowrap;
+}
 .sd-row-stack .sd-row-control {
     max-width: none;
     width: 100%;
