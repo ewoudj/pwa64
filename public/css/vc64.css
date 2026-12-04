@@ -1112,34 +1112,40 @@ body.menu-panel-open #button_keyboard {
 .sd-about {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    text-align: center;
+    align-items: stretch;
+    text-align: left;
     gap: 1.25rem;
     padding: 0.75rem 0.85rem 1.5rem;
 }
 .sd-about-logo {
-    height: 10rem;
-    width: 10rem;
+    align-self: center;
+    height: 16rem;
+    width: 16rem;
+    max-width: 100%;
     object-fit: contain;
     flex-shrink: 0;
-    background: #000;
-    border-radius: 0.5rem;
+    background: transparent;
+    /* Knock out the logo’s black plate against the dark Steam Deck panel. */
+    mix-blend-mode: screen;
 }
 .sd-about-copy {
     margin: 0;
     max-width: 36rem;
+    /* Match .sd-inline-help / settings explanation copy. */
     color: var(--sd-muted);
-    font-size: 0.95rem;
-    line-height: 1.55;
+    font-size: 0.82rem;
+    line-height: 1.4;
 }
 .sd-about-links {
     display: flex;
     flex-direction: column;
-    gap: 0.65rem;
+    align-items: flex-start;
+    gap: 0.5rem;
 }
 .sd-about-links a {
     color: var(--sd-accent);
-    font-size: 1.05rem;
+    font-size: 0.82rem;
+    line-height: 1.4;
 }
 
 .sr-only {
