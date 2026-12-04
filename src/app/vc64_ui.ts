@@ -2643,24 +2643,6 @@ function handle_touch(portnr: any)
 
 function handleGamePad(portnr: any, gamepad: any)
 {
-    if(live_debug_output)
-    {
-        var axes_output="";
-        for(var axe of gamepad.axes)
-        {
-            axes_output += axe.toFixed(2)+", ";
-        }
-        
-        var btns_output = "";
-        for(var btn of gamepad.buttons)
-        {
-            btns_output += (btn.pressed ? "1":"0")+ ", ";
-        }
-
-        Module.print(`controller ${gamepad.id}, mapping= ${gamepad.mapping}`);
-        Module.print(`${gamepad.axes.length} axes= ${axes_output}`);
-        Module.print(`${gamepad.buttons.length} btns= ${btns_output}`);
-    }
 
     const horizontal_axis = 0;
     const vertical_axis = 1;
@@ -5061,49 +5043,6 @@ $('.layer').change( function(event: any) {
     wasm_cut_layers( layer_value );
 });
 
-//------
-    load_console=function () { var script = document.createElement('script'); script.src="js/eruda.js"; document.body.appendChild(script); script.onload = function () { eruda.init(
-    {
-        defaults: {
-            displaySize: 50,
-            transparency: 0.9,
-            theme: 'dark'
-        }
-        }) } 
-    }
-
-    live_debug_output=load_setting('live_debug_output', false);
-    wasm_configure("log_on", live_debug_output.toString());
-    $("#cb_debug_output").prop('checked', live_debug_output);
-    if(live_debug_output)
-    {
-        load_console();
-     //   $("#output_row").show(); 
-        $("#output_row").hide(); 
-    }
-    else
-    {
-//        eruda.destroy();
-        $("#output_row").hide(); 
-    }
-
-    $("#cb_debug_output").change( function() {
-        live_debug_output=this.checked;
-        wasm_configure("log_on",live_debug_output.toString());
-        save_setting('live_debug_output', this.checked);
-        if(this.checked)
-        {
-           load_console();
-           //$("#output_row").show();
-        }
-        else
-        {
-           eruda.destroy();
-        //    $("#output_row").hide();
-        }
-        $("#output_row").hide();
-    });
-//---    
     function after_reset_action() {
         reset_keyboard();
         // Close the menu panel and leave the emulator running (not paused behind a closed panel).

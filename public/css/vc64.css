@@ -187,11 +187,6 @@ color: var(--lightgray) !important;
 border-color: var(--lightgray) !important;
 }
 
-[data-theme="dark"] #output {
-background-color: var(--gray) !important;
-color: var(--light) !important;
-}
-
 .modal-content {
 background-color: var(--lightbg) !important;
 }

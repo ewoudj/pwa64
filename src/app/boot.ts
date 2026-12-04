@@ -43,32 +43,10 @@
       var Module: Vc64Module = {
         preRun: [function () {ENV.SDL_EMSCRIPTEN_KEYBOARD_ELEMENT = "#canvas";}],
         postRun: [InitWrappers],
-        print: (function() {
-          var outputElement = document.getElementById('output');
-          if (outputElement) outputElement.value = ''; // clear browser cache
-          return async function(text: any) {
-            console.log(text);
-
-            if(typeof live_debug_output == 'undefined') 
-              return;
-            if(!live_debug_output)
-              return;
-            if (arguments.length > 1) text = Array.prototype.slice.call(arguments).join(' ');
-            //setTimeout((text) => 
-            //{
-              // These replacements are necessary if you render to raw HTML
-              //text = text.replace(/&/g, "&amp;");
-              //text = text.replace(/</g, "&lt;");
-              //text = text.replace(/>/g, "&gt;");
-              //text = text.replace('\n', '<br>', 'g');
-              if (outputElement) {
-                outputElement.innerHTML += text +'<br>';
-                //outputElement.value += text + '\n';
-                //outputElement.scrollTop = outputElement.scrollHeight; // focus on bottom
-              }              
-            //}, 0);
-          };
-        })(),
+        print: function(text: any) {
+          if (arguments.length > 1) text = Array.prototype.slice.call(arguments).join(' ');
+          console.log(text);
+        },
         printErr: function(text: any) {
           if (arguments.length > 1) text = Array.prototype.slice.call(arguments).join(' ');
           console.error(text);
@@ -101,8 +79,7 @@
           'Column: ' + columnNo,
           'Error object: ' + JSON.stringify(error)
         ].join('\n');
-        //alert(message + " -- go to settings open live debug console ...");
-        document.getElementById('output').value += "\n"+ message + "\n";
+        console.error(message);
 
         Module.setStatus = function(text: any) {
           if (text) Module.printErr('[post-exception status] ' + text);

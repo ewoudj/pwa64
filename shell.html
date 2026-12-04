@@ -849,16 +849,7 @@
     </a>
   </div>
 </div>
-</div><div class="sd-group"><div class="sd-group-title">DEBUG</div><div class="sd-row ">
-  <div class="sd-row-text">
-    <div class="sd-row-label">Load logging console</div>
-    <div class="sd-row-desc">Once loaded, click the bottom-right button</div>
-  </div>
-  <div class="sd-row-control"><div class="custom-control custom-switch sd-switch">
-  <input type="checkbox" class="custom-control-input" id="cb_debug_output" />
-  <label class="custom-control-label" for="cb_debug_output"></label>
-</div></div>
-</div></div><div class="sd-group"><div class="sd-group-title">INFO</div>
+</div><div class="sd-group"><div class="sd-group-title">INFO</div>
 <div id="storage_info" class="sd-inline-help"></div>
 </div>
 </section>
@@ -867,12 +858,6 @@
 </div>
   </div>
 
-    <div class="row mt-1" id="output_row">
-    <div class="col-12 px-1">
-      <!--textarea rows="20" id="output"></textarea-->
-      <div id="output" style="height:164px;width:100%;padding:1px;overflow-y:scroll;resize:vertical;display:flex;flex-direction:column-reverse;font-size: smaller;"></div>
-    </div>
-    </div>
     </div> <!-- end of fluid container -->
 
 <div id="alert_reset" class="alert alert-darkest" role="alert" style="display:none">
@@ -1271,32 +1256,10 @@
       var Module = {
         preRun: [function () {ENV.SDL_EMSCRIPTEN_KEYBOARD_ELEMENT = "#canvas";}],
         postRun: [InitWrappers],
-        print: (function() {
-          var outputElement = document.getElementById('output');
-          if (outputElement) outputElement.value = ''; // clear browser cache
-          return async function(text) {
-            console.log(text);
-
-            if(typeof live_debug_output == 'undefined') 
-              return;
-            if(!live_debug_output)
-              return;
-            if (arguments.length > 1) text = Array.prototype.slice.call(arguments).join(' ');
-            //setTimeout((text) => 
-            //{
-              // These replacements are necessary if you render to raw HTML
-              //text = text.replace(/&/g, "&amp;");
-              //text = text.replace(/</g, "&lt;");
-              //text = text.replace(/>/g, "&gt;");
-              //text = text.replace('\n', '<br>', 'g');
-              if (outputElement) {
-                outputElement.innerHTML += text +'<br>';
-                //outputElement.value += text + '\n';
-                //outputElement.scrollTop = outputElement.scrollHeight; // focus on bottom
-              }              
-            //}, 0);
-          };
-        })(),
+        print: function(text) {
+          if (arguments.length > 1) text = Array.prototype.slice.call(arguments).join(' ');
+          console.log(text);
+        },
         printErr: function(text) {
           if (arguments.length > 1) text = Array.prototype.slice.call(arguments).join(' ');
           console.error(text);
@@ -1329,8 +1292,7 @@
           'Column: ' + columnNo,
           'Error object: ' + JSON.stringify(error)
         ].join('\n');
-        //alert(message + " -- go to settings open live debug console ...");
-        document.getElementById('output').value += "\n"+ message + "\n";
+        console.error(message);
 
         Module.setStatus = function(text) {
           if (text) Module.printErr('[post-exception status] ' + text);

@@ -32,8 +32,6 @@ declare var JSZip: any;
 declare var VirtualJoystick: any;
 declare var CodeMirror: any;
 declare var JSHINT: any;
-declare var eruda: any;
-
 declare var CM6: any;
 declare var PAL_VIC: any;
 declare var _cm6_actionSeqCompletion: any;
@@ -171,8 +169,6 @@ declare var last_touch_fire: any;
 declare var last_zip_archive: any;
 declare var last_zip_archive_name: any;
 declare var let_drive_select_stay_open: any;
-declare var live_debug_output: any;
-declare var load_console: any;
 declare var matches: any;
 declare var menu_button_fade_in: any;
 declare var mouse_touchpad_left_button_touch: any;
