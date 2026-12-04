@@ -116,12 +116,14 @@ function register_updater()
                 +`<div class="sd-row-label">${label}</div>`
                 + desc
             +`</div>`
-            +`<div class="sd-row-control">`
-                +`<div class="dropdown">`
-                    +`<button id="more_${stem}" type="button" class="btn btn-sm icon sd-icon-btn sd-dropdown dropdown-toggle sd-version-more" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false" aria-label="More">${more_icon}</button>`
-                    +`<div class="dropdown-menu dropdown-menu-right" aria-labelledby="more_${stem}">`
-                        +`<a class="dropdown-item" href="#" data-version-action="activate">Activate</a>`
-                        +`<a class="dropdown-item" href="#" data-version-action="delete">Delete</a>`
+            +`<div class="sd-row-control sd-version-control">`
+                +`<div class="sd-version-actions">`
+                    +`<div class="dropdown">`
+                        +`<button id="more_${stem}" type="button" class="btn btn-sm icon sd-icon-btn sd-dropdown dropdown-toggle sd-version-action sd-version-more" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false" aria-label="More">${more_icon}</button>`
+                        +`<div class="dropdown-menu dropdown-menu-right" aria-labelledby="more_${stem}">`
+                            +`<a class="dropdown-item" href="#" data-version-action="activate">Activate</a>`
+                            +`<a class="dropdown-item" href="#" data-version-action="delete">Delete</a>`
+                        +`</div>`
                     +`</div>`
                 +`</div>`
             +`</div>`

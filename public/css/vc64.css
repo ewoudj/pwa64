@@ -1396,32 +1396,37 @@ button[id^="detail_run"] {
 }
 .sd-state-list .sd-snap-control,
 .sd-state-list .sd-media-control,
+.sd-state-list .sd-version-control,
 .sd-search-results .sd-snap-control,
 .sd-search-results .sd-media-control {
     max-width: none;
     gap: 0.55rem;
 }
 .sd-media-actions,
-.sd-snap-actions {
+.sd-snap-actions,
+.sd-version-actions {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
     flex: 0 0 auto;
 }
 .sd-media-actions > .dropdown,
-.sd-snap-actions > .dropdown {
+.sd-snap-actions > .dropdown,
+.sd-version-actions > .dropdown {
     flex: 0 0 auto;
     width: auto;
     max-width: none;
 }
 .sd-media-action.sd-btn,
-.sd-snap-action.sd-btn {
+.sd-snap-action.sd-btn,
+.sd-version-action.sd-btn {
     min-height: 2.4rem;
     padding: 0.35rem 0.85rem;
     line-height: 1.1;
 }
 .sd-media-action.sd-icon-btn,
-.sd-snap-action.sd-icon-btn {
+.sd-snap-action.sd-icon-btn,
+.sd-version-action.sd-icon-btn {
     position: static;
     min-width: 2.4rem;
     min-height: 2.4rem;
@@ -1435,12 +1440,15 @@ button[id^="detail_run"] {
 .sd-snap-more.sd-dropdown.dropdown-toggle::after,
 #navbar .sd-snap-more.sd-dropdown.dropdown-toggle::after,
 .sd-device-more.sd-dropdown.dropdown-toggle::after,
-#navbar .sd-device-more.sd-dropdown.dropdown-toggle::after {
+#navbar .sd-device-more.sd-dropdown.dropdown-toggle::after,
+.sd-version-more.sd-dropdown.dropdown-toggle::after,
+#navbar .sd-version-more.sd-dropdown.dropdown-toggle::after {
     display: none !important;
 }
 .sd-media-more.sd-dropdown.btn,
 .sd-snap-more.sd-dropdown.btn,
-.sd-device-more.sd-dropdown.btn {
+.sd-device-more.sd-dropdown.btn,
+.sd-version-more.sd-dropdown.btn {
     width: 2.4rem;
     min-width: 2.4rem;
     max-width: 2.4rem;
