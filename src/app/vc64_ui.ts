@@ -2090,12 +2090,13 @@ function sd_dropdown_items_host(menu: HTMLElement): HTMLElement
     return (menu.querySelector('.sd-dropdown-menu-body') as HTMLElement) || menu;
 }
 
-/** Three-dot action sheets (Devices / Recent / Snapshots) — not value pickers. */
+/** Three-dot action sheets (Devices / Recent / Snapshots / Versions) — not value pickers. */
 function sd_dropdown_is_action_menu(toggle: HTMLElement): boolean
 {
     return toggle.classList.contains('sd-device-more')
         || toggle.classList.contains('sd-media-more')
-        || toggle.classList.contains('sd-snap-more');
+        || toggle.classList.contains('sd-snap-more')
+        || toggle.classList.contains('sd-version-more');
 }
 
 function sd_dropdown_clear_selected(menu: HTMLElement)

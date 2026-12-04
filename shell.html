@@ -841,20 +841,11 @@
   <div class="sd-row-control">
     <button type="button" id="activate_or_install" class="sd-btn sd-btn-accent">Install</button>
   </div>
-</div><div class="sd-row sd-row-stack">
-  <div class="sd-row-text">
-    <div class="sd-row-label">Installed versions</div>
-    <div class="sd-row-desc">Activate or remove a cached install</div>
-  </div>
-  <div class="sd-row-control">
-    <div class="dropdown">
-      <button id="button_version" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Installed versions" data-value="">none</button>
-      <div id="choose_version" class="dropdown-menu dropdown-menu-right" aria-labelledby="button_version"></div>
-    </div>
-    <button type="button" id="activate_version" class="sd-btn" disabled>Activate</button>
-    <button type="button" id="remove_version" class="sd-btn" aria-label="Remove selected version"><svg style="width:1.2em;height:1.2em" aria-hidden="true"><use xlink:href="img/sprites.svg#trash"/></svg></button>
-  </div>
 </div></div>
+  <div class="sd-group"><div class="sd-group-title">INSTALLED VERSIONS</div>
+  <div class="sd-inline-help">Activate or remove a cached install</div>
+  <div id="container_installed_versions" class="sd-state-list"></div>
+</div>
 </section><section class="sd-panel" id="sd-section-about" data-sd-section="about" hidden>
   <h2 class="sd-title">About</h2>
   <div class="sd-about">

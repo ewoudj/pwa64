@@ -1256,13 +1256,6 @@ body.menu-panel-open #button_keyboard {
 
 
 
-#navbar #button_version {
-    /* same content-sized pattern as other sd-dropdowns */
-    width: max-content;
-    max-width: min(22rem, 100%);
-    flex: 0 0 auto;
-}
-
 .icon {
     fill: var(--dark);
     color: var(--dark) !important;
@@ -1392,6 +1385,7 @@ button[id^="detail_run"] {
 }
 .sd-state-list .sd-snap-row,
 .sd-state-list .sd-media-row,
+.sd-state-list .sd-version-row,
 .sd-search-results .sd-snap-row,
 .sd-search-results .sd-media-row {
     cursor: default;
