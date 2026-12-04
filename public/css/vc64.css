@@ -1109,50 +1109,38 @@ body.menu-panel-open #button_keyboard {
     color: var(--sd-muted) !important;
 }
 
-.sd-about-brand {
+.sd-about {
     display: flex;
-    gap: 1rem;
+    flex-direction: column;
     align-items: center;
-    padding: 0.5rem 0.85rem 1rem;
+    text-align: center;
+    gap: 1.25rem;
+    padding: 0.75rem 0.85rem 1.5rem;
 }
 .sd-about-logo {
-    height: 3.5rem;
-    width: 3.5rem;
+    height: 10rem;
+    width: 10rem;
     object-fit: contain;
     flex-shrink: 0;
     background: #000;
-    border-radius: 0.35rem;
+    border-radius: 0.5rem;
 }
-.sd-core-badge {
-    color: #d2691e;
-    font-size: 0.75rem;
-    vertical-align: super;
+.sd-about-copy {
+    margin: 0;
+    max-width: 36rem;
+    color: var(--sd-muted);
+    font-size: 0.95rem;
+    line-height: 1.55;
 }
-.sd-sponsor {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    margin-top: 0.35rem;
-    color: var(--sd-text);
-}
-.sd-links {
+.sd-about-links {
     display: flex;
     flex-direction: column;
     gap: 0.65rem;
-    padding: 0.5rem 0.85rem 1rem;
 }
-.sd-links a {
+.sd-about-links a {
     color: var(--sd-accent);
     font-size: 1.05rem;
 }
-.sd-disclaimer {
-    display: block;
-    color: var(--sd-muted);
-    font-size: 0.75rem;
-    line-height: 1.45;
-    padding: 0.5rem 0.85rem 1.5rem;
-}
-.sd-disclaimer a { color: var(--sd-accent); }
 
 .sr-only {
     position: absolute;
