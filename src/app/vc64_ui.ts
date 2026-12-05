@@ -3225,17 +3225,49 @@ function InitWrappers() {
         } catch (e: any){ console.error(e);}
     }
 
+    function normalize_audio_device(value: any): string {
+        var key = String(value == null ? '' : value).trim();
+        var lower = key.toLowerCase();
+        if(lower === 'stereo audio') return 'stereo audio';
+        if(lower === 'mono audio') return 'mono audio';
+        if(lower === 'main thread (mono)') return 'main thread (mono)';
+        return key;
+    }
+    function audio_device_label(value: any): string {
+        var key = normalize_audio_device(value);
+        var menu = document.getElementById('choose_audio_device');
+        if(menu)
+        {
+            var items = menu.querySelectorAll('a.dropdown-item');
+            for(var i = 0; i < items.length; i++)
+            {
+                if((items[i] as HTMLElement).getAttribute('data-value') === key)
+                    return (items[i].textContent || key).trim() || key;
+            }
+        }
+        if(key === 'stereo audio') return 'Stereo audio';
+        if(key === 'main thread (mono)') return 'Main thread (mono)';
+        if(key === 'mono audio') return 'Mono audio';
+        return key;
+    }
     set_audio_device = function (audio_device: any) {
+        audio_device = normalize_audio_device(audio_device);
         if(audio_device !== 'mono audio' && audio_device !== 'stereo audio')
         {
             audio_device='mono audio';
         }
-        $("#button_audio_device").text(audio_device);
+        var btn = document.getElementById('button_audio_device');
+        if(btn)
+        {
+            btn.setAttribute('data-value', audio_device);
+            btn.textContent = audio_device_label(audio_device);
+        }
         config_audio_thread(audio_device);
     }
     $('#choose_audio_device a').click(function () 
     {
-        let audio_device=$(this).text();
+        let audio_device=$(this).attr('data-value') || $(this).text();
+        audio_device = normalize_audio_device(audio_device);
         set_audio_device(audio_device);
         save_setting('audio_device',audio_device)
         steamos_settings_focus();
@@ -5558,8 +5590,40 @@ $('#choose_vic_rev a').click(function ()
         steamos_settings_focus();
     });
 
+    function normalize_2nd_sid(value: any): string {
+        var key = String(value == null ? '' : value).trim();
+        var lower = key.toLowerCase();
+        if(lower === 'disabled') return 'disabled';
+        // URL/action keys and capitalised display text → stored key.
+        var m = lower.match(/^enabled at \$(d420|d440|d460|d500)$/);
+        if(m) return 'enabled at $' + m[1];
+        return key;
+    }
+    function second_sid_label(value: any): string {
+        var key = normalize_2nd_sid(value);
+        var menu = document.getElementById('choose_2nd_sid_addr');
+        if(menu)
+        {
+            var items = menu.querySelectorAll('a.dropdown-item');
+            for(var i = 0; i < items.length; i++)
+            {
+                if((items[i] as HTMLElement).getAttribute('data-value') === key)
+                    return (items[i].textContent || key).trim() || key;
+            }
+        }
+        if(key === 'disabled') return 'Disabled';
+        if(key.indexOf('enabled at $') === 0)
+            return 'Enabled at $' + key.slice('enabled at $'.length);
+        return key;
+    }
     set_2nd_sid = function (sid_addr: any) {
-        $("#button_2nd_sid").text(sid_addr);
+        sid_addr = normalize_2nd_sid(sid_addr);
+        var btn = document.getElementById('button_2nd_sid');
+        if(btn)
+        {
+            btn.setAttribute('data-value', sid_addr);
+            btn.textContent = second_sid_label(sid_addr);
+        }
         if(sid_addr == "disabled")
         {
             wasm_set_2nd_sid(0);
@@ -5571,7 +5635,7 @@ $('#choose_vic_rev a').click(function ()
     }
     $('#choose_2nd_sid_addr a').click(function () 
     {
-        var sid_addr=$(this).text();
+        var sid_addr=$(this).attr('data-value') || $(this).text();
         set_2nd_sid(sid_addr);
         steamos_settings_focus();
     });
