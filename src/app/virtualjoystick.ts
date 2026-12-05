@@ -1,5 +1,5 @@
 // @ts-nocheck
-/** Classic vc64web host script — migrate off @ts-nocheck incrementally. */
+/** Classic host script — migrate off @ts-nocheck incrementally. */
 type VirtualJoystickCtor = ((this: any, opts?: any) => void) & {
   touchScreenAvailable?: any;
   prototype: any;
@@ -217,7 +217,7 @@ VirtualJoystick.prototype._onMove	= function(this: any, x: any, y: any)
 				this._stickY = stickNormalizedY * this._stickRadius + this._baseY;
 			} 		
 
-			//vc64web patch start let the base move too, when innercircle collides with outercircle 
+			//host patch start let the base move too, when innercircle collides with outercircle 
 			if(this._stationaryBase)
 			{
 				this._baseX=this._baseEl.offsetLeft+this._baseEl.width/2;
@@ -234,7 +234,7 @@ VirtualJoystick.prototype._onMove	= function(this: any, x: any, y: any)
 						this._move(this._baseEl.style, (this._baseX - base_radius), (this._baseY - base_radius));	
 				}
 			}
-			//vc64web patch end
+			//host patch end
 		}
 		
         this._move(this._stickEl.style, (this._stickX - this._stickEl.width /2), (this._stickY - this._stickEl.height/2));	

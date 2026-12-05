@@ -1,6 +1,6 @@
 // @ts-nocheck
-/** Classic vc64web host script — migrate off @ts-nocheck incrementally. */
-var vc64web_version ="5.1.3"; //minimum requirement for snapshot version to be compatible
+/** Classic host script — migrate off @ts-nocheck incrementally. */
+var snapshot_compat_version ="5.1.3"; //minimum requirement for snapshot version to be compatible
 var current_browser_datasource='snapshots';
 var current_browser_command=null;
 
@@ -673,7 +673,7 @@ var collectors = {
                     data.set(snapshot_data.subarray(0,data.length),0);
                     ctx.putImageData(imgData,0,0);
                       
-                    if(!version.startsWith(vc64web_version))
+                    if(!version.startsWith(snapshot_compat_version))
                     {
                         ctx.save();
                         ctx.translate(50, 0);
@@ -727,9 +727,9 @@ var collectors = {
                 get_snapshot_per_id(id,
                     function (snapshot: any) {
                         var version = snapshot.data[4] +'.'+snapshot.data[5]+'.'+snapshot.data[6];
-                        if(!version.startsWith(vc64web_version))
+                        if(!version.startsWith(snapshot_compat_version))
                         {
-                            alert(`This snapshot was taken with the older Virtual C64 version ${version} and cannot be loaded with the current version ${vc64web_version}. You can try switching to an older version in Settings to run it.`);
+                            alert(`This snapshot was taken with an older emulator version ${version} and cannot be loaded with the current version ${snapshot_compat_version}. You can try switching to an older version in Settings to run it.`);
                             return;
                         }
                         try {

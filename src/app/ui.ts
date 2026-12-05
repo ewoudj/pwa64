@@ -1,5 +1,5 @@
 // @ts-nocheck
-/** Classic vc64web host script — migrate off @ts-nocheck incrementally. */
+/** Classic host script — migrate off @ts-nocheck incrementally. */
 const default_app_title="c64 - start screen";
 let global_apptitle=default_app_title;
 let call_param_openROMS=false;
@@ -2962,8 +2962,8 @@ function InitWrappers() {
         audio_connected=true;
         wasm_set_sample_rate(audioContext.sampleRate);
         console.log("try connecting audioprocessor");           
-        await audioContext.audioWorklet.addModule('js/vc64_audioprocessor.js');
-        worklet_node = new AudioWorkletNode(audioContext, 'vc64_audioprocessor', {
+        await audioContext.audioWorklet.addModule('js/audioprocessor.js');
+        worklet_node = new AudioWorkletNode(audioContext, 'audioprocessor', {
             outputChannelCount: [1],
             numberOfInputs: 0,
             numberOfOutputs: 1
@@ -3033,8 +3033,8 @@ function InitWrappers() {
         audio_connected=true;
         wasm_set_sample_rate(audioContext.sampleRate);
         console.log("try connecting audioprocessor");           
-        await audioContext.audioWorklet.addModule('js/vc64_audioprocessor_stereo.js');
-        worklet_node_stereo = new AudioWorkletNode(audioContext, 'vc64_audioprocessor_stereo', {
+        await audioContext.audioWorklet.addModule('js/audioprocessor_stereo.js');
+        worklet_node_stereo = new AudioWorkletNode(audioContext, 'audioprocessor_stereo', {
             outputChannelCount: [2],
             numberOfInputs: 0,
             numberOfOutputs: 1
@@ -6535,7 +6535,7 @@ release_key('ControlLeft');`;
                 return { from: word.from, options, validFor: /^[\w$]*$/ };
             };
 
-            // Action Sequence Script vocabulary (matches vc64_action_script.js)
+            // Action Sequence Script vocabulary (matches action_script.js)
             const actionSeqKeywords = [
                 'pause', 'run', 'toggle_run', 'toggle_warp',
                 'take_snapshot', 'keyboard', 'menubar', 'clipboard_paste',
@@ -6623,8 +6623,8 @@ release_key('ControlLeft');`;
                 return { from: word.from, options, validFor: /^[^\(s: any) =>]*$/ };
             };
 
-            // vc64dark syntax token highlight style
-            const vc64darkHighlight = CM6.HighlightStyle.define([
+            // app dark syntax token highlight style
+            const appDarkHighlight = CM6.HighlightStyle.define([
                 { tag: CM6.tags.keyword,                   color: "#659dd4" },
                 { tag: CM6.tags.operator,                  color: "#d4d4d4" },
                 { tag: [CM6.tags.variableName,
@@ -6643,8 +6643,8 @@ release_key('ControlLeft');`;
                 { tag: CM6.tags.invalid,                   color: "#fff", backgroundColor: "#FF5370" }
             ]);
 
-            // vc64dark structural theme
-            const vc64darkTheme = CM6.EditorView.theme({
+            // app dark structural theme
+            const appDarkTheme = CM6.EditorView.theme({
                 "&": {
                     backgroundColor: "var(--darkbg)",
                     color:           "var(--lightgray)"
@@ -6751,8 +6751,8 @@ release_key('ControlLeft');`;
                 })
             });
 
-            editor.dispatch({ effects: _cm6_c_theme.reconfigure([vc64darkTheme,
-                CM6.syntaxHighlighting(vc64darkHighlight)]) });
+            editor.dispatch({ effects: _cm6_c_theme.reconfigure([appDarkTheme,
+                CM6.syntaxHighlighting(appDarkHighlight)]) });
             reconfig_editor($("#button_script_language").text());
             editor.dom.style.width    = "100%";
             editor.dom.style.minHeight = "60px";

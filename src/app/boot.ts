@@ -1,5 +1,5 @@
 // @ts-nocheck
-/** Classic vc64web host script — migrate off @ts-nocheck incrementally. */
+/** Classic host script — migrate off @ts-nocheck incrementally. */
       // Always dark: ignore URL/localStorage light overrides that used to flip theme.
       document.body.setAttribute('data-theme', 'dark');
 
@@ -40,7 +40,7 @@
         }
       },{ capture:false ,passive: false });
 
-      var Module: Vc64Module = {
+      var Module: EmuModule = {
         preRun: [function () {ENV.SDL_EMSCRIPTEN_KEYBOARD_ELEMENT = "#canvas";}],
         postRun: [InitWrappers],
         print: function(text: any) {

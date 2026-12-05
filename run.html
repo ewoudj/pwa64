@@ -1,7 +1,7 @@
 <span style="display: flex;justify-content: center;">example how to embed a c64 prg into an existing html page</span> 
 
-<!-- vc64web-block start -->
-<script src="js/vc64web_player.js"></script>
+<!-- embed-player block start -->
+<script src="js/embed_player.js"></script>
 
 <style>
 	body {
@@ -11,7 +11,7 @@
     #player_container {
         background-color: darkgray;
     }
-    #vc64web {
+    #emu_frame {
         border:none;
     }
     .player_icon_btn {
@@ -45,10 +45,10 @@
 
 <div  style="display: flex;align-items: center;justify-content: center;">
     <div id="container">
-        <img style="width:100%" src="https://vc64web.github.io/doc/images/wolfling.gif" 
+        <img style="width:100%" src="img/og-image.png" 
             ontouchstart="touched=true"
             onclick="
-            vc64web_player.vc64web_url='./';  //the emulator files are in the same folder as the run.html
+            embed_player.embed_url='./';  //the emulator files are in the same folder as the run.html
             let touch=(typeof touched!='undefined')?touched:false;touched=false;
             let config={
                 touch:touch,
@@ -65,10 +65,10 @@
                 //dialog_on_disk: false,
                 url:'doc/media/wolfling14.prg'
             }; 
-            vc64web_player.load(this,encodeURIComponent(JSON.stringify(config)));
+            embed_player.load(this,encodeURIComponent(JSON.stringify(config)));
             return false;"		
         />
     </div>
 </div>
 <br>
-<!-- vc64web-block end -->
+<!-- embed-player block end -->

@@ -47,7 +47,7 @@ export default tseslint.config(
     },
   },
   {
-    // Classic host scripts: keep lint signal without rewriting vc64web idioms.
+    // Classic host scripts: keep lint signal without rewriting classic host idioms.
     files: ["src/app/**/*.ts"],
     languageOptions: {
       ecmaVersion: 2022,

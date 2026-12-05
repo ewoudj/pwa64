@@ -1,6 +1,6 @@
 const url_root_path= self.location.pathname.replace("/sw.js","");
 const core_version  = '5.1.3'; //has to be the same as the version in Emulator/config.h
-const ui_version = '2026_12_05_volume_labels_sliders'+url_root_path.replace("/","_");
+const ui_version = '2026_12_05_host_rebrand'+url_root_path.replace("/","_");
 const needs_shared_array_buffer=false; //true when it runs in separat worker thread
 const cache_name = `${core_version}@${ui_version}`;
 const settings_cache = 'settings';
@@ -51,7 +51,7 @@ self.addEventListener('activate', evt => {
     current_version=await get_settings_cache_value("active_version");
     if(current_version == null)
     {      
-      console.log("current version of vc64web does not yet support update dialog, enforce install...");
+      console.log("no active version yet — enforce service worker install...");
       let keys = await caches.keys();
       for(c of keys)
       {
@@ -88,9 +88,7 @@ self.addEventListener('fetch', function(event){
         ||
         event.request.url.startsWith('https://mega65.github.io/')
         ||
-        event.request.url.startsWith('https://vc64web.github.io/doc')
-        ||
-        event.request.url.endsWith('vc64web_player.js')
+        event.request.url.endsWith('embed_player.js')
 	      ||
         event.request.url.endsWith('run.html')
 	      ||

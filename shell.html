@@ -16,7 +16,7 @@
     }
     if(!supportsExnref()) {
       console.error("browser does not support exnref WebAssembly feature");
-      window.location.href = "https://vc64web.github.io/legacy/"+window.location.hash;
+      alert("This browser does not support a required WebAssembly feature (exnref). Please use a current Chrome, Edge, Firefox, or Safari.");
     }
   } catch (e) {}
 </script>  
@@ -38,18 +38,18 @@
   <meta name="twitter:image" content="img/og-image.png">
 
   <link rel="stylesheet" href="css/bootstrap.min.css">
-  <link rel="stylesheet" href="css/vc64.css">
+  <link rel="stylesheet" href="css/style.css">
   <script src="js/jquery-3.7.1.min.js"></script>
   <script src="js/bootstrap.bundle.min.js"></script>
   <script src="js/ringbuffer.js"></script>
-  <script src="js/vc64_browser.js"></script>
-  <script src="js/vc64_ui.js"></script>
-  <script src="js/vc64_storage.js"></script>
-  <script src="js/vc64_keyboard.js"></script>
-  <script src="js/vc64_action_script.js"></script>
+  <script src="js/browser.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/keyboard.js"></script>
+  <script src="js/action_script.js"></script>
   <script defer src="js/cm6/jshint.js"></script>
   <script defer src="js/cm6/codemirror6.bundle.js"></script>
-  <script src="js/vc64_updater.js"></script>
+  <script src="js/updater.js"></script>
   <script src="js/virtualjoystick.js"></script>
   <script src="js/jszip.min.js"></script>
   <script defer src="https://cloud.umami.is/script.js" data-website-id="b85c3739-f3c0-4316-8ed8-f3f1718161ee"></script>

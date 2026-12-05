@@ -1,4 +1,4 @@
-/** Auto-assisted ambient declarations for the classic vc64web host scripts. */
+/** Auto-assisted ambient declarations for the classic host scripts. */
 
 interface Window {
   webkitAudioContext?: typeof AudioContext;
@@ -14,7 +14,7 @@ interface Navigator {
 }
 
 /** Emscripten Module + host glue (populated at runtime). */
-interface Vc64Module {
+interface EmuModule {
   [key: string]: any;
   canvas?: HTMLCanvasElement | null;
   preRun?: Array<(...args: any[]) => void>;
@@ -26,7 +26,7 @@ interface Vc64Module {
   monitorRunDependencies?: (left: number) => void;
 }
 
-declare var Module: Vc64Module;
+declare var Module: EmuModule;
 declare var ENV: Record<string, string>;
 declare var JSZip: any;
 declare var VirtualJoystick: any;

@@ -1,4 +1,4 @@
-/** Loose DOM/jQuery surface for the classic vc64web host. */
+/** Loose DOM/jQuery surface for the classic host. */
 interface HTMLElement {
   [key: string]: any;
 }

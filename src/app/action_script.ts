@@ -1,5 +1,5 @@
 // @ts-nocheck
-/** Classic vc64web host script — migrate off @ts-nocheck incrementally. */
+/** Classic host script — migrate off @ts-nocheck incrementally. */
 const sleep = (milliseconds: any) => {
   return new Promise((resolve: any) => setTimeout(resolve, milliseconds));
 }

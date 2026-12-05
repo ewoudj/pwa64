@@ -7,7 +7,9 @@ try {
   }
   if (!supportsExnref()) {
     console.error("browser does not support exnref WebAssembly feature");
-    window.location.href = "https://vc64web.github.io/legacy/" + window.location.hash;
+    alert(
+      "This browser does not support a required WebAssembly feature (exnref). Please use a current Chrome, Edge, Firefox, or Safari.",
+    );
   }
 } catch (_e: unknown) {
   // ignore — older browsers without WebAssembly.validate

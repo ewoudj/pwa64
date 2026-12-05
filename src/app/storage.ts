@@ -1,5 +1,5 @@
 // @ts-nocheck
-/** Classic vc64web host script — migrate off @ts-nocheck incrementally. */
+/** Classic host script — migrate off @ts-nocheck incrementally. */
 //-- indexedDB API
 _db = null;
 _db_init_called=false;
@@ -47,71 +47,185 @@ async function db(){
 }
 
 
+const APP_DB_NAME = 'db';
+const LEGACY_DB_NAME = 'vc64db';
+const APP_DB_VERSION = 6;
+
+function ensure_app_db_schema(db: any, upgrade_tx: any, oldVersion: any) {
+  switch (oldVersion) {
+      case 0:
+          //no db
+          break;
+      default:
+          break;
+  }
+  if(!db.objectStoreNames.contains('snapshots'))
+  {
+     var snapshot_store=db.createObjectStore('snapshots', {keyPath: 'id', autoIncrement: true});
+     snapshot_store.createIndex("title", "title", { unique: false });
+  }
+  if(!db.objectStoreNames.contains('apps'))
+  {
+     var apps_store=db.createObjectStore('apps', {keyPath: 'title'}); 
+  }
+
+  //db.deleteObjectStore('custom_buttons');
+  if(!db.objectStoreNames.contains('custom_buttons'))
+  {
+     //alert("create two local object stores");
+     var custom_buttons_store=db.createObjectStore('custom_buttons', {keyPath: 'title'});
+  }
+
+  if(!db.objectStoreNames.contains('media_files'))
+  {
+     var media_store=db.createObjectStore('media_files', {keyPath: 'id', autoIncrement: true});
+     media_store.createIndex("name", "name", { unique: false });
+     media_store.createIndex("lastUsed", "lastUsed", { unique: false });
+     media_store.createIndex("contentHash", "contentHash", { unique: false });
+     media_store.createIndex("lastRun", "lastRun", { unique: false });
+  }
+  else if(upgrade_tx && upgrade_tx.objectStore)
+  {
+     var existing_media = upgrade_tx.objectStore('media_files');
+     if(existing_media && existing_media.indexNames && !existing_media.indexNames.contains('contentHash'))
+     {
+        existing_media.createIndex("contentHash", "contentHash", { unique: false });
+     }
+     if(existing_media && existing_media.indexNames && !existing_media.indexNames.contains('lastRun'))
+     {
+        existing_media.createIndex("lastRun", "lastRun", { unique: false });
+     }
+  }
+}
+
+function idb_request_to_promise(req: any) {
+  return new Promise((resolve: any, reject: any) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function legacy_db_exists() {
+  try {
+    if (typeof indexedDB.databases === 'function') {
+      const list = await indexedDB.databases();
+      return list.some((d: any) => d && d.name === LEGACY_DB_NAME);
+    }
+  } catch (_e: any) {}
+
+  // Fallback when databases() is unavailable: open once; if we created it, delete and treat as absent.
+  return await new Promise((resolve: any) => {
+    let created = false;
+    const req = indexedDB.open(LEGACY_DB_NAME);
+    req.onupgradeneeded = function () { created = true; };
+    req.onerror = function () { resolve(false); };
+    req.onsuccess = function () {
+      const legacy = req.result;
+      legacy.close();
+      if (created) {
+        try { indexedDB.deleteDatabase(LEGACY_DB_NAME); } catch (_e: any) {}
+        resolve(false);
+      } else {
+        resolve(true);
+      }
+    };
+  });
+}
+
+async function copy_object_store(legacy_db: any, new_db: any, store_name: any) {
+  if (!legacy_db.objectStoreNames.contains(store_name) || !new_db.objectStoreNames.contains(store_name))
+    return;
+  const rows = await idb_request_to_promise(
+    legacy_db.transaction(store_name, 'readonly').objectStore(store_name).getAll()
+  );
+  if (!rows || rows.length === 0)
+    return;
+  await new Promise((resolve: any, reject: any) => {
+    const tx = new_db.transaction(store_name, 'readwrite');
+    const store = tx.objectStore(store_name);
+    for (const row of rows) {
+      store.put(row);
+    }
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+async function migrate_legacy_vc64db_if_needed() {
+  if (!(await legacy_db_exists()))
+    return;
+
+  let already_has_db = false;
+  try {
+    if (typeof indexedDB.databases === 'function') {
+      const list = await indexedDB.databases();
+      already_has_db = list.some((d: any) => d && d.name === APP_DB_NAME);
+    }
+  } catch (_e: any) {}
+  if (already_has_db)
+    return;
+
+  const legacy_db = await new Promise((resolve: any, reject: any) => {
+    const req = indexedDB.open(LEGACY_DB_NAME);
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => resolve(req.result);
+  });
+
+  try {
+    const new_db = await new Promise((resolve: any, reject: any) => {
+      const req = indexedDB.open(APP_DB_NAME, APP_DB_VERSION);
+      req.onupgradeneeded = function (event: any) {
+        ensure_app_db_schema(req.result, req.transaction, event.oldVersion);
+      };
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => resolve(req.result);
+    });
+
+    try {
+      const store_names = ['snapshots', 'apps', 'custom_buttons', 'media_files'];
+      for (const name of store_names) {
+        await copy_object_store(legacy_db, new_db, name);
+      }
+      console.log(`migrated IndexedDB ${LEGACY_DB_NAME} → ${APP_DB_NAME}`);
+    } finally {
+      new_db.close();
+    }
+  } finally {
+    legacy_db.close();
+  }
+
+  try {
+    indexedDB.deleteDatabase(LEGACY_DB_NAME);
+  } catch (_e: any) {}
+}
+
 function initDB() {  
   window.addEventListener('unhandledrejection', function(event: any) {
     alert("Error: " + event.reason.message);
   });
 
-  
-  let openReq =  indexedDB.open('vc64db', 6);
+  (async () => {
+    try {
+      await migrate_legacy_vc64db_if_needed();
+    } catch (e: any) {
+      console.error('IndexedDB migration from vc64db failed', e);
+    }
 
-  openReq.onupgradeneeded = function (event: any){
-      let _db = openReq.result;
-      let upgrade_tx = openReq.transaction;
-      switch (event.oldVersion) {
-          case 0:
-              //no db
-              break;
-          default:
-              break;
-      }
-      if(!_db.objectStoreNames.contains('snapshots'))
-      {
-         var snapshot_store=_db.createObjectStore('snapshots', {keyPath: 'id', autoIncrement: true});
-         snapshot_store.createIndex("title", "title", { unique: false });
-      }
-      if(!_db.objectStoreNames.contains('apps'))
-      {
-         var apps_store=_db.createObjectStore('apps', {keyPath: 'title'}); 
-      }
+    let openReq = indexedDB.open(APP_DB_NAME, APP_DB_VERSION);
 
-      //db.deleteObjectStore('custom_buttons');
-      if(!_db.objectStoreNames.contains('custom_buttons'))
-      {
-         //alert("create two local object stores");
-         var custom_buttons_store=_db.createObjectStore('custom_buttons', {keyPath: 'title'});
-      }
-
-      if(!_db.objectStoreNames.contains('media_files'))
-      {
-         var media_store=_db.createObjectStore('media_files', {keyPath: 'id', autoIncrement: true});
-         media_store.createIndex("name", "name", { unique: false });
-         media_store.createIndex("lastUsed", "lastUsed", { unique: false });
-         media_store.createIndex("contentHash", "contentHash", { unique: false });
-         media_store.createIndex("lastRun", "lastRun", { unique: false });
-      }
-      else if(upgrade_tx && upgrade_tx.objectStore)
-      {
-         var existing_media = upgrade_tx.objectStore('media_files');
-         if(existing_media && existing_media.indexNames && !existing_media.indexNames.contains('contentHash'))
-         {
-            existing_media.createIndex("contentHash", "contentHash", { unique: false });
-         }
-         if(existing_media && existing_media.indexNames && !existing_media.indexNames.contains('lastRun'))
-         {
-            existing_media.createIndex("lastRun", "lastRun", { unique: false });
-         }
-      }
-
-  };
-  openReq.onerror = function() { 
-    console.error("Error", openReq.error);
-    _db_wait_counter=1600; //flag this wait as unsuccessful 
-    /*alert('error while open db: '+openReq.error);*/
-  }
-  openReq.onsuccess = function() {
-      _db=openReq.result;
-  }  
+    openReq.onupgradeneeded = function (event: any){
+        ensure_app_db_schema(openReq.result, openReq.transaction, event.oldVersion);
+    };
+    openReq.onerror = function() { 
+      console.error("Error", openReq.error);
+      _db_wait_counter=1600; //flag this wait as unsuccessful 
+      /*alert('error while open db: '+openReq.error);*/
+    }
+    openReq.onsuccess = function() {
+        _db=openReq.result;
+    }
+  })();
 }
 
 
