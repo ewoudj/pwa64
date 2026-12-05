@@ -1867,8 +1867,8 @@ margin-right: 0.15em;
     -webkit-appearance :none;
     -moz-appearance :none;
     appearance :none;
-    background: 
-      linear-gradient(-90deg,#ababab 60%,#0000 0) 100%/5% calc(var(--l) - 1px) repeat-x;
+    background:
+      linear-gradient(#ababab, #ababab) center / 100% calc(var(--l) - 1px) no-repeat;
     cursor: pointer;
     overflow: hidden;
     height: 140%; /* because firefox does not respect thumbs height*/

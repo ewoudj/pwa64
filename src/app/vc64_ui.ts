@@ -2902,8 +2902,8 @@ function InitWrappers() {
         const volume = parseFloat(new_volume);
         current_sound_volume = volume*2.5;
         drive_loudness = current_sound_volume;
-        console.log(`drive loudness set to: ${volume * 100}%`);
-        $("#drive_loudness_text").text(`Drive loudness = ${Math.round(volume * 100)}%`)
+        console.log(`drive sounds set to: ${volume * 100}%`);
+        $("#drive_loudness_text").text('Drive sounds');
         save_setting('drive_loudness', new_volume);
     }
     drive_loudness_slider.addEventListener('input', (event: any) => {
@@ -2921,8 +2921,8 @@ function InitWrappers() {
         current_sound_volume = volume*5;
         if(typeof gainNode !== "undefined") 
             gainNode.gain.value = current_sound_volume;
-        console.log(`Volume set to: ${volume * 100}%`);
-        $("#volumetext").text(`Sound volume = ${Math.round(volume * 100)}%`)
+        console.log(`Audio output set to: ${volume * 100}%`);
+        $("#volumetext").text('Audio output');
         save_setting('master_sound_volume', new_volume);
     }
     volumeSlider.addEventListener('input', (event: any) => {
