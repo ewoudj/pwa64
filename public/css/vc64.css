@@ -726,6 +726,11 @@ body.menu-panel-open #button_keyboard {
     line-height: 1.4;
     padding: 0.15rem 0.85rem 0.65rem 0.85rem;
 }
+/* Help directly under a group title: align with the title (no extra indent). */
+.sd-group-title + .sd-inline-help {
+    padding-left: 0.15rem;
+    padding-right: 0.15rem;
+}
 .sd-inline-help.help_text,
 .sd-inline-help.setting_text,
 .sd-inline-help.vbk_choice_text,
