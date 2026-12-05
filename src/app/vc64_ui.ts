@@ -4632,11 +4632,38 @@ $('#modal_retro_shell').on('hidden.bs.modal', function() {
         var c = String(choice == null ? '' : choice);
         // Migrate pre-UK label; element id is smartphone-like_text.
         if(c === 'smartphone like') return 'smartphone-like';
+        // Stored keys stay lowercase; tolerate capitalised display text if saved.
+        var lower = c.toLowerCase();
+        if(lower === 'exact timing') return 'exact timing';
+        if(lower === 'smartphone-like') return 'smartphone-like';
+        if(lower === 'mix of both') return 'mix of both';
         return c;
+    }
+  let vbk_touch_label = function (choice: any) {
+        var key = normalize_vbk_choice(choice);
+        var menu = document.getElementById('choose_vbk_touch');
+        if(menu)
+        {
+            var items = menu.querySelectorAll('a.dropdown-item');
+            for(var i = 0; i < items.length; i++)
+            {
+                if((items[i] as HTMLElement).getAttribute('data-value') === key)
+                    return (items[i].textContent || key).trim() || key;
+            }
+        }
+        if(key === 'exact timing') return 'Exact timing';
+        if(key === 'smartphone-like') return 'Smartphone-like';
+        if(key === 'mix of both') return 'Mix of both';
+        return key;
     }
   let set_vbk_choice = function (choice: any) {
         choice = normalize_vbk_choice(choice);
-        $(`#button_vbk_touch`).text(choice);
+        var btn = document.getElementById('button_vbk_touch');
+        if(btn)
+        {
+            btn.setAttribute('data-value', choice);
+            btn.textContent = vbk_touch_label(choice);
+        }
         current_vbk_touch=choice;
         save_setting("vbk_touch",choice);   
 
@@ -4653,7 +4680,7 @@ $('#modal_retro_shell').on('hidden.bs.modal', function() {
 
     $(`#choose_vbk_touch a`).click(function () 
     {
-        let choice=$(this).text();
+        let choice=$(this).attr('data-value') || $(this).text();
         set_vbk_choice(choice);
         steamos_settings_focus();
     });
@@ -4742,16 +4769,42 @@ $('#choose_keycap_size a').click(function ()
     steamos_settings_focus();
 });
 //--
+function normalize_keyboard_bottom_margin(value: any): string {
+    var key = String(value == null ? '' : value).trim();
+    if(key.toLowerCase() === 'auto') return 'auto';
+    return key;
+}
+function keyboard_bottom_margin_label(value: any): string {
+    var key = normalize_keyboard_bottom_margin(value);
+    var menu = document.getElementById('choose_keyboard_bottom_margin');
+    if(menu)
+    {
+        var items = menu.querySelectorAll('a.dropdown-item');
+        for(var i = 0; i < items.length; i++)
+        {
+            if((items[i] as HTMLElement).getAttribute('data-value') === key)
+                return (items[i].textContent || key).trim() || key;
+        }
+    }
+    return key === 'auto' ? 'Auto' : key;
+}
 set_keyboard_bottom_margin(load_setting('keyboard_bottom_margin_', 'auto'));
 function set_keyboard_bottom_margin(keyboard_bottom_margin: any) {
+    var key = normalize_keyboard_bottom_margin(keyboard_bottom_margin);
     document.querySelector(':root').style.
         setProperty('--keyboard_bottom_margin', 
-            keyboard_bottom_margin==='auto' ? 'env(safe-area-inset-bottom)':keyboard_bottom_margin);
-    $("#button_keyboard_bottom_margin").text(String(keyboard_bottom_margin));
+            key==='auto' ? 'env(safe-area-inset-bottom)':key);
+    var btn = document.getElementById('button_keyboard_bottom_margin');
+    if(btn)
+    {
+        btn.setAttribute('data-value', key);
+        btn.textContent = keyboard_bottom_margin_label(key);
+    }
 }
 $('#choose_keyboard_bottom_margin a').click(function () 
 {
-    var keyboard_bottom_margin=$(this).text();
+    var keyboard_bottom_margin=$(this).attr('data-value') || $(this).text();
+    keyboard_bottom_margin = normalize_keyboard_bottom_margin(keyboard_bottom_margin);
     set_keyboard_bottom_margin(keyboard_bottom_margin);
     save_setting('keyboard_bottom_margin_',keyboard_bottom_margin);
     steamos_settings_focus();
