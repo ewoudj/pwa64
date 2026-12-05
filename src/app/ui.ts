@@ -3759,17 +3759,17 @@ function InitWrappers() {
             {
                 let mem=traits.crt.replace("REU","")/1024;
                 mem = mem<1024 ? `${mem} KB`:`${mem/1024} MB` ;
-                $("#button_expansion_ram").text("REU "+mem);
+                sync_expansion_ram_button("REU "+mem);
             }
             else if(traits.crt.startsWith("GeoRam"))
             {
               let mem=traits.crt.replace("GeoRam","")/1024;
               mem = mem<1024 ? `${mem} KB`:`${mem/1024} MB` ;
-              $("#button_expansion_ram").text("GeoRAM "+mem);
+              sync_expansion_ram_button("GeoRAM "+mem);
             }
             else
             {
-                $("#button_expansion_ram").text("none");
+                sync_expansion_ram_button("none");
             }
         } catch (e: any) {}
         try { show_browser_storage_info(); } catch (e: any) {}
@@ -5526,17 +5526,17 @@ $('.layer').change( function(event: any) {
         {
             let mem=traits.crt.replace("REU","")/1024;
             mem = mem<1024 ? `${mem} KB`:`${mem/1024} MB` ;
-            $("#button_expansion_ram").text("REU "+mem);
+            sync_expansion_ram_button("REU "+mem);
         }
         else if(traits.crt.startsWith("GeoRam"))
         {
           let mem=traits.crt.replace("GeoRam","")/1024;
           mem = mem<1024 ? `${mem} KB`:`${mem/1024} MB` ;
-          $("#button_expansion_ram").text("GeoRAM "+mem);
+          sync_expansion_ram_button("GeoRAM "+mem);
         }
         else
         {
-            $("#button_expansion_ram").text("none");
+            sync_expansion_ram_button("none");
         }
         
     });
@@ -5545,9 +5545,9 @@ $('.layer').change( function(event: any) {
 
 The PAL C64 refreshes at 50.125&nbsp;Hz, which does not match the refresh rates of most modern monitors. Similarly, the NTSC C64 runs at 59.826&nbsp;Hz, which is also slightly off today's standard.
 <br>
-This discrepancy can lead to stuttering or jumpy movement, depending on the content being displayed.<br><br>For smoother video output, consider enabling the <span>vsync</span> option. Vsync synchronises the emulation with your display's refresh rate, giving smoother visuals by adjusting the C64's emulation speed to match the monitor.
+This discrepancy can lead to stuttering or jumpy movement, depending on the content being displayed.<br><br>For smoother video output, consider enabling the <span>Vsync</span> option. Vsync synchronises the emulation with your display's refresh rate, giving smoother visuals by adjusting the C64's emulation speed to match the monitor.
     `;
-    const vsync_text=" Video output is smoother when using <span>vsync</span>. However, depending on your monitor's refresh rate, the resulting speed may not be exactly 100% of the original C64's speed.";
+    const vsync_text=" Video output is smoother when using <span>Vsync</span>. However, depending on your monitor's refresh rate, the resulting speed may not be exactly 100% of the original C64's speed.";
     speed_text={
         "every 2nd vsync": "Render one C64 frame on every second vsync."+vsync_text,
         "vsync":"Render exactly one C64 frame on vsync."+vsync_text,
@@ -5560,12 +5560,48 @@ This discrepancy can lead to stuttering or jumpy movement, depending on the cont
         "200%":`<span>very fast</span> ${speed_percentage_text.replace("{0}","200%")}`
     }
 
+    // Stored keys stay lowercase; UI shows title-case labels for vsync options.
+    function frame_sync_key(value: any): string {
+        var raw = String(value == null ? '' : value).trim();
+        var lower = raw.toLowerCase();
+        if(lower === 'every 2nd vsync') return 'every 2nd vsync';
+        if(lower === 'vsync') return 'vsync';
+        if(lower === '2 frames on vsync') return '2 frames on vsync';
+        return raw;
+    }
+    function frame_sync_label(value: any): string {
+        var key = frame_sync_key(value);
+        var menu = document.getElementById('choose_speed');
+        if(menu)
+        {
+            var items = menu.querySelectorAll('a.dropdown-item');
+            for(var i = 0; i < items.length; i++)
+            {
+                if((items[i] as HTMLElement).getAttribute('data-value') === key)
+                    return (items[i].textContent || key).trim() || key;
+            }
+        }
+        if(key === 'every 2nd vsync') return 'Every 2nd vsync';
+        if(key === 'vsync') return 'Vsync';
+        return key;
+    }
+    function sync_speed_button(value: any) {
+        var key = frame_sync_key(value);
+        var btn = document.getElementById('button_speed');
+        if(btn)
+        {
+            btn.setAttribute('data-value', key);
+            btn.textContent = frame_sync_label(key);
+        }
+    }
+
     current_speed=100;
     set_speed = function (new_speed: any) {
-        $("#button_speed").text(new_speed);
-        $('#speed_text').html(speed_text[new_speed]);
+        var key = frame_sync_key(new_speed);
+        sync_speed_button(key);
+        $('#speed_text').html(speed_text[key]);
 
-        selected_speed = new_speed.replaceAll("%","").replaceAll(" ","");
+        selected_speed = key.replaceAll("%","").replaceAll(" ","");
         if(selected_speed.includes("vsync"))
         {
             let map = {"every2ndvsync":-2,"vsync":1,"2framesonvsync":2};
@@ -5575,11 +5611,11 @@ This discrepancy can lead to stuttering or jumpy movement, depending on the cont
         current_speed=selected_speed;
         wasm_configure("OPT_C64_SPEED_BOOST", current_speed);
 
-        save_setting('frame_sync', new_speed);
+        save_setting('frame_sync', key);
     }
     $('#choose_speed a').click(function () 
     {
-        selected_speed=$(this).text();
+        selected_speed=$(this).attr('data-value') || $(this).text();
         set_speed(selected_speed);
         steamos_settings_focus();
     });
@@ -5598,11 +5634,42 @@ $('#choose_run_ahead a').click(function ()
     steamos_settings_focus();
 });
 //--- REU
+function expansion_ram_key(value: any): string {
+    var raw = String(value == null ? '' : value).trim();
+    // Stored keys stay lowercase for none; tolerate capitalised display text if saved.
+    if(raw.toLowerCase() === 'none') return 'none';
+    return raw;
+}
+function expansion_ram_label(value: any): string {
+    var key = expansion_ram_key(value);
+    var menu = document.getElementById('choose_expansion_ram');
+    if(menu)
+    {
+        var items = menu.querySelectorAll('a.dropdown-item');
+        for(var i = 0; i < items.length; i++)
+        {
+            if((items[i] as HTMLElement).getAttribute('data-value') === key)
+                return (items[i].textContent || key).trim() || key;
+        }
+    }
+    if(key === 'none') return 'None';
+    return key;
+}
+function sync_expansion_ram_button(value: any) {
+    var key = expansion_ram_key(value);
+    var btn = document.getElementById('button_expansion_ram');
+    if(btn)
+    {
+        btn.setAttribute('data-value', key);
+        btn.textContent = expansion_ram_label(key);
+    }
+}
 set_expansion_ram = function (expansion: any) {
-    $("#button_expansion_ram").text(expansion);
-    let isREU = expansion.includes("REU");
+    var key = expansion_ram_key(expansion);
+    sync_expansion_ram_button(key);
+    let isREU = key.includes("REU");
 
-    let value = expansion.replace("REU","").replace("GeoRAM","").replace("KB","").trim();
+    let value = key.replace("REU","").replace("GeoRAM","").replace("KB","").trim();
     if(value.includes("MB"))
     {
         value = value.replace("MB","").trim();
@@ -5615,9 +5682,9 @@ set_expansion_ram(load_setting('expansion_ram', 'none'));
 
 $('#choose_expansion_ram a').click(function () 
 {
-    var expansion_ram=$(this).text();
+    var expansion_ram=$(this).attr('data-value') || $(this).text();
     set_expansion_ram(expansion_ram);
-    save_setting('expansion_ram',expansion_ram)
+    save_setting('expansion_ram', expansion_ram_key(expansion_ram));
     steamos_settings_focus();
 });
 

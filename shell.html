@@ -705,17 +705,17 @@
   <div class="sd-group"><div class="sd-group-title">SPEED</div><div class="sd-row">
   <div class="sd-row-text"><div class="sd-row-label">Speed &amp; frame sync</div></div>
   <div class="sd-row-control"><div class="dropdown">
-    <button id="button_speed" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">100%</button>
+    <button id="button_speed" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" data-value="100%">100%</button>
     <div id="choose_speed" class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
-      <a class="dropdown-item" href="#">every 2nd vsync</a>
-      <a class="dropdown-item" href="#">vsync</a>
-      <a class="dropdown-item" href="#">2 frames on vsync</a>
-      <a class="dropdown-item" href="#">50%</a>
-      <a class="dropdown-item" href="#">75%</a>
-      <a class="dropdown-item" href="#">100%</a>
-      <a class="dropdown-item" href="#">120%</a>
-      <a class="dropdown-item" href="#">160%</a>
-      <a class="dropdown-item" href="#">200%</a>
+      <a class="dropdown-item" href="#" data-value="every 2nd vsync">Every 2nd vsync</a>
+      <a class="dropdown-item" href="#" data-value="vsync">Vsync</a>
+      <a class="dropdown-item" href="#" data-value="2 frames on vsync">2 frames on vsync</a>
+      <a class="dropdown-item" href="#" data-value="50%">50%</a>
+      <a class="dropdown-item" href="#" data-value="75%">75%</a>
+      <a class="dropdown-item" href="#" data-value="100%">100%</a>
+      <a class="dropdown-item" href="#" data-value="120%">120%</a>
+      <a class="dropdown-item" href="#" data-value="160%">160%</a>
+      <a class="dropdown-item" href="#" data-value="200%">200%</a>
     </div>
   </div></div>
 </div>
@@ -737,20 +737,20 @@
 <div id="run_ahead_text" class="sd-inline-help setting_text"><span>run ahead</span> reduces input lag by pre-computing frames. The lag improvement is about 20&nbsp;ms per frame ahead. Emulation itself already introduces a slight lag of less than 20&nbsp;ms, so <span style="text-wrap: nowrap;">run ahead = 1 frame</span> already restores a responsive feel. <span style="text-wrap: nowrap;">run ahead = 0 frame</span> saves battery at the cost of a slight lag.</div><div class="sd-row">
   <div class="sd-row-text"><div class="sd-row-label">RAM expansion</div></div>
   <div class="sd-row-control"><div class="dropdown">
-    <button id="button_expansion_ram" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">none</button>
+    <button id="button_expansion_ram" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" data-value="none">None</button>
     <div id="choose_expansion_ram" class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
-      <a class="dropdown-item" href="#">none</a>
-      <a class="dropdown-item" href="#">REU 128 KB</a>
-      <a class="dropdown-item" href="#">REU 256 KB</a>
-      <a class="dropdown-item" href="#">REU 512 KB</a>
-      <a class="dropdown-item" href="#">REU  2 MB</a>
-      <a class="dropdown-item" href="#">REU  4 MB</a>
-      <a class="dropdown-item" href="#">REU  8 MB</a>
-      <a class="dropdown-item" href="#">REU  16 MB</a>
-      <a class="dropdown-item" href="#">GeoRAM 512 KB</a>
-      <a class="dropdown-item" href="#">GeoRAM   1 MB</a>
-      <a class="dropdown-item" href="#">GeoRAM   2 MB</a>
-      <a class="dropdown-item" href="#">GeoRAM   4 MB</a>
+      <a class="dropdown-item" href="#" data-value="none">None</a>
+      <a class="dropdown-item" href="#" data-value="REU 128 KB">REU 128 KB</a>
+      <a class="dropdown-item" href="#" data-value="REU 256 KB">REU 256 KB</a>
+      <a class="dropdown-item" href="#" data-value="REU 512 KB">REU 512 KB</a>
+      <a class="dropdown-item" href="#" data-value="REU  2 MB">REU  2 MB</a>
+      <a class="dropdown-item" href="#" data-value="REU  4 MB">REU  4 MB</a>
+      <a class="dropdown-item" href="#" data-value="REU  8 MB">REU  8 MB</a>
+      <a class="dropdown-item" href="#" data-value="REU  16 MB">REU  16 MB</a>
+      <a class="dropdown-item" href="#" data-value="GeoRAM 512 KB">GeoRAM 512 KB</a>
+      <a class="dropdown-item" href="#" data-value="GeoRAM   1 MB">GeoRAM   1 MB</a>
+      <a class="dropdown-item" href="#" data-value="GeoRAM   2 MB">GeoRAM   2 MB</a>
+      <a class="dropdown-item" href="#" data-value="GeoRAM   4 MB">GeoRAM   4 MB</a>
     </div>
   </div></div>
 </div></div><div class="sd-group"><div class="sd-group-title">POWER SAVING</div><div class="sd-row ">
