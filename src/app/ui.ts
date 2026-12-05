@@ -4272,7 +4272,7 @@ function InitWrappers() {
         let drv8_connected = wasm_get_config("DRIVE_CONNECT",8)==1;
         let drv9_connected = wasm_get_config("DRIVE_CONNECT",9)==1;
 
-        $("#button_floppy_drive_count").text(drv8_connected && drv9_connected ? "two" : "one");
+        sync_floppy_drive_count_button(drv8_connected && drv9_connected ? 2 : 1);
         $('#div_drives').html(`
             ${drv8_connected?"<span style='display:inline-block'>Drive 8 <svg style='width:1.5em;height:1.5em'><use xlink:href='img/sprites.svg#floppy_cable'/></svg></span>":""} 
             ${drv9_connected?"<span style='display:inline-block'>Drive 9 <svg style='width:1.5em;height:1.5em'><use xlink:href='img/sprites.svg#floppy_cable'/></svg></span><br>"
@@ -4286,16 +4286,45 @@ function InitWrappers() {
 set_floppy_drive_count(load_setting('floppy_drive_count', '1'));
 
 
+function floppy_drive_count_key(value: any): string {
+    var raw = String(value == null ? '' : value).trim().toLowerCase();
+    if(raw === '2' || raw === 'two') return 'two';
+    return 'one';
+}
+function floppy_drive_count_label(value: any): string {
+    var key = floppy_drive_count_key(value);
+    var menu = document.getElementById('choose_floppy_drive_count');
+    if(menu)
+    {
+        var items = menu.querySelectorAll('a.dropdown-item');
+        for(var i = 0; i < items.length; i++)
+        {
+            if((items[i] as HTMLElement).getAttribute('data-value') === key)
+                return (items[i].textContent || key).trim() || key;
+        }
+    }
+    return key === 'two' ? 'Two' : 'One';
+}
+function sync_floppy_drive_count_button(drive_count: any) {
+    var key = floppy_drive_count_key(drive_count);
+    var btn = document.getElementById('button_floppy_drive_count');
+    if(btn)
+    {
+        btn.setAttribute('data-value', key);
+        btn.textContent = floppy_drive_count_label(key);
+    }
+}
 function set_floppy_drive_count(drive_count: any) {
-    $("#button_floppy_drive_count").text(drive_count==1?"one":"two");
-    wasm_configure("DRIVE9_CONNECT",  drive_count==2);
+    var count = floppy_drive_count_key(drive_count) === 'two' ? 2 : 1;
+    sync_floppy_drive_count_button(count);
+    wasm_configure("DRIVE9_CONNECT",  count==2);
     show_drive_config();
     try { refresh_disk_drive_rows(); } catch (e: any) {}
 }
 $('#choose_floppy_drive_count a').click(function () 
 {
-    let drive_count_text=$(this).text();
-    let drive_count=drive_count_text==="one" ? 1 : 2;
+    let drive_count_text=$(this).attr('data-value') || $(this).text();
+    let drive_count=floppy_drive_count_key(drive_count_text) === 'one' ? 1 : 2;
     set_floppy_drive_count(drive_count);
     save_setting('floppy_drive_count',drive_count);
     steamos_settings_focus();
@@ -4717,8 +4746,42 @@ $('#modal_retro_shell').on('hidden.bs.modal', function() {
         steamos_settings_focus();
     });
 //---
+let normalize_vjoy_choice = function (choice: any) {
+    var c = String(choice == null ? '' : choice).trim();
+    // Stored keys stay lowercase; tolerate capitalised display text if saved.
+    var lower = c.toLowerCase();
+    if(lower === 'base moves') return 'base moves';
+    if(lower === 'base fixed on first touch') return 'base fixed on first touch';
+    if(lower === 'stationary middle') return 'stationary middle';
+    if(lower === 'stationary bottom') return 'stationary bottom';
+    return c;
+}
+let vjoy_touch_label = function (choice: any) {
+    var key = normalize_vjoy_choice(choice);
+    var menu = document.getElementById('choose_vjoy_touch');
+    if(menu)
+    {
+        var items = menu.querySelectorAll('a.dropdown-item');
+        for(var i = 0; i < items.length; i++)
+        {
+            if((items[i] as HTMLElement).getAttribute('data-value') === key)
+                return (items[i].textContent || key).trim() || key;
+        }
+    }
+    if(key === 'base moves') return 'Base moves';
+    if(key === 'base fixed on first touch') return 'Base fixed on first touch';
+    if(key === 'stationary middle') return 'Stationary middle';
+    if(key === 'stationary bottom') return 'Stationary bottom';
+    return key;
+}
 let set_vjoy_choice = function (choice: any) {
-    $(`#button_vjoy_touch`).text(choice);
+    choice = normalize_vjoy_choice(choice);
+    var btn = document.getElementById('button_vjoy_touch');
+    if(btn)
+    {
+        btn.setAttribute('data-value', choice);
+        btn.textContent = vjoy_touch_label(choice);
+    }
     current_vjoy_touch=choice;
     
     let need_re_register=false;
@@ -4764,12 +4827,12 @@ let set_vjoy_choice = function (choice: any) {
         text_label.style.display="inherit";
     }
 }
-current_vjoy_touch=load_setting("vjoy_touch", "base moves");
+current_vjoy_touch=normalize_vjoy_choice(load_setting("vjoy_touch", "base moves"));
 set_vjoy_choice(current_vjoy_touch);
 
 $(`#choose_vjoy_touch a`).click(function () 
 {
-    let choice=$(this).text();
+    let choice=$(this).attr('data-value') || $(this).text();
     set_vjoy_choice(choice);
     steamos_settings_focus();
 });
@@ -5656,24 +5719,52 @@ $('#choose_vic_rev a').click(function ()
 
 
 
-    // WASM expects US key "color"; UI shows UK "colour".
+    // WASM expects US key "color"; UI shows UK "Colour". Stored keys stay lowercase.
     function palette_wasm_key(value: any): string {
         var key = String(value == null ? '' : value).replace('_', ' ').trim();
-        return key === 'colour' ? 'color' : key;
+        var lower = key.toLowerCase();
+        if(lower === 'colour' || lower === 'color') return 'color';
+        if(lower === 'black white') return 'black white';
+        if(lower === 'paper white') return 'paper white';
+        if(lower === 'green') return 'green';
+        if(lower === 'amber') return 'amber';
+        if(lower === 'sepia') return 'sepia';
+        return key;
     }
     function palette_display_label(value: any): string {
         var key = palette_wasm_key(value);
-        return key === 'color' ? 'colour' : key;
+        var menu = document.getElementById('choose_color_palette');
+        if(menu)
+        {
+            var items = menu.querySelectorAll('a.dropdown-item');
+            for(var i = 0; i < items.length; i++)
+            {
+                if((items[i] as HTMLElement).getAttribute('data-value') === key)
+                    return (items[i].textContent || key).trim() || key;
+            }
+        }
+        if(key === 'color') return 'Colour';
+        if(key === 'black white') return 'Black white';
+        if(key === 'paper white') return 'Paper white';
+        if(key === 'green') return 'Green';
+        if(key === 'amber') return 'Amber';
+        if(key === 'sepia') return 'Sepia';
+        return key;
     }
     set_color_palette(load_setting('color_palette', 'color'));
     function set_color_palette(color_palette: any) {
         var wasm_key = palette_wasm_key(color_palette);
-        $("#button_color_palette").text(palette_display_label(wasm_key));
+        var btn = document.getElementById('button_color_palette');
+        if(btn)
+        {
+            btn.setAttribute('data-value', wasm_key);
+            btn.textContent = palette_display_label(wasm_key);
+        }
         wasm_set_color_palette(wasm_key);
     }
     $('#choose_color_palette a').click(function () 
     {
-        var color_palette=$(this).text();
+        var color_palette=$(this).attr('data-value') || $(this).text();
         var wasm_key = palette_wasm_key(color_palette);
         set_color_palette(wasm_key);
         save_setting('color_palette', wasm_key);
