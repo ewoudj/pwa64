@@ -12,6 +12,7 @@ const APP_SCRIPT_ORDER = [
   "exnref-check.ts",
   "ringbuffer.ts",
   "browser.ts",
+  "gamepad.ts",
   "ui.ts",
   "storage.ts",
   "settings_search.ts",

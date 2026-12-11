@@ -2045,6 +2045,8 @@ function apply_port_capability_filter()
             if(v === 'keys' || v === 'wasd') show = show_keyboard;
             else if(v === 'touch' || v.indexOf('mouse touch') === 0) show = show_touch;
             else if(v === 'mouse') show = show_mouse;
+            // Gamepad rows are shown/hidden by sync_gamepad_port_menus.
+            else if(is_gamepad_port(v)) show = true;
             el.hidden = !show;
             el.style.display = show ? '' : 'none';
         }
@@ -2055,6 +2057,94 @@ function apply_port_capability_filter()
     if(next1 !== String(port1)) { port1 = next1; changed = true; }
     if(next2 !== String(port2)) { port2 = next2; changed = true; }
     if(changed) persist_port_settings();
+}
+
+function gamepad_port_label(gp: Gamepad): string
+{
+    var name = (gp.id || 'Gamepad').trim();
+    if(!name) name = 'Gamepad';
+    return name + ' (' + gp.index + ')';
+}
+
+function find_port_menu_item(menu: HTMLElement, value: string): HTMLElement | null
+{
+    var items = menu.querySelectorAll('a.dropdown-item:not(.sd-dropdown-cancel)');
+    for(var i = 0; i < items.length; i++)
+    {
+        var el = items[i] as HTMLElement;
+        if(el.getAttribute('data-value') === value) return el;
+    }
+    return null;
+}
+
+/**
+ * Keep Port 1/2 menus in sync with connected Web Gamepads.
+ * Every connected pad appears in both menus; selecting the same pad on both
+ * ports is prevented in apply_port*_choice (the other port falls back to None).
+ */
+function sync_gamepad_port_menus()
+{
+    prune_gamepad_axis_live();
+    var pads = connected_gamepads();
+    var live = new Set(pads.map(function(gp) { return String(gp.index); }));
+
+    ['choose_port1', 'choose_port2'].forEach(function(menu_id) {
+        var menu = document.getElementById(menu_id);
+        if(!menu) return;
+        var host = sd_dropdown_items_host(menu);
+
+        // Drop stale gamepad rows.
+        var items = menu.querySelectorAll('a.dropdown-item:not(.sd-dropdown-cancel)');
+        for(var i = 0; i < items.length; i++)
+        {
+            var el = items[i] as HTMLElement;
+            var v = el.getAttribute('data-value') || '';
+            if(is_gamepad_port(v) && !live.has(v)) el.remove();
+        }
+
+        // Ensure each connected pad is listed (same set on both ports).
+        for(var p = 0; p < pads.length; p++)
+        {
+            var gp = pads[p];
+            var value = String(gp.index);
+            var existing = find_port_menu_item(menu, value);
+            var label = gamepad_port_label(gp);
+            if(existing)
+            {
+                if(existing.textContent !== label) existing.textContent = label;
+            }
+            else
+            {
+                var item = document.createElement('a');
+                item.className = 'dropdown-item';
+                item.href = '#';
+                item.setAttribute('data-value', value);
+                item.appendChild(document.createTextNode(label));
+                host.appendChild(item);
+            }
+        }
+    });
+
+    // If a saved gamepad index is gone, clear that port.
+    var changed = false;
+    if(is_gamepad_port(port1) && !live.has(String(port1)))
+    {
+        port1 = 'none';
+        sync_port_dropdown(1, port1);
+        changed = true;
+    }
+    if(is_gamepad_port(port2) && !live.has(String(port2)))
+    {
+        port2 = 'none';
+        sync_port_dropdown(2, port2);
+        changed = true;
+    }
+    if(changed) persist_port_settings();
+    else
+    {
+        if(is_gamepad_port(port1)) sync_port_dropdown(1, port1);
+        if(is_gamepad_port(port2)) sync_port_dropdown(2, port2);
+    }
 }
 
 function port_dropdown_label(port_num: any, value: any)
@@ -2279,6 +2369,10 @@ function bind_sd_dropdown_menus()
         if(!toggle) return;
         let menu = this.querySelector(':scope > .dropdown-menu') as HTMLElement | null;
         if(!menu) return;
+        if(toggle.id === 'button_port1' || toggle.id === 'button_port2')
+        {
+            try { sync_gamepad_port_menus(); } catch (e: any) {}
+        }
         ensure_sd_dropdown_chrome(menu);
         ensure_sd_dropdown_shim();
         set_sd_dropdown_open(true);
@@ -2553,26 +2647,26 @@ function draw_one_frame()
         return;
 
     var gamepads=null;
-    if(port1 != 'none' && !is_keyboard_joystick_port(port1) && port1 !='touch')
+    if(is_gamepad_port(port1))
     {
-        gamepads = navigator.getGamepads();        
-        var joy1= gamepads[port1];
+        gamepads = navigator.getGamepads();
+        var joy1= gamepads[Number(port1)];
         
-        if(joy1 != null && timestampjoy1 != joy1.timestamp)
+        if(joy1 != null && joy1.connected && timestampjoy1 != joy1.timestamp)
         {
             timestampjoy1 = joy1.timestamp;
             handleGamePad('1', joy1);
         }
     }
-    if(port2 != 'none' && !is_keyboard_joystick_port(port2) && port2 !='touch')
+    if(is_gamepad_port(port2))
     {
         if(gamepads==null)
         {
-            gamepads = navigator.getGamepads();        
+            gamepads = navigator.getGamepads();
         }
-        var joy2= gamepads[port2];
+        var joy2= gamepads[Number(port2)];
         
-        if(joy2 != null && timestampjoy2 != joy2.timestamp)
+        if(joy2 != null && joy2.connected && timestampjoy2 != joy2.timestamp)
         {
             timestampjoy2 = joy2.timestamp;
             handleGamePad('2', joy2);
@@ -2644,92 +2738,25 @@ function handle_touch(portnr: any)
 
 function handleGamePad(portnr: any, gamepad: any)
 {
+    // Digital C64 stick via Videopac-style Gamepad API mapping (see gamepad.ts).
+    var stick = read_gamepad_stick(gamepad);
 
-    const horizontal_axis = 0;
-    const vertical_axis = 1;
+    if(stick.left)
+        emit_joystick_cmd(portnr + "PULL_LEFT");
+    else if(stick.right)
+        emit_joystick_cmd(portnr + "PULL_RIGHT");
+    else
+        emit_joystick_cmd(portnr + "RELEASE_X");
 
-    var bReleaseX=true;
-    var bReleaseY=true;
+    if(stick.up)
+        emit_joystick_cmd(portnr + "PULL_UP");
+    else if(stick.down)
+        emit_joystick_cmd(portnr + "PULL_DOWN");
+    else
+        emit_joystick_cmd(portnr + "RELEASE_Y");
 
-    for(let stick=0; stick<=gamepad.axes.length/2;stick+=2)
-    {
-        if(bReleaseX && 0.5<gamepad.axes[stick+horizontal_axis])
-        {
-            emit_joystick_cmd(portnr+"PULL_RIGHT");
-            bReleaseX=false;
-        }
-        else if(bReleaseX && -0.5>gamepad.axes[stick+horizontal_axis])
-        {
-            emit_joystick_cmd(portnr+"PULL_LEFT");
-            bReleaseX=false;
-        }
- 
-        if(bReleaseY && 0.5<gamepad.axes[stick+vertical_axis])
-        {
-            emit_joystick_cmd(portnr+"PULL_DOWN");
-            bReleaseY=false;
-        }
-        else if(bReleaseY && -0.5>gamepad.axes[stick+vertical_axis])
-        {
-            emit_joystick_cmd(portnr+"PULL_UP");
-            bReleaseY=false;
-        }
-    }
-
-    if(gamepad.buttons.length > 15 && bReleaseY && bReleaseX)
-    {
-        if(gamepad.buttons[12].pressed)
-        {bReleaseY=false;
-            emit_joystick_cmd(portnr+"PULL_UP");   
-        }
-        else if(gamepad.buttons[13].pressed)
-        {bReleaseY=false;
-            emit_joystick_cmd(portnr+"PULL_DOWN");   
-        }
-        else
-        {
-            bReleaseY=true;
-        }
-        if(gamepad.buttons[14].pressed)
-        {bReleaseX=false;
-            emit_joystick_cmd(portnr+"PULL_LEFT");   
-        }
-        else if(gamepad.buttons[15].pressed)
-        {bReleaseX=false;
-            emit_joystick_cmd(portnr+"PULL_RIGHT");   
-        }
-        else
-        {
-            bReleaseX=true;
-        }
-    }
-
-
-    if(bReleaseX && bReleaseY)
-    {
-        emit_joystick_cmd(portnr+"RELEASE_XY");
-    }
-    else if(bReleaseX)
-    {
-        emit_joystick_cmd(portnr+"RELEASE_X");
-
-    }
-    else if(bReleaseY)
-    {
-        emit_joystick_cmd(portnr+"RELEASE_Y");
-    }
-
-
-    var bFirePressed=false;
-    for(var i=0; i<gamepad.buttons.length && i<12;i++)
-    {
-        if(gamepad.buttons[i].pressed)
-        {
-            bFirePressed=true;
-        }
-    }
-
-    emit_joystick_cmd(portnr + (bFirePressed?"PRESS_FIRE":"RELEASE_FIRE"));
+    // Host/core exposes one fire line only; extra face buttons share PRESS_FIRE.
+    emit_joystick_cmd(portnr + (stick.fire ? "PRESS_FIRE" : "RELEASE_FIRE"));
 }
 
 var port_state={};
@@ -3679,6 +3706,7 @@ function InitWrappers() {
 
     $('#navbar').on('shown.bs.collapse', function () {
         refresh_steamos_settings_panel();
+        try { sync_gamepad_port_menus(); } catch (e: any) {}
         if(steamos_active_section === 'state')
         {
             try { load_browser('snapshots'); } catch (e: any) { console.error(e); }
@@ -3745,6 +3773,7 @@ function InitWrappers() {
         {
             try { refresh_disk_drive_rows(); } catch (e: any) { console.error(e); }
             try { show_browser_storage_info(); } catch (e: any) { console.error(e); }
+            try { sync_gamepad_port_menus(); } catch (e: any) {}
         }
         if(sectionId === 'drives' || sectionId === 'performance')
             refresh_steamos_settings_panel();
@@ -6115,43 +6144,20 @@ $('#choose_vic_rev a').click(function ()
     document.addEventListener('keydown', keydown, false);
 
     window.addEventListener("gamepadconnected", function(e: any) {
-        var gp = navigator.getGamepads()[e.gamepad.index];
+        var gp = e.gamepad;
         console.log("Gamepad connected at index %d: %s. %d buttons, %d axes.",
             gp.index, gp.id,
             gp.buttons.length, gp.axes.length);
-
-        var value = String(e.gamepad.index);
-        ['choose_port1', 'choose_port2'].forEach(function(menu_id) {
-            var menu = document.getElementById(menu_id);
-            if(!menu) return;
-            var item = document.createElement('a');
-            item.className = 'dropdown-item';
-            item.href = '#';
-            item.setAttribute('data-value', value);
-            item.appendChild(document.createTextNode(gp.id));
-            sd_dropdown_items_host(menu).appendChild(item);
-        });
-        if(String(port1) === value) sync_port_dropdown(1, port1);
-        if(String(port2) === value) sync_port_dropdown(2, port2);
+        sync_gamepad_port_menus();
     });
-    window.addEventListener("gamepaddisconnected", (event: any) => {
+    window.addEventListener("gamepaddisconnected", function(event: any) {
         console.log("A gamepad disconnected:");
         console.log(event.gamepad);
-        var value = String(event.gamepad.index);
-        ['choose_port1', 'choose_port2'].forEach(function(menu_id) {
-            var menu = document.getElementById(menu_id);
-            if(!menu) return;
-            var items = menu.querySelectorAll('a.dropdown-item:not(.sd-dropdown-cancel)');
-            for(var i = 0; i < items.length; i++)
-            {
-                if((items[i] as HTMLElement).getAttribute('data-value') === value)
-                {
-                    items[i].remove();
-                    break;
-                }
-            }
-        });
+        forget_gamepad_axis_live(event.gamepad);
+        sync_gamepad_port_menus();
     });
+    // Chrome only exposes pads after a button press; rescan when Controllers opens.
+    sync_gamepad_port_menus();
 
     scaleVMCanvas();
 
