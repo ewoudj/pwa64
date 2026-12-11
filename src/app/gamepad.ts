@@ -15,11 +15,18 @@
 /** Deflection needed before a centred axis counts as a digital direction. */
 const GAMEPAD_DEAD = 0.48;
 
-/** |v| above this with no mid-range travel → treat as unused/parked rail. */
+/** |v| above this while never centred → unused/parked rail. */
 const GAMEPAD_RAIL = 0.88;
 
 /** Near absolute centre — proves the axis is a real stick at rest. */
 const GAMEPAD_NEAR = 0.40;
+
+/**
+ * Max |rest| offset. Larger values (from warm-up while tilted) shrink the
+ * opposite digital side below GAMEPAD_DEAD — e.g. rest=+0.7 makes full-down
+ * only +0.3 after subtraction, so Y steers up only.
+ */
+const GAMEPAD_REST_MAX = 0.25;
 
 /** Standard layout buttons that count as fire (excludes Select/Start/D-pad). */
 const GAMEPAD_FIRE_BUTTONS = [0, 1, 2, 3, 4, 5, 6, 7, 10, 11];
@@ -27,14 +34,14 @@ const GAMEPAD_FIRE_BUTTONS = [0, 1, 2, 3, 4, 5, 6, 7, 10, 11];
 type GamepadAxisCal = {
     /** Samples seen after connect (for warm-up). */
     samples: number;
-    /** Resting centre learned while idle / during warm-up. */
+    /** Resting centre learned only while near absolute centre. */
     rest: number;
-    /** True once this axis has proven itself as a real stick. */
+    /** True once this axis has proven itself near centre (real stick). */
     live: boolean;
-    /** Seen a mid-range value — full rail is then allowed as real tilt. */
+    /** Saw |v| < NEAR — axis has been centred at least once. */
+    seen_centre: boolean;
+    /** Saw mid-range travel — required before right-stick rail counts. */
     seen_mid: boolean;
-    /** Previous raw sample (detect 0→rail park jumps). */
-    prev: number | null;
 };
 
 /** Per-pad axis calibration — unused axes often park at -1.0 after a false 0. */
@@ -59,6 +66,13 @@ function gamepad_live_key(gp: Gamepad): string
     return gp.index + ':' + gp.id;
 }
 
+function gamepad_clamp_rest(rest: number): number
+{
+    if(rest > GAMEPAD_REST_MAX) return GAMEPAD_REST_MAX;
+    if(rest < -GAMEPAD_REST_MAX) return -GAMEPAD_REST_MAX;
+    return rest;
+}
+
 function gamepad_axis_slot(gp: Gamepad, i: number): GamepadAxisCal
 {
     var key = gamepad_live_key(gp);
@@ -71,7 +85,7 @@ function gamepad_axis_slot(gp: Gamepad, i: number): GamepadAxisCal
     var cal = flags[i];
     if(!cal)
     {
-        cal = { samples: 0, rest: 0, live: false, seen_mid: false, prev: null };
+        cal = { samples: 0, rest: 0, live: false, seen_centre: false, seen_mid: false };
         flags[i] = cal;
     }
     return cal;
@@ -80,9 +94,13 @@ function gamepad_axis_slot(gp: Gamepad, i: number): GamepadAxisCal
 /**
  * Read one axis with Videopac-style parked-rail filtering plus rest centring.
  *
- * Browsers often report 0 on connect, then park unused axes at ±1. A naïve
- * “seen near centre → live” flag then treats the rail as permanent up/left.
- * Warm-up + mid-range proof + rest offset fix that for C64 digital sticks.
+ * Browsers often report 0 on connect, then park unused axes at ±1. Warm-up
+ * learns rest only near centre; axes never seen near centre stay ignored on
+ * the rail. Left stick (axes 0–1) may snap straight to ±1 once centred so
+ * digital / shoot-em-up sticks reach both up and down. Right stick (2–3)
+ * also needs mid-range travel before rail counts — otherwise a false 0→−1
+ * park permanently ORs as UP and blocks PULL_DOWN. Rest is clamped so a bad
+ * centre cannot collapse one digital polarity below the dead zone.
  */
 function gamepad_axis(gp: Gamepad, i: number): number
 {
@@ -93,75 +111,53 @@ function gamepad_axis(gp: Gamepad, i: number): number
     var cal = gamepad_axis_slot(gp, i);
     cal.samples++;
     var abs = Math.abs(v);
+    var right_stick = i >= 2;
 
-    // Warm-up: skip the first couple of often-zero frames, then learn rest.
-    // Do not drive directions yet — avoids connect-time false presses.
-    if(cal.samples <= 2)
-    {
-        cal.prev = v;
-        return 0;
-    }
+    // Warm-up: do not drive directions. Learn rest only while near centre so a
+    // tilted stick cannot poison polarity (Y-only-up after rest=+0.7).
     if(cal.samples <= 10)
-    {
-        var n = cal.samples - 2;
-        cal.rest += (v - cal.rest) / n;
-        cal.prev = v;
-        return 0;
-    }
-
-    // After warm-up, axes that rested on the rail are unused until near centre.
-    if(!cal.live && Math.abs(cal.rest) >= GAMEPAD_RAIL)
     {
         if(abs < GAMEPAD_NEAR)
         {
-            cal.live = true;
-            cal.rest = v;
-            cal.seen_mid = false;
+            cal.seen_centre = true;
+            cal.rest = gamepad_clamp_rest(cal.rest * 0.8 + v * 0.2);
         }
-        cal.prev = v;
+        else if(abs <= GAMEPAD_RAIL)
+        {
+            cal.seen_mid = true;
+        }
         return 0;
     }
 
     if(abs < GAMEPAD_NEAR)
     {
+        cal.seen_centre = true;
         cal.live = true;
-        // Idle recentre so a slightly biased stick releases all directions.
-        cal.rest = cal.rest * 0.85 + v * 0.15;
-    }
-    else if(abs <= GAMEPAD_RAIL)
-    {
-        cal.live = true;
-        cal.seen_mid = true;
-    }
-    else
-    {
-        // |v| on the rail: real full tilt only if we saw mid-range travel.
-        // A jump from near-centre (or warm-up rest ~0) straight to ±1 is parked.
-        if(!cal.seen_mid)
-        {
-            var prev = cal.prev;
-            if(prev != null && Math.abs(prev) < GAMEPAD_NEAR)
-            {
-                cal.live = false;
-                cal.rest = v;
-                cal.prev = v;
-                return 0;
-            }
-            if(!cal.live)
-            {
-                cal.prev = v;
-                return 0;
-            }
-            // Live but never mid — still ignore sustained rail (parked after false 0).
-            cal.live = false;
-            cal.rest = v;
-            cal.prev = v;
-            return 0;
-        }
+        cal.rest = gamepad_clamp_rest(cal.rest * 0.85 + v * 0.15);
+        return v - cal.rest;
     }
 
-    cal.prev = v;
-    if(!cal.live) return 0;
+    if(abs <= GAMEPAD_RAIL)
+        cal.seen_mid = true;
+
+    // Never centred → ignore until the stick returns to centre.
+    if(!cal.live)
+    {
+        if(!cal.seen_centre)
+            return 0;
+        // Right stick: false connect zeros then park at −1 look like a centred
+        // warm-up + rail. Demand mid-range once so that park cannot pin UP.
+        if(right_stick && !cal.seen_mid && abs > GAMEPAD_RAIL)
+            return 0;
+        cal.live = true;
+    }
+    else if(right_stick && !cal.seen_mid && abs > GAMEPAD_RAIL)
+    {
+        // Live from warm-up centre only, then parked — drop until mid or recentre.
+        return 0;
+    }
+
+    // Live stick: full rail both ways on left stick; right stick after mid proof.
     return v - cal.rest;
 }
 
