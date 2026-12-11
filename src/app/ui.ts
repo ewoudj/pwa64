@@ -2059,13 +2059,6 @@ function apply_port_capability_filter()
     if(changed) persist_port_settings();
 }
 
-function gamepad_port_label(gp: Gamepad): string
-{
-    var name = (gp.id || 'Gamepad').trim();
-    if(!name) name = 'Gamepad';
-    return name + ' (' + gp.index + ')';
-}
-
 function find_port_menu_item(menu: HTMLElement, value: string): HTMLElement | null
 {
     var items = menu.querySelectorAll('a.dropdown-item:not(.sd-dropdown-cancel)');
@@ -2651,12 +2644,10 @@ function draw_one_frame()
     {
         gamepads = navigator.getGamepads();
         var joy1= gamepads[Number(port1)];
-        
-        if(joy1 != null && joy1.connected && timestampjoy1 != joy1.timestamp)
-        {
-            timestampjoy1 = joy1.timestamp;
+        // Poll every frame so axis warm-up / rest calibration runs while idle
+        // (Gamepad.timestamp often stops updating when the stick is parked).
+        if(joy1 != null && joy1.connected)
             handleGamePad('1', joy1);
-        }
     }
     if(is_gamepad_port(port2))
     {
@@ -2665,12 +2656,8 @@ function draw_one_frame()
             gamepads = navigator.getGamepads();
         }
         var joy2= gamepads[Number(port2)];
-        
-        if(joy2 != null && joy2.connected && timestampjoy2 != joy2.timestamp)
-        {
-            timestampjoy2 = joy2.timestamp;
+        if(joy2 != null && joy2.connected)
             handleGamePad('2', joy2);
-        }
     }
     if(port1 == 'touch')
     {
@@ -2736,27 +2723,25 @@ function handle_touch(portnr: any)
     }
 }
 
+/** Last digital stick signature per port — avoid flooding WASM every frame. */
+var last_gamepad_cmd: Record<string, string> = {};
+
 function handleGamePad(portnr: any, gamepad: any)
 {
     // Digital C64 stick via Videopac-style Gamepad API mapping (see gamepad.ts).
     var stick = read_gamepad_stick(gamepad);
 
-    if(stick.left)
-        emit_joystick_cmd(portnr + "PULL_LEFT");
-    else if(stick.right)
-        emit_joystick_cmd(portnr + "PULL_RIGHT");
-    else
-        emit_joystick_cmd(portnr + "RELEASE_X");
+    var cmd_x = stick.left ? "PULL_LEFT" : (stick.right ? "PULL_RIGHT" : "RELEASE_X");
+    var cmd_y = stick.up ? "PULL_UP" : (stick.down ? "PULL_DOWN" : "RELEASE_Y");
+    var cmd_f = stick.fire ? "PRESS_FIRE" : "RELEASE_FIRE";
+    var sig = cmd_x + '|' + cmd_y + '|' + cmd_f;
+    if(last_gamepad_cmd[portnr] === sig) return;
+    last_gamepad_cmd[portnr] = sig;
 
-    if(stick.up)
-        emit_joystick_cmd(portnr + "PULL_UP");
-    else if(stick.down)
-        emit_joystick_cmd(portnr + "PULL_DOWN");
-    else
-        emit_joystick_cmd(portnr + "RELEASE_Y");
-
+    emit_joystick_cmd(portnr + cmd_x);
+    emit_joystick_cmd(portnr + cmd_y);
     // Host/core exposes one fire line only; extra face buttons share PRESS_FIRE.
-    emit_joystick_cmd(portnr + (stick.fire ? "PRESS_FIRE" : "RELEASE_FIRE"));
+    emit_joystick_cmd(portnr + cmd_f);
 }
 
 var port_state={};
@@ -4132,13 +4117,13 @@ function InitWrappers() {
 
     var sd_gamepad_dir = function(gp: any)
     {
-        var thr = 0.55;
+        var thr = GAMEPAD_DEAD;
         var x = 0, y = 0;
-        if(gp.axes && gp.axes.length >= 2)
-        {
-            if(Math.abs(gp.axes[0]) > thr) x = gp.axes[0] > 0 ? 1 : -1;
-            if(Math.abs(gp.axes[1]) > thr) y = gp.axes[1] > 0 ? 1 : -1;
-        }
+        // Same centred / parked-axis filter as in-game sticks.
+        var ax = gamepad_axis(gp, 0);
+        var ay = gamepad_axis(gp, 1);
+        if(Math.abs(ax) > thr) x = ax > 0 ? 1 : -1;
+        if(Math.abs(ay) > thr) y = ay > 0 ? 1 : -1;
         // Standard mapping D-pad
         if(gp.buttons)
         {
@@ -6154,6 +6139,11 @@ $('#choose_vic_rev a').click(function ()
         console.log("A gamepad disconnected:");
         console.log(event.gamepad);
         forget_gamepad_axis_live(event.gamepad);
+        try {
+            var idx = event.gamepad && event.gamepad.index;
+            if(String(port1) === String(idx)) delete last_gamepad_cmd['1'];
+            if(String(port2) === String(idx)) delete last_gamepad_cmd['2'];
+        } catch (e: any) {}
         sync_gamepad_port_menus();
     });
     // Chrome only exposes pads after a button press; rescan when Controllers opens.
