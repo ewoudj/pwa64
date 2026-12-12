@@ -81,11 +81,21 @@ function gamepad_identity(gp: Gamepad): string
     return 'index:' + idx;
 }
 
-/** True when Start (button 9) is held — pause / settings, not fire. */
+/**
+ * True when Standard Gamepad Start (button 9) is held — pause / settings.
+ *
+ * Must not treat raw HID layouts as standard: without `mapping === "standard"`,
+ * index 9 is often an analogue trigger (RT/R2), which was opening the navbar.
+ * Digital `.pressed` only — never axes, never value>0.5 (triggers 6/7), never
+ * Select (8).
+ */
 function gamepad_menu_button_pressed(gp: Gamepad | null | undefined): boolean
 {
     if(!gp || !gp.buttons) return false;
-    return gamepad_button_pressed(gp.buttons[GAMEPAD_MENU_BUTTON]);
+    if(gp.mapping !== 'standard') return false;
+    if(gp.buttons.length <= GAMEPAD_MENU_BUTTON) return false;
+    var b = gp.buttons[GAMEPAD_MENU_BUTTON];
+    return !!(b && b.pressed);
 }
 
 function gamepad_clamp_rest(rest: number): number
