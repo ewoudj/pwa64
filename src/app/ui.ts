@@ -1647,6 +1647,166 @@ function persist_port_settings()
     save_setting('port2', port2);
 }
 
+/**
+ * Last *manual* gamepad → Port assignment by stable identity.
+ * Key: gamepad_identity(); value: 1 | 2.
+ * Cleared when the user sets that port to None / keyboard / touch / etc.
+ * Kept when a pad merely disconnects or is unavailable after refresh.
+ */
+var GAMEPAD_MANUAL_PORTS_KEY = 'gamepad_manual_ports';
+/** Wired in DOM init so restore can call apply_port*_choice. */
+var apply_port1_choice_ref: any = null;
+var apply_port2_choice_ref: any = null;
+/** Edge state for Start (button 9) → pause / settings. */
+var gamepad_menu_prev: Record<string, boolean> = {};
+
+function load_gamepad_manual_ports(): Record<string, number>
+{
+    var raw = load_setting(GAMEPAD_MANUAL_PORTS_KEY, null);
+    if(raw == null || raw === '') return {};
+    try {
+        var obj = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if(!obj || typeof obj !== 'object') return {};
+        var out: Record<string, number> = {};
+        Object.keys(obj).forEach(function(k) {
+            var n = Number(obj[k]);
+            if(n === 1 || n === 2) out[k] = n;
+        });
+        return out;
+    } catch (e: any) {
+        return {};
+    }
+}
+
+function save_gamepad_manual_ports(map: Record<string, number>)
+{
+    if(!map || !Object.keys(map).length)
+        save_setting(GAMEPAD_MANUAL_PORTS_KEY, null);
+    else
+        save_setting(GAMEPAD_MANUAL_PORTS_KEY, JSON.stringify(map));
+}
+
+/** Record a user pick of this pad on Port 1 or 2. */
+function remember_manual_gamepad_assignment(identity: string, port_num: number)
+{
+    if(!identity || (port_num !== 1 && port_num !== 2)) return;
+    var map = load_gamepad_manual_ports();
+    var next: Record<string, number> = {};
+    Object.keys(map).forEach(function(k) {
+        if(k === identity) return;
+        if(map[k] === port_num) return;
+        next[k] = map[k];
+    });
+    next[identity] = port_num;
+    save_gamepad_manual_ports(next);
+}
+
+/**
+ * User set this port to None or a non-gamepad device — do not restore pads
+ * that were last assigned here.
+ */
+function revoke_manual_gamepad_assignments_for_port(port_num: number)
+{
+    if(port_num !== 1 && port_num !== 2) return;
+    var map = load_gamepad_manual_ports();
+    var next: Record<string, number> = {};
+    var changed = false;
+    Object.keys(map).forEach(function(k) {
+        if(map[k] === port_num) { changed = true; return; }
+        next[k] = map[k];
+    });
+    if(changed) save_gamepad_manual_ports(next);
+}
+
+/** Dropdown / manual Port change: remember gamepads, revoke otherwise. */
+function note_manual_port_choice(port_num: number, chosen: any)
+{
+    if(is_gamepad_port(chosen))
+    {
+        var pads = connected_gamepads();
+        for(var i = 0; i < pads.length; i++)
+        {
+            if(String(pads[i].index) === String(chosen))
+            {
+                remember_manual_gamepad_assignment(gamepad_identity(pads[i]), port_num);
+                return;
+            }
+        }
+        return;
+    }
+    revoke_manual_gamepad_assignments_for_port(port_num);
+}
+
+/**
+ * If a connected pad was last manually assigned to a port that is still None,
+ * re-select it (exclusivity via apply_port*_choice).
+ */
+function try_restore_gamepad_ports()
+{
+    var map = load_gamepad_manual_ports();
+    if(!Object.keys(map).length) return;
+    if(typeof apply_port1_choice_ref !== 'function' || typeof apply_port2_choice_ref !== 'function')
+        return;
+
+    var pads = connected_gamepads();
+    if(!pads.length) return;
+
+    for(var port_num = 1; port_num <= 2; port_num++)
+    {
+        var cur = port_num === 1 ? port1 : port2;
+        if(cur != null && String(cur) !== '' && String(cur) !== 'none') continue;
+
+        for(var p = 0; p < pads.length; p++)
+        {
+            var gp = pads[p];
+            var id = gamepad_identity(gp);
+            if(map[id] !== port_num) continue;
+            var other = port_num === 1 ? port2 : port1;
+            if(is_gamepad_port(other) && String(other) === String(gp.index)) continue;
+            if(port_num === 1)
+                apply_port1_choice_ref(String(gp.index), { requestLock: false });
+            else
+                apply_port2_choice_ref(String(gp.index), { requestLock: false });
+            break;
+        }
+    }
+}
+
+function toggle_pause_settings_from_gamepad()
+{
+    try { $('#navbar').collapse('toggle'); } catch (e: any) {}
+}
+
+/**
+ * Edge-trigger Start (button 9) → same path as the pause / settings control.
+ * Also attempts pad→port restore after Chrome activates a pad on first press.
+ */
+function poll_gamepad_menu_and_restore()
+{
+    try { try_restore_gamepad_ports(); } catch (e: any) {}
+
+    var pads = connected_gamepads();
+    var alive: Record<string, boolean> = {};
+    var opened = false;
+    for(var i = 0; i < pads.length; i++)
+    {
+        var gp = pads[i];
+        var key = gamepad_live_key(gp);
+        alive[key] = true;
+        var pressed = gamepad_menu_button_pressed(gp);
+        var was = !!gamepad_menu_prev[key];
+        gamepad_menu_prev[key] = pressed;
+        if(pressed && !was && !opened)
+        {
+            opened = true;
+            toggle_pause_settings_from_gamepad();
+        }
+    }
+    Object.keys(gamepad_menu_prev).forEach(function(k) {
+        if(!alive[k]) delete gamepad_menu_prev[k];
+    });
+}
+
 /** Last media library id staged into file_slot (Devices / Media insert). */
 pending_media_file_id = null;
 device_mounts_restored = false;
@@ -2118,7 +2278,8 @@ function sync_gamepad_port_menus()
         }
     });
 
-    // If a saved gamepad index is gone, clear that port.
+    // If a saved gamepad index is gone, clear that port (keep manual identity map
+    // so reconnect can restore when the port is still None).
     var changed = false;
     if(is_gamepad_port(port1) && !live.has(String(port1)))
     {
@@ -2138,6 +2299,7 @@ function sync_gamepad_port_menus()
         if(is_gamepad_port(port1)) sync_port_dropdown(1, port1);
         if(is_gamepad_port(port2)) sync_port_dropdown(2, port2);
     }
+    try { try_restore_gamepad_ports(); } catch (e: any) {}
 }
 
 function port_dropdown_label(port_num: any, value: any)
@@ -2635,6 +2797,10 @@ last_touch_fire= null;
 /* callback for wasm mainsdl.cpp */
 function draw_one_frame()
 {
+    // Start → pause/settings and pad→port restore while the emu loop runs.
+    // (While settings are open the loop is halted; sd_poll handles Start there.)
+    try { poll_gamepad_menu_and_restore(); } catch (e: any) {}
+
     // Settings panel owns gamepads / touch sticks while open.
     if(typeof is_settings_menu_open === 'function' && is_settings_menu_open())
         return;
@@ -4168,6 +4334,7 @@ function InitWrappers() {
         var pads: any = null;
         try { pads = navigator.getGamepads(); } catch (e: any) { pads = null; }
         var now = performance.now();
+        var start_toggled = false;
         if(pads)
         {
             for(var i = 0; i < pads.length; i++)
@@ -4202,8 +4369,20 @@ function InitWrappers() {
                 var b = gp.buttons && gp.buttons[1] && gp.buttons[1].pressed;
                 if(sd_gamepad_edge(id, 'a', !!a, now, 99999)) sd_activate_focused();
                 if(sd_gamepad_edge(id, 'b', !!b, now, 99999)) sd_settings_escape();
+                // Start (9): share edge state with in-game poll so the open press
+                // does not immediately close after nav starts (emu loop is halted).
+                var live = gamepad_live_key(gp);
+                var start = gamepad_menu_button_pressed(gp);
+                var start_was = !!gamepad_menu_prev[live];
+                gamepad_menu_prev[live] = start;
+                if(start && !start_was && !start_toggled)
+                {
+                    start_toggled = true;
+                    toggle_pause_settings_from_gamepad();
+                }
             }
         }
+        try { try_restore_gamepad_ports(); } catch (e: any) {}
         sd_nav_gp_raf = requestAnimationFrame(sd_poll_settings_gamepads);
     };
 
@@ -5958,6 +6137,7 @@ $('#choose_vic_rev a').click(function ()
         e.preventDefault();
         var chosen = $(this).attr('data-value');
         if(!port_mode_available(chosen)) return;
+        note_manual_port_choice(1, chosen);
         apply_port1_choice(chosen);
         steamos_settings_focus();
     });
@@ -5965,12 +6145,15 @@ $('#choose_vic_rev a').click(function ()
         e.preventDefault();
         var chosen = $(this).attr('data-value');
         if(!port_mode_available(chosen)) return;
+        note_manual_port_choice(2, chosen);
         apply_port2_choice(chosen);
         steamos_settings_focus();
     });
     // Capability filter first so unavailable persisted modes fall back before wiring.
     apply_port_capability_filter();
     // Wire side effects for persisted (or URL-overridden) port selections; no pointer-lock popup on load.
+    apply_port1_choice_ref = apply_port1_choice;
+    apply_port2_choice_ref = apply_port2_choice;
     apply_port1_choice(port1, { requestLock: false, persist: false });
     apply_port2_choice(port2, { requestLock: false, persist: false });
     persist_port_settings();
@@ -5980,6 +6163,7 @@ $('#choose_vic_rev a').click(function ()
         apply_port1_choice(port1, { requestLock: false, persist: false });
         apply_port2_choice(port2, { requestLock: false, persist: false });
     };
+    try { try_restore_gamepad_ports(); } catch (e: any) {}
     bind_sd_dropdown_menus();
 
     // Touch layout swap updates Controllers help text; Port labels stay fixed.
@@ -6134,6 +6318,7 @@ $('#choose_vic_rev a').click(function ()
             gp.index, gp.id,
             gp.buttons.length, gp.axes.length);
         sync_gamepad_port_menus();
+        try { try_restore_gamepad_ports(); } catch (err: any) {}
     });
     window.addEventListener("gamepaddisconnected", function(event: any) {
         console.log("A gamepad disconnected:");
@@ -6143,7 +6328,10 @@ $('#choose_vic_rev a').click(function ()
             var idx = event.gamepad && event.gamepad.index;
             if(String(port1) === String(idx)) delete last_gamepad_cmd['1'];
             if(String(port2) === String(idx)) delete last_gamepad_cmd['2'];
+            var live_key = event.gamepad ? gamepad_live_key(event.gamepad) : '';
+            if(live_key) delete gamepad_menu_prev[live_key];
         } catch (e: any) {}
+        // Port clears to None here but manual identity map is kept for restore.
         sync_gamepad_port_menus();
     });
     // Chrome only exposes pads after a button press; rescan when Controllers opens.

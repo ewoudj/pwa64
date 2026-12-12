@@ -31,6 +31,9 @@ const GAMEPAD_REST_MAX = 0.25;
 /** Standard layout buttons that count as fire (excludes Select/Start/D-pad). */
 const GAMEPAD_FIRE_BUTTONS = [0, 1, 2, 3, 4, 5, 6, 7, 10, 11];
 
+/** W3C Standard Gamepad: Start — pause / settings (not fire). */
+const GAMEPAD_MENU_BUTTON = 9;
+
 type GamepadAxisCal = {
     /** Samples seen after connect (for warm-up). */
     samples: number;
@@ -64,6 +67,25 @@ function gamepad_button_pressed(b: GamepadButton | undefined): boolean
 function gamepad_live_key(gp: Gamepad): string
 {
     return gp.index + ':' + gp.id;
+}
+
+/**
+ * Stable identity for persisting manual Port assignments across refresh.
+ * Prefer full Gamepad.id (often includes vendor-product); fall back to index.
+ */
+function gamepad_identity(gp: Gamepad): string
+{
+    var id = (gp && gp.id) ? String(gp.id).trim() : '';
+    if(id) return id;
+    var idx = gp && typeof gp.index === 'number' ? gp.index : 0;
+    return 'index:' + idx;
+}
+
+/** True when Start (button 9) is held — pause / settings, not fire. */
+function gamepad_menu_button_pressed(gp: Gamepad | null | undefined): boolean
+{
+    if(!gp || !gp.buttons) return false;
+    return gamepad_button_pressed(gp.buttons[GAMEPAD_MENU_BUTTON]);
 }
 
 function gamepad_clamp_rest(rest: number): number
