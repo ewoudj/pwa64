@@ -39,10 +39,14 @@ const GAMEPAD_MENU_BUTTON = 9;
 const GAMEPAD_MENU_BACK_BUTTON = 8;
 
 /** localStorage: matched SDL remaps by gamepad_identity (indefinite). */
-const GAMEPAD_SDL_CFG_KEY = 'gamepad_sdl_cfg_v3';
+const GAMEPAD_SDL_CFG_KEY = 'gamepad_sdl_cfg_v4';
 
-/** Prior cfg keys — cleared on load so bad stick/RT remaps cannot stick. */
-const GAMEPAD_SDL_CFG_LEGACY_KEYS = ['gamepad_sdl_cfg_v1', 'gamepad_sdl_cfg_v2'];
+/** Prior cfg keys — cleared on load so bad stick/RT / Linux-Xbox remaps cannot stick. */
+const GAMEPAD_SDL_CFG_LEGACY_KEYS = [
+    'gamepad_sdl_cfg_v1',
+    'gamepad_sdl_cfg_v2',
+    'gamepad_sdl_cfg_v3',
+];
 
 /** localStorage: optional cache of decompressed unique-layout DB JSON. */
 const GAMEPAD_SDL_DB_CACHE_KEY = 'gamepad_sdl_db_v1';
@@ -54,11 +58,15 @@ const GAMEPAD_SDL_DB_CACHE_KEY = 'gamepad_sdl_db_v1';
  */
 const GAMEPAD_SDL_PRODUCT_ALIASES: Record<string, string[]> = {
     // Ultimate 2 / 2C Xbox-mode + BT product ids → DInput-style Ultimate rows
-    '3106': ['6012', '301b', '301d', '310a'],
-    '3107': ['6012', '301b', '301d', '310a'],
-    '310a': ['6012', '301b', '301d'],
-    '310b': ['6012', '301b', '301d', '310a'],
-    '6012': ['301b', '301d', '310a'],
+    '3106': ['6012', '301b', '301d', '310a', '3012'],
+    '3107': ['6012', '301b', '301d', '310a', '3012'],
+    '310a': ['6012', '301b', '301d', '3012'],
+    '310b': ['6012', '301b', '301d', '310a', '3012'],
+    '6012': ['301b', '301d', '310a', '3012'],
+    // Ultimate 2.4G D-input (receiver / cable) — keep family aliases for GUID misses
+    '3012': ['3013', '3016', '301b', '301d', '6012'],
+    '3013': ['3012', '3016', '301b', '301d', '6012'],
+    '3016': ['3012', '3013', '301b', '301d', '6012'],
 };
 
 /**
@@ -71,6 +79,40 @@ const GAMEPAD_SDL_XBOX_MODE_PRODUCTS: Record<string, boolean> = {
     '3107': true,
     '310a': true,
     '310b': true,
+};
+
+/**
+ * 8BitDo products whose Mac/Windows HID order keeps Select/Start at raw
+ * b10/b11 (SDL `back:b10` / `start:b11`). Used when the browser claims
+ * `mapping: "standard"` without remapping those buttons (Apple GC), or when
+ * the SDL DB has not matched yet.
+ */
+const GAMEPAD_8BITDO_RAW_MENU_PRODUCTS: Record<string, boolean> = {
+    '3012': true, // Ultimate 2.4G D-input (cable / receiver after mode switch)
+    '3013': true, // Ultimate 2.4G receiver config / sibling
+    '3016': true, // Ultimate C 2.4G
+    '301b': true,
+    '301d': true,
+    '3100': true,
+    '3101': true,
+    '3102': true,
+    '3103': true,
+    '3104': true,
+    '3105': true,
+    '3106': true,
+    '3107': true,
+    '310a': true,
+    '310b': true,
+    '6012': true,
+};
+
+/**
+ * Chromium macOS applies Mapper8BitDoBluetooth for these PIDs — Select/Start
+ * become standard 8/9. Do not treat raw 10/11 as menu on that path (those are L3/R3).
+ */
+const GAMEPAD_CHROMIUM_MAC_STANDARD_MENU: Record<string, boolean> = {
+    '301b': true,
+    '6012': true,
 };
 
 /** App-origin mirror of compressed unique layouts (built by scripts/build-gamepad-db.mjs). */
@@ -131,35 +173,74 @@ function gamepad_identity(gp: Gamepad): string
     return 'index:' + idx;
 }
 
+/** Digital press at a raw button index (never value>0.5 — avoids RT-as-menu). */
+function gamepad_digital_button_pressed(gp: Gamepad, index: number): boolean
+{
+    return gp.buttons.length > index
+        && !!(gp.buttons[index] && gp.buttons[index].pressed);
+}
+
+/**
+ * Ultimate-family pads whose HID Select/Start are raw b10/b11. Skips Chromium
+ * Mac’s remapped 301b/6012 when mapping is already standard (those use 8/9;
+ * 10/11 are stick clicks there).
+ */
+function gamepad_8bitdo_raw_menu_eligible(gp: Gamepad): boolean
+{
+    var ids = gamepad_parse_vendor_product(gp.id || '');
+    if(ids.vendor !== '2dc8') return false;
+    if(!GAMEPAD_8BITDO_RAW_MENU_PRODUCTS[ids.product]) return false;
+    if(gp.mapping === 'standard'
+        && GAMEPAD_CHROMIUM_MAC_STANDARD_MENU[ids.product]
+        && gamepad_sdl_platform() === 'Mac OS X')
+        return false;
+    return true;
+}
+
+/** Raw b10 (Back) / b11 (Start) — Ultimate 2.4G D-input HID order. */
+function gamepad_8bitdo_raw_menu_pressed(gp: Gamepad): boolean
+{
+    return gamepad_digital_button_pressed(gp, 10)
+        || gamepad_digital_button_pressed(gp, 11);
+}
+
 /**
  * True when Start or Back is held — pause / settings navbar toggle.
  *
  * Standard path: W3C Start (9) OR Back/Select (8), digital `.pressed` only.
  * Non-standard: SDL-matched `start:bN` OR `back:bN` (digital). Never axes,
  * never value>0.5, never RT/R2 — raw index 9 is often the right trigger.
+ *
+ * Ultimate 2.4G (`2dc8:3012` etc.): some hosts claim `mapping: "standard"`
+ * while Select/Start stay at raw b10/b11 (tester lights B10/B11). Also cover
+ * the window before an SDL row is matched.
  */
 function gamepad_menu_button_pressed(gp: Gamepad | null | undefined): boolean
 {
     if(!gp || !gp.buttons) return false;
     if(gp.mapping === 'standard')
     {
-        var start_ok = gp.buttons.length > GAMEPAD_MENU_BUTTON
-            && !!(gp.buttons[GAMEPAD_MENU_BUTTON] && gp.buttons[GAMEPAD_MENU_BUTTON].pressed);
-        var back_ok = gp.buttons.length > GAMEPAD_MENU_BACK_BUTTON
-            && !!(gp.buttons[GAMEPAD_MENU_BACK_BUTTON] && gp.buttons[GAMEPAD_MENU_BACK_BUTTON].pressed);
-        return start_ok || back_ok;
+        var start_ok = gamepad_digital_button_pressed(gp, GAMEPAD_MENU_BUTTON);
+        var back_ok = gamepad_digital_button_pressed(gp, GAMEPAD_MENU_BACK_BUTTON);
+        if(start_ok || back_ok) return true;
+        // Fake / Apple-GC “standard”: Ultimate Select/Start still at b10/b11.
+        if(gamepad_8bitdo_raw_menu_eligible(gp) && gamepad_8bitdo_raw_menu_pressed(gp))
+            return true;
+        return false;
     }
     var remap = gamepad_remap_for(gp);
-    if(!remap) return false;
-    if(typeof remap.start === 'number'
-        && gp.buttons.length > remap.start
-        && gp.buttons[remap.start]
-        && gp.buttons[remap.start].pressed)
-        return true;
-    if(typeof remap.back === 'number'
-        && gp.buttons.length > remap.back
-        && gp.buttons[remap.back]
-        && gp.buttons[remap.back].pressed)
+    if(remap)
+    {
+        if(typeof remap.start === 'number'
+            && gamepad_digital_button_pressed(gp, remap.start))
+            return true;
+        if(typeof remap.back === 'number'
+            && gamepad_digital_button_pressed(gp, remap.back))
+            return true;
+        return false;
+    }
+    // SDL DB still loading / no row — Ultimate D-input menu is b10/b11.
+    if(gamepad_8bitdo_raw_menu_eligible(gp) && gamepad_8bitdo_raw_menu_pressed(gp))
         return true;
     return false;
 }
@@ -314,8 +395,9 @@ function gamepad_port_label(gp: Gamepad): string
 
 function read_gamepad_stick(gp: Gamepad): GamepadStickState
 {
-    // Browser-standard layout wins; SDL remap only for empty / non-standard mapping.
-    if(gp.mapping === 'standard')
+    // True browser remap wins. Ultimate pads that only *claim* standard still
+    // need SDL (hat d-pad, Start at b11) — see gamepad_8bitdo_raw_menu_eligible.
+    if(gp.mapping === 'standard' && !gamepad_8bitdo_raw_menu_eligible(gp))
         return read_gamepad_stick_standard(gp);
 
     var remap = gamepad_remap_for(gp);
@@ -620,6 +702,11 @@ function gamepad_sdl_remap_is_sane(remap: GamepadSdlRemap | null | undefined): b
     if(!remap || typeof remap !== 'object') return false;
     if(typeof remap.start !== 'number' && typeof remap.back !== 'number')
         return false;
+    // Linux Xbox HID (start:b7) is wrong for Chrome Mac/Windows Ultimate HID (b11).
+    if(remap.vendor === '2dc8'
+        && typeof remap.start === 'number' && remap.start === 7
+        && gamepad_sdl_platform() !== 'Linux')
+        return false;
     var fire_axes = Array.isArray(remap.fireAxes) ? remap.fireAxes : [];
     if(typeof remap.leftx === 'number' && fire_axes.indexOf(remap.leftx) !== -1)
         return false;
@@ -895,7 +982,8 @@ function gamepad_sdl_maybe_note(pads: Gamepad[]): void
     for(var i = 0; i < pads.length; i++)
     {
         var gp = pads[i];
-        if(!gp || gp.mapping === 'standard') continue;
+        if(!gp) continue;
+        if(gp.mapping === 'standard' && !gamepad_8bitdo_raw_menu_eligible(gp)) continue;
         var id = gamepad_identity(gp);
         if(gamepad_sdl_cfg_mem[id] || gamepad_sdl_tried[id]) continue;
         gamepad_sdl_match_pad(gp, gamepad_sdl_db);
@@ -1050,8 +1138,10 @@ function gamepad_sdl_resolve_layout(
 function gamepad_sdl_match_pad(gp: Gamepad, db: GamepadSdlDb): GamepadSdlRemap | null
 {
     if(!gp) return null;
-    // Browser remapped pads keep the standard path — no DB needed for Start.
-    if(gp.mapping === 'standard') return null;
+    // True browser remaps keep the standard path. Ultimate “fake standard”
+    // (Select/Start still at b10/b11) still needs an SDL row.
+    if(gp.mapping === 'standard' && !gamepad_8bitdo_raw_menu_eligible(gp))
+        return null;
 
     var identity = gamepad_identity(gp);
     gamepad_load_sdl_cfg_store();
@@ -1090,7 +1180,9 @@ function gamepad_sdl_match_pad(gp: Gamepad, db: GamepadSdlDb): GamepadSdlRemap |
  */
 function gamepad_remap_for(gp: Gamepad | null | undefined): GamepadSdlRemap | null
 {
-    if(!gp || gp.mapping === 'standard') return null;
+    if(!gp) return null;
+    if(gp.mapping === 'standard' && !gamepad_8bitdo_raw_menu_eligible(gp))
+        return null;
     var identity = gamepad_identity(gp);
     gamepad_load_sdl_cfg_store();
     var hit = gamepad_sdl_cfg_mem[identity];
