@@ -7,10 +7,12 @@
   "scripts": {
     "dev": "vite",
     "build": "npm run typecheck && vite build",
+    "build:embed": "npm run typecheck && VITE_BASE=/productions/pwa64/ vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && node scripts/check-app-transpile.mjs",
     "lint": "eslint .",
-    "build:gamepad-db": "node scripts/build-gamepad-db.mjs"
+    "build:gamepad-db": "node scripts/build-gamepad-db.mjs",
+    "generate:homepage-icon": "node scripts/generate-homepage-icon.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

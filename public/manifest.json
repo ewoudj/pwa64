@@ -1,8 +1,8 @@
 {
   "name": "PWA64",
   "short_name": "PWA64",
-  "start_url": "/",
-  "scope": ".",
+  "start_url": "./",
+  "scope": "./",
   "display": "fullscreen",
   "background_color": "#000000",
   "theme_color": "#000000",

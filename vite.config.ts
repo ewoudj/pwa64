@@ -24,7 +24,13 @@ const APP_SCRIPT_ORDER = [
 ] as const;
 
 const APP_SCRIPT_DEV_URL = "/@pwa64/app.js";
-const APP_SCRIPT_PROD_PATH = "/assets/pwa64-app.js";
+/** Prefer env so `build:embed` can serve under `/productions/pwa64/`. */
+const viteBase = process.env.VITE_BASE || "/";
+const normalizedBase = viteBase.endsWith("/") ? viteBase : `${viteBase}/`;
+const APP_SCRIPT_PROD_PATH = `${normalizedBase}assets/pwa64-app.js`.replace(
+  /([^:]\/)\/+/g,
+  "$1",
+);
 
 function readAppSources(): string {
   return APP_SCRIPT_ORDER.map((name) => {
@@ -133,6 +139,9 @@ function pwa64AppPlugin(): Plugin {
 }
 
 export default defineConfig({
+  // Homepage embed: VITE_BASE=/productions/pwa64/ npm run build
+  // Standalone (default): npm run build → served from /
+  base: normalizedBase,
   plugins: [pwa64AppPlugin()],
   publicDir: "public",
   server: {

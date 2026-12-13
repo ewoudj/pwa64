@@ -36,7 +36,28 @@ Other scripts:
 npm run typecheck   # strict tsc + app transpile check
 npm run lint        # eslint (typescript-eslint)
 npm run build       # typecheck + production Vite build → dist/
+npm run build:embed # production build with base /productions/pwa64/
 npm run preview     # serve dist/ (http://127.0.0.1:4173/)
+```
+
+## Site embed (ewoud.software)
+
+Built embed is published under `https://ewoud.software/productions/pwa64/`.
+The homepage cloud shelf opens that path via `icons/pwa64.svg`.
+
+Auto-publish: `.github/workflows/publish-ewoud-software.yml` runs on push to
+`main`. It builds the embed, updates `ewoudj/ewoud.software` (`productions/pwa64/`,
+shelf icon, clouds tile), and pushes `master` so Azure Static Web Apps deploys.
+
+**Required GitHub Actions secret on this repo:** `EWOUD_SOFTWARE_DEPLOY_TOKEN` —
+a fine-grained (or classic) personal access token with **Contents: Read and write**
+on private repo `ewoudj/ewoud.software`. Without it the workflow fails loudly;
+a one-shot local publish still works:
+
+```bash
+npm run build:embed
+SITE_REPO=/path/to/ewoud.software node scripts/publish-to-ewoud-software.mjs
+# then commit + push master in the site repo
 ```
 
 ## Layout

@@ -1,0 +1,77 @@
+# Auto-publish the PWA64 embed to ewoud.software on every push to main.
+#
+# Required repository secret on ewoudj/pwa64:
+#   EWOUD_SOFTWARE_DEPLOY_TOKEN
+#     Fine-grained PAT (or classic) with Contents: Read and Write on
+#     ewoudj/ewoud.software (private). Used to clone, commit, and push master.
+#
+# Azure Static Web Apps then deploys from ewoud.software master via its
+# existing workflow (skip_app_build; uploads repo root).
+name: Publish embed to ewoud.software
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-ewoud-software
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check deploy token
+        env:
+          TOKEN: ${{ secrets.EWOUD_SOFTWARE_DEPLOY_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Missing secret EWOUD_SOFTWARE_DEPLOY_TOKEN. Add a PAT with write access to ewoudj/ewoud.software, then re-run."
+            exit 1
+          fi
+
+      - name: Checkout PWA64
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install and build embed
+        run: |
+          npm ci
+          npm run build:embed
+
+      - name: Checkout ewoud.software
+        uses: actions/checkout@v4
+        with:
+          repository: ewoudj/ewoud.software
+          ref: master
+          token: ${{ secrets.EWOUD_SOFTWARE_DEPLOY_TOKEN }}
+          path: ewoud.software
+
+      - name: Copy embed + shelf icon/tile
+        env:
+          SITE_REPO: ${{ github.workspace }}/ewoud.software
+        run: node scripts/publish-to-ewoud-software.mjs
+
+      - name: Commit and push site
+        working-directory: ewoud.software
+        env:
+          TOKEN: ${{ secrets.EWOUD_SOFTWARE_DEPLOY_TOKEN }}
+        run: |
+          git config user.name "pwa64-publish"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add productions/pwa64 icons/pwa64.svg scripts/clouds.*.js
+          if git diff --cached --quiet; then
+            echo "No site changes to publish."
+            exit 0
+          fi
+          git commit -m "Update PWA64 embed from pwa64@${GITHUB_SHA::7}."
+          git push "https://x-access-token:${TOKEN}@github.com/ewoudj/ewoud.software.git" HEAD:master
