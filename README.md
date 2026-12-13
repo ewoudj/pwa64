@@ -52,7 +52,7 @@ npm run preview     # serve dist/ (http://127.0.0.1:4173/)
 
 Gamepad Start / stick / fire for non-standard pads use a lazy fetch of the
 mirrored SDL_GameControllerDB (zlib). Matched layouts are kept in
-`localStorage` (`gamepad_sdl_cfg_v1`); the DB blob may also be cached
+`localStorage` (`gamepad_sdl_cfg_v3`); the DB blob may also be cached
 (`gamepad_sdl_db_v1`). Rebuild the mirror with
 `node scripts/build-gamepad-db.mjs`.
 
