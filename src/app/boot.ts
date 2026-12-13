@@ -6,10 +6,13 @@
       is_inside_scrollable=(e: any)=>{
         let inside_modal=false;
         let el=e.target; 
-        while(el != document.body)
+        while(el && el != document.body)
         {
           if(
             el.id == 'virtual_keyboard'||
+            el.id == 'navbar'||
+            el.id == 'output'||
+            el.id == 'div_drive_select'||
             (
               el.classList !== undefined && 
               (
@@ -19,7 +22,9 @@
                 ||el.classList.contains("modal-content")
                 ||el.classList.contains("modal-footer")
                 ||el.classList.contains("modal")
-                ||el.id == "output"
+                ||el.classList.contains("sd-content")
+                ||el.classList.contains("sd-sidebar")
+                ||el.classList.contains("sd-dropdown-menu-body")
               )
             )
           )
@@ -35,7 +40,7 @@
       //prevent backgroundscroll
       document.body.addEventListener('touchmove',function(e: any){
         if(!is_inside_scrollable(e))
-        {//prevent scrolling except on modals and vbk
+        {//prevent scrolling except on modals, vbk, and settings panel scrollers
           e.preventDefault();
         }
       },{ capture:false ,passive: false });

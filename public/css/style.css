@@ -271,6 +271,8 @@ color: #aaa !important;
 #navbar {
     background-color: var(--sd-bg);
     color: var(--sd-text);
+    /* Native controls (any leftover <select>) follow the dark SteamOS panel. */
+    color-scheme: dark;
     position: fixed;
     inset: 0;
     width: 100%;
@@ -420,6 +422,8 @@ body.menu-panel-open #button_keyboard {
     overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
     /* No horizontal inset: .sd-nav-item fills edge-to-edge.
        Top gap (former whitespace under Resume) scrolls with the nav. */
     padding:
@@ -532,6 +536,8 @@ body.menu-panel-open #button_keyboard {
     overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
     /* Top gap (former whitespace under search) scrolls with the panel. */
     padding:
         0.85rem 1.25rem
@@ -856,6 +862,15 @@ body.menu-panel-open #button_keyboard {
     min-height: 2.4rem;
     min-width: 10rem;
     max-width: 16rem;
+    /* iOS Safari paints native <select> chrome from color-scheme; keep options readable. */
+    color-scheme: dark;
+    -webkit-appearance: none;
+    appearance: none;
+}
+.sd-select.custom-select option,
+.sd-select.custom-select optgroup {
+    background-color: var(--sd-control-idle);
+    color: var(--sd-text);
 }
 .sd-select.custom-select:hover,
 .sd-select.custom-select:focus,
@@ -944,12 +959,18 @@ body.menu-panel-open #button_keyboard {
     overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
     padding: 0.35rem 0;
 }
 #navbar .dropdown-menu.sd-dropdown-menu-centered .dropdown-item {
     /* Slightly taller hit targets than Bootstrap's .25rem vertical pad */
     padding-top: 0.5rem;
     padding-bottom: 0.5rem;
+    /* Beat Bootstrap / UA dark-on-dark option paint on iOS. */
+    color: var(--sd-text);
+    background-color: transparent;
+    -webkit-tap-highlight-color: transparent;
 }
 /*
  * Value-picker rows — three distinct states (⋯ action menus never get .sd-selected):

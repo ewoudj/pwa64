@@ -2407,6 +2407,28 @@ function sd_dropdown_mark_current_value(menu: HTMLElement, toggle: HTMLElement):
     return selected;
 }
 
+/** Menus reparented to #navbar while open (iOS fixed-inside-overflow bug). */
+const sd_dropdown_menu_home = new WeakMap<HTMLElement, HTMLElement>();
+
+function sd_dropdown_host(): HTMLElement
+{
+    return document.getElementById('navbar') || document.body;
+}
+
+function sd_dropdown_park_menu(menu: HTMLElement)
+{
+    if(menu.parentElement === sd_dropdown_host()) return;
+    if(menu.parentElement) sd_dropdown_menu_home.set(menu, menu.parentElement);
+    sd_dropdown_host().appendChild(menu);
+}
+
+function sd_dropdown_restore_menu(menu: HTMLElement)
+{
+    let home = sd_dropdown_menu_home.get(menu);
+    if(home && menu.parentElement !== home) home.appendChild(menu);
+    sd_dropdown_menu_home.delete(menu);
+}
+
 function ensure_sd_dropdown_shim(): HTMLElement
 {
     let shim = document.getElementById('sd-dropdown-shim');
@@ -2417,8 +2439,7 @@ function ensure_sd_dropdown_shim(): HTMLElement
     shim.setAttribute('aria-label', 'Dismiss');
     shim.tabIndex = -1;
     // Same stacking context as settings menus (#navbar is position:fixed + z-index).
-    let host = document.getElementById('navbar') || document.body;
-    host.appendChild(shim);
+    sd_dropdown_host().appendChild(shim);
     shim.addEventListener('click', function(e: any) {
         e.preventDefault();
         e.stopPropagation();
@@ -2432,13 +2453,33 @@ function set_sd_dropdown_open(open: boolean)
     document.getElementById('navbar')?.classList.toggle('sd-dropdown-open', open);
 }
 
+function sd_dropdown_menu_for_toggle(toggle: HTMLElement): HTMLElement | null
+{
+    if(toggle.id)
+    {
+        let byLabel = document.querySelector(
+            '.dropdown-menu[aria-labelledby="' + toggle.id + '"]'
+        ) as HTMLElement | null;
+        if(byLabel) return byLabel;
+    }
+    let parentMenu = toggle.parentElement &&
+        toggle.parentElement.querySelector(':scope > .dropdown-menu');
+    if(parentMenu) return parentMenu as HTMLElement;
+    let open = document.querySelector('.dropdown-menu.sd-dropdown-menu-centered.show');
+    return open as HTMLElement | null;
+}
+
 function hide_open_sd_dropdowns()
 {
     document.querySelectorAll('.sd-dropdown[aria-expanded="true"]').forEach(function(toggle: any) {
         try { $(toggle).dropdown('hide'); } catch (err: any) {
             toggle.setAttribute('aria-expanded', 'false');
-            let menu = toggle.parentElement && toggle.parentElement.querySelector('.dropdown-menu');
-            if(menu) menu.classList.remove('show');
+            let menu = sd_dropdown_menu_for_toggle(toggle);
+            if(menu)
+            {
+                menu.classList.remove('show');
+                sd_dropdown_restore_menu(menu);
+            }
         }
     });
     // Cancel/shim dismiss must drop the overlay even if Bootstrap leave aria-expanded briefly.
@@ -2532,6 +2573,8 @@ function bind_sd_dropdown_menus()
         }
         ensure_sd_dropdown_chrome(menu);
         ensure_sd_dropdown_shim();
+        // Park on #navbar so iOS can hit the fixed menu (not trapped in .sd-content overflow).
+        sd_dropdown_park_menu(menu);
         set_sd_dropdown_open(true);
         // Mark current value before paint so value menus do not flash the first row.
         sd_dropdown_mark_current_value(menu, toggle);
@@ -2540,7 +2583,8 @@ function bind_sd_dropdown_menus()
     $(document).on('shown.bs.dropdown', '.dropdown', function(this: HTMLElement) {
         let toggle = this.querySelector(':scope > button.sd-dropdown') as HTMLElement | null;
         if(!toggle) return;
-        let menu = this.querySelector(':scope > .dropdown-menu') as HTMLElement | null;
+        // Menu may already be parked on #navbar (no longer :scope child of .dropdown).
+        let menu = sd_dropdown_menu_for_toggle(toggle);
         if(!menu) return;
         // Re-mark in case live items changed between show and shown.
         let selected = sd_dropdown_mark_current_value(menu, toggle);
@@ -2569,9 +2613,9 @@ function bind_sd_dropdown_menus()
     });
 
     $(document).on('hide.bs.dropdown', '.dropdown', function(this: HTMLElement) {
-        let toggle = this.querySelector(':scope > button.sd-dropdown');
+        let toggle = this.querySelector(':scope > button.sd-dropdown') as HTMLElement | null;
         if(!toggle) return;
-        let menu = this.querySelector(':scope > .dropdown-menu') as HTMLElement | null;
+        let menu = sd_dropdown_menu_for_toggle(toggle);
         if(menu) sd_dropdown_clear_selected(menu);
         // Another sd-dropdown may be opening in the same tick — leave shim if so.
         setTimeout(function() {
@@ -2584,6 +2628,8 @@ function bind_sd_dropdown_menus()
     $(document).on('hidden.bs.dropdown', '.dropdown', function(this: HTMLElement) {
         let toggle = this.querySelector(':scope > button.sd-dropdown') as HTMLElement | null;
         if(!toggle) return;
+        let menu = sd_dropdown_menu_for_toggle(toggle);
+        if(menu) sd_dropdown_restore_menu(menu);
         if(!document.querySelector('.sd-dropdown[aria-expanded="true"], .dropdown-menu.sd-dropdown-menu-centered.show'))
             set_sd_dropdown_open(false);
         // Return focus to the control so hover-parity styles stay on the same affordance.
@@ -4667,7 +4713,14 @@ function InitWrappers() {
             if(!hit || sd_is_disabled(hit)) return;
             if(hit.getAttribute('tabindex') === '-1') return;
             if((hit as any).tagName === 'INPUT' && ((hit as any).type || '').toLowerCase() === 'file') return;
-            // Defer so click handlers still see the intended target; focus drives hover-parity styles.
+            // iOS: programmatic focus in pointerdown often suppresses the following click,
+            // so Bootstrap sd-dropdown toggles and item picks never fire. Record only.
+            if(ev.pointerType === 'touch')
+            {
+                sd_nav_last_el = hit;
+                return;
+            }
+            // Mouse/pen: focus drives hover-parity styles without killing click.
             try { hit.focus({preventScroll: true}); } catch (e: any) { try { hit.focus(); } catch (e2: any) {} }
             sd_nav_last_el = hit;
         }, true);
