@@ -9,7 +9,8 @@
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && node scripts/check-app-transpile.mjs",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "build:gamepad-db": "node scripts/build-gamepad-db.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

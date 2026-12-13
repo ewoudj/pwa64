@@ -6317,6 +6317,7 @@ $('#choose_vic_rev a').click(function ()
         console.log("Gamepad connected at index %d: %s. %d buttons, %d axes.",
             gp.index, gp.id,
             gp.buttons.length, gp.axes.length);
+        try { gamepad_sdl_note_present(gp); } catch (err: any) {}
         sync_gamepad_port_menus();
         try { try_restore_gamepad_ports(); } catch (err: any) {}
     });

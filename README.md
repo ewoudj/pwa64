@@ -48,6 +48,13 @@ npm run preview     # serve dist/ (http://127.0.0.1:4173/)
 | `public/vc64.{js,wasm}` | Emscripten assets (not rewritten to TS) |
 | `public/js/vendor/` | jQuery, Bootstrap, JSZip, … |
 | `public/sw.js` | Service worker (cache name bumped with UI changes) |
+| `public/gamepad/sdl-layouts.json.gz` | Compressed SDL_GameControllerDB unique layouts (lazy-fetched) |
+
+Gamepad Start / stick / fire for non-standard pads use a lazy fetch of the
+mirrored SDL_GameControllerDB (zlib). Matched layouts are kept in
+`localStorage` (`gamepad_sdl_cfg_v1`); the DB blob may also be cached
+(`gamepad_sdl_db_v1`). Rebuild the mirror with
+`node scripts/build-gamepad-db.mjs`.
 
 ## ROMs
 
@@ -61,3 +68,4 @@ dump via the SYSTEM ROMs dialog (never commit Commodore ROM dumps).
 GNU General Public License v3.0 — see `LICENSE` and `NOTICE`.
 VirtualC64 is Copyright (c) Dirk W. Hoffmann and contributors.
 vc64web is Copyright (c) the vc64web authors.
+SDL_GameControllerDB data is zlib-licensed — see `NOTICE`.
