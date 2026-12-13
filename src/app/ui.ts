@@ -976,6 +976,8 @@ function open_device_insert_picker(kind: string, drive?: number)
     const input = document.getElementById('device_insert_filedialog') as HTMLInputElement | null;
     if(!input) return;
     device_insert_target = { kind: kind, drive: drive };
+    // Include application/octet-stream: iOS Safari ignores unknown C64
+    // extensions and maps .crt to certificates without a binary MIME hint.
     if(kind === 'disk') input.accept = '.g64,.d64,application/octet-stream';
     else if(kind === 'tape') input.accept = '.t64,.tap,application/octet-stream';
     else input.accept = '.crt,application/octet-stream';
@@ -6471,7 +6473,10 @@ $('#choose_vic_rev a').click(function ()
 
     var open_run_file_picker = function() {
         var filedialog = document.getElementById('run_filedialog') as HTMLInputElement | null;
-        if(filedialog) filedialog.click();
+        if(!filedialog) return;
+        // Keep in sync with shell.html / index.html; octet-stream for iOS.
+        filedialog.accept = '.g64,.d64,.t64,.crt,.prg,.tap,.vc64,.zip,application/octet-stream';
+        filedialog.click();
     };
     add_click('button_run_file', function(_e: any) {
         file_pick_intent = 'run';
@@ -6515,6 +6520,9 @@ $('#choose_vic_rev a').click(function ()
         if(!button || !input) return;
 
         button.addEventListener("click", function() {
+            // Keep in sync with shell.html / index.html; octet-stream for iOS
+            // so .rom is choosable (Safari only recognises .bin among ROM names).
+            input.accept = '.rom,.bin,application/octet-stream';
             input.click();
         }, false);
 
