@@ -4121,6 +4121,14 @@ function InitWrappers() {
             el.click();
             return;
         }
+        // add_click binds pointerup only — programmatic click never fires Soft
+        // reset / Hard reset / Save state / etc. Prefer the app_*_click handler.
+        var app_fn = el.id && (window as any).app && (window as any).app[el.id + '_click'];
+        if(typeof app_fn === 'function')
+        {
+            app_fn();
+            return;
+        }
         var tag = (el.tagName || '').toLowerCase();
         if(tag === 'input')
         {
@@ -4281,24 +4289,15 @@ function InitWrappers() {
         return true;
     };
 
+    // D-pad + left stick via the same SDL/standard path as in-game movement
+    // (hat d-pad, remapped axes) — never raw axes alone.
     var sd_gamepad_dir = function(gp: any)
     {
-        var thr = GAMEPAD_DEAD;
-        var x = 0, y = 0;
-        // Same centred / parked-axis filter as in-game sticks.
-        var ax = gamepad_axis(gp, 0);
-        var ay = gamepad_axis(gp, 1);
-        if(Math.abs(ax) > thr) x = ax > 0 ? 1 : -1;
-        if(Math.abs(ay) > thr) y = ay > 0 ? 1 : -1;
-        // Standard mapping D-pad
-        if(gp.buttons)
-        {
-            if(gp.buttons[12] && gp.buttons[12].pressed) y = -1;
-            if(gp.buttons[13] && gp.buttons[13].pressed) y = 1;
-            if(gp.buttons[14] && gp.buttons[14].pressed) x = -1;
-            if(gp.buttons[15] && gp.buttons[15].pressed) x = 1;
-        }
-        return {x: x, y: y};
+        var stick = read_gamepad_stick(gp);
+        return {
+            x: stick.left ? -1 : stick.right ? 1 : 0,
+            y: stick.up ? -1 : stick.down ? 1 : 0,
+        };
     };
 
     var sd_gamepad_edge = function(id: any, name: any, pressed: any, now: any, repeat_ms: any)
@@ -4365,11 +4364,12 @@ function InitWrappers() {
                     else if(sd_zone_of(document.activeElement) === 'sidebar') sd_jump_zone('content');
                     else sd_move_focus(1, 'content');
                 }
-                var a = gp.buttons && gp.buttons[0] && gp.buttons[0].pressed;
-                var b = gp.buttons && gp.buttons[1] && gp.buttons[1].pressed;
-                if(sd_gamepad_edge(id, 'a', !!a, now, 99999)) sd_activate_focused();
-                if(sd_gamepad_edge(id, 'b', !!b, now, 99999)) sd_settings_escape();
-                // Start (9): share edge state with in-game poll so the open press
+                // Confirm = SDL a / standard 0; cancel = SDL b / standard 1.
+                if(sd_gamepad_edge(id, 'a', gamepad_confirm_pressed(gp), now, 99999))
+                    sd_activate_focused();
+                if(sd_gamepad_edge(id, 'b', gamepad_cancel_pressed(gp), now, 99999))
+                    sd_settings_escape();
+                // Start/Back: share edge state with in-game poll so the open press
                 // does not immediately close after nav starts (emu loop is halted).
                 var live = gamepad_live_key(gp);
                 var start = gamepad_menu_button_pressed(gp);

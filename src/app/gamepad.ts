@@ -39,13 +39,14 @@ const GAMEPAD_MENU_BUTTON = 9;
 const GAMEPAD_MENU_BACK_BUTTON = 8;
 
 /** localStorage: matched SDL remaps by gamepad_identity (indefinite). */
-const GAMEPAD_SDL_CFG_KEY = 'gamepad_sdl_cfg_v4';
+const GAMEPAD_SDL_CFG_KEY = 'gamepad_sdl_cfg_v5';
 
 /** Prior cfg keys — cleared on load so bad stick/RT / Linux-Xbox remaps cannot stick. */
 const GAMEPAD_SDL_CFG_LEGACY_KEYS = [
     'gamepad_sdl_cfg_v1',
     'gamepad_sdl_cfg_v2',
     'gamepad_sdl_cfg_v3',
+    'gamepad_sdl_cfg_v4',
 ];
 
 /** localStorage: optional cache of decompressed unique-layout DB JSON. */
@@ -202,6 +203,36 @@ function gamepad_8bitdo_raw_menu_pressed(gp: Gamepad): boolean
 {
     return gamepad_digital_button_pressed(gp, 10)
         || gamepad_digital_button_pressed(gp, 11);
+}
+
+/**
+ * Settings confirm — SDL `a`, else W3C standard button 0.
+ * Same routing as sticks: true `standard` mapping uses 0; pads that only claim
+ * standard (8BitDo raw menu) follow the SDL remap when matched.
+ */
+function gamepad_confirm_pressed(gp: Gamepad | null | undefined): boolean
+{
+    if(!gp || !gp.buttons) return false;
+    if(gp.mapping === 'standard' && !gamepad_8bitdo_raw_menu_eligible(gp))
+        return gamepad_digital_button_pressed(gp, 0);
+    var remap = gamepad_remap_for(gp);
+    if(remap && typeof remap.a === 'number')
+        return gamepad_digital_button_pressed(gp, remap.a);
+    return gamepad_digital_button_pressed(gp, 0);
+}
+
+/**
+ * Settings cancel / Escape — SDL `b`, else W3C standard button 1.
+ */
+function gamepad_cancel_pressed(gp: Gamepad | null | undefined): boolean
+{
+    if(!gp || !gp.buttons) return false;
+    if(gp.mapping === 'standard' && !gamepad_8bitdo_raw_menu_eligible(gp))
+        return gamepad_digital_button_pressed(gp, 1);
+    var remap = gamepad_remap_for(gp);
+    if(remap && typeof remap.b === 'number')
+        return gamepad_digital_button_pressed(gp, remap.b);
+    return gamepad_digital_button_pressed(gp, 1);
 }
 
 /**
@@ -568,6 +599,10 @@ type GamepadSdlRemap = {
     start?: number;
     /** Digital Back/Select button index (`back:bN`) — also toggles navbar. */
     back?: number;
+    /** SDL face `a` — settings confirm (standard mapping button 0). */
+    a?: number;
+    /** SDL face `b` — settings cancel / Escape (standard mapping button 1). */
+    b?: number;
     fireButtons: number[];
     /** Axis indices for LT/RT only (`lefttrigger:aN` / `righttrigger:aN`). */
     fireAxes: number[];
@@ -820,6 +855,16 @@ function gamepad_parse_sdl_layout(
                 remap.start = bi;
             else if(key === 'back')
                 remap.back = bi;
+            else if(key === 'a')
+            {
+                remap.a = bi;
+                remap.fireButtons.push(bi);
+            }
+            else if(key === 'b')
+            {
+                remap.b = bi;
+                remap.fireButtons.push(bi);
+            }
             else if(GAMEPAD_SDL_FIRE_NAMES.indexOf(key) !== -1)
                 remap.fireButtons.push(bi);
             else if(key === 'dpup') remap.dpup = bi;
