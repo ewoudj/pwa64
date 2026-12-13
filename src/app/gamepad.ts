@@ -39,7 +39,7 @@ const GAMEPAD_MENU_BUTTON = 9;
 const GAMEPAD_MENU_BACK_BUTTON = 8;
 
 /** localStorage: matched SDL remaps by gamepad_identity (indefinite). */
-const GAMEPAD_SDL_CFG_KEY = 'gamepad_sdl_cfg_v5';
+const GAMEPAD_SDL_CFG_KEY = 'gamepad_sdl_cfg_v6';
 
 /** Prior cfg keys — cleared on load so bad stick/RT / Linux-Xbox remaps cannot stick. */
 const GAMEPAD_SDL_CFG_LEGACY_KEYS = [
@@ -47,6 +47,7 @@ const GAMEPAD_SDL_CFG_LEGACY_KEYS = [
     'gamepad_sdl_cfg_v2',
     'gamepad_sdl_cfg_v3',
     'gamepad_sdl_cfg_v4',
+    'gamepad_sdl_cfg_v5',
 ];
 
 /** localStorage: optional cache of decompressed unique-layout DB JSON. */
@@ -71,15 +72,21 @@ const GAMEPAD_SDL_PRODUCT_ALIASES: Record<string, string[]> = {
 };
 
 /**
- * Ultimate 2 / 2C Xbox-mode product IDs. On Mac Chrome HID, axes often order
- * as lx,ly,lt,rt,… so Mac SDL rows with rightx:a2 / righttrigger:a4 confuse
- * the right trigger with a stick. Prefer Windows DInput rows (button triggers).
+ * Ultimate 2 / 2.4G / C family. Mac SDL rows bind RT as `righttrigger:aN` and
+ * right stick as a2/a3 — Chrome HID often parks LT/RT on a2/a3. Prefer Windows
+ * DInput (button triggers) so RT never shares an axis with stick rails.
  */
-const GAMEPAD_SDL_XBOX_MODE_PRODUCTS: Record<string, boolean> = {
+const GAMEPAD_SDL_PREFER_BUTTON_TRIGGERS: Record<string, boolean> = {
     '3106': true,
     '3107': true,
     '310a': true,
     '310b': true,
+    '3012': true, // Ultimate 2.4G
+    '3013': true,
+    '3016': true, // Ultimate C 2.4G
+    '301b': true,
+    '301d': true,
+    '6012': true,
 };
 
 /**
@@ -441,27 +448,26 @@ function read_gamepad_stick(gp: Gamepad): GamepadStickState
 
 function read_gamepad_stick_standard(gp: Gamepad): GamepadStickState
 {
+    // Movement: left stick (0/1) + D-pad ONLY. Never axes 2+ — on Ultimate 2.4G
+    // Chrome HID those are often LT/RT (rest −1). Touching RT marks the rail
+    // live, then park at −1 locks permanent PULL_UP in emu + settings nav.
     var lx = gamepad_axis(gp, 0);
     var ly = gamepad_axis(gp, 1);
-    var rx = gp.axes.length > 2 ? gamepad_axis(gp, 2) : 0;
-    var ry = gp.axes.length > 3 ? gamepad_axis(gp, 3) : 0;
 
     // Standard mapping: axis negative = left / up.
-    var up = gamepad_button_pressed(gp.buttons[12]) || ly < -GAMEPAD_DEAD || ry < -GAMEPAD_DEAD;
-    var down = gamepad_button_pressed(gp.buttons[13]) || ly > GAMEPAD_DEAD || ry > GAMEPAD_DEAD;
-    var left = gamepad_button_pressed(gp.buttons[14]) || lx < -GAMEPAD_DEAD || rx < -GAMEPAD_DEAD;
-    var right = gamepad_button_pressed(gp.buttons[15]) || lx > GAMEPAD_DEAD || rx > GAMEPAD_DEAD;
+    var up = gamepad_button_pressed(gp.buttons[12]) || ly < -GAMEPAD_DEAD;
+    var down = gamepad_button_pressed(gp.buttons[13]) || ly > GAMEPAD_DEAD;
+    var left = gamepad_button_pressed(gp.buttons[14]) || lx < -GAMEPAD_DEAD;
+    var right = gamepad_button_pressed(gp.buttons[15]) || lx > GAMEPAD_DEAD;
 
     if(up && down)
     {
-        var y = Math.abs(ly) >= Math.abs(ry) ? ly : ry;
-        if(y < 0) down = false;
+        if(ly < 0) down = false;
         else up = false;
     }
     if(left && right)
     {
-        var x = Math.abs(lx) >= Math.abs(rx) ? lx : rx;
-        if(x < 0) right = false;
+        if(lx < 0) right = false;
         else left = false;
     }
 
@@ -474,7 +480,6 @@ function read_gamepad_stick_standard(gp: Gamepad): GamepadStickState
             break;
         }
     }
-
     return { up: up, down: down, left: left, right: right, fire: fire };
 }
 
@@ -494,7 +499,10 @@ function read_gamepad_stick_remapped(gp: Gamepad, remap: GamepadSdlRemap): Gamep
     var right = (typeof remap.dpright === 'number' && gamepad_button_pressed(gp.buttons[remap.dpright]))
         || lx > GAMEPAD_DEAD;
 
-    if(remap.hatAxis != null && remap.hat && gp.axes && remap.hatAxis < gp.axes.length)
+    // Hat must not be an LT/RT axis — mixed SDL rows would steer from triggers.
+    if(remap.hatAxis != null && remap.hat && gp.axes && remap.hatAxis < gp.axes.length
+        && remap.fireAxes.indexOf(remap.hatAxis) === -1
+        && remap.hatAxis !== remap.leftx && remap.hatAxis !== remap.lefty)
     {
         var hat = gamepad_hat_dirs(gp.axes[remap.hatAxis], remap.hat);
         if(hat.up) up = true;
@@ -576,12 +584,50 @@ function prune_gamepad_axis_live(): void
 /**
  * Advance axis calibration for a pad without emitting joystick commands.
  * Call every frame so warm-up does not depend on Gamepad.timestamp edges.
+ * Only left-stick axes (or SDL leftx/lefty) — never warm LT/RT rails that park
+ * at −1 after a touch (that residue previously locked PULL_UP).
  */
 function sample_gamepad_axes(gp: Gamepad | null | undefined): void
 {
     if(!gp || !gp.connected) return;
-    var n = gp.axes ? gp.axes.length : 0;
-    for(var i = 0; i < n; i++) gamepad_axis(gp, i);
+    var remap = gamepad_remap_for(gp);
+    if(remap)
+    {
+        if(typeof remap.leftx === 'number') gamepad_axis(gp, remap.leftx);
+        if(typeof remap.lefty === 'number') gamepad_axis(gp, remap.lefty);
+        return;
+    }
+    if(gp.axes && gp.axes.length > 0) gamepad_axis(gp, 0);
+    if(gp.axes && gp.axes.length > 1) gamepad_axis(gp, 1);
+}
+
+/**
+ * Drop per-axis cal for non-stick rails (LT/RT / right stick). Call after a
+ * remap match or when clearing stuck directions so a prior RT touch cannot
+ * leave axis 2/3 “live” at −1 if anything re-reads them.
+ */
+function reset_gamepad_non_stick_axis_cal(gp: Gamepad | null | undefined): void
+{
+    if(!gp) return;
+    var key = gamepad_live_key(gp);
+    var flags = gamepad_axis_cal.get(key);
+    if(!flags) return;
+    var keep = new Set<number>();
+    var remap = gamepad_remap_for(gp);
+    if(remap)
+    {
+        if(typeof remap.leftx === 'number') keep.add(remap.leftx);
+        if(typeof remap.lefty === 'number') keep.add(remap.lefty);
+    }
+    else
+    {
+        keep.add(0);
+        keep.add(1);
+    }
+    for(var i = 0; i < flags.length; i++)
+    {
+        if(!keep.has(i)) delete flags[i];
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -686,15 +732,15 @@ function gamepad_parse_vendor_product(id: string): { vendor: string; product: st
 
 /**
  * Platform preference when an exact platform|vid|pid row is missing.
- * Xbox-mode Ultimate products on Mac: prefer Windows DInput (button triggers,
- * start:b11) over Mac rows that put LT/RT on a2/a3 next to leftx/lefty.
+ * Ultimate 2 / 2.4G on Mac: prefer Windows DInput (button triggers, start:b11)
+ * over Mac rows that put LT/RT on a2/a3 next to leftx/lefty.
  */
 function gamepad_sdl_platform_fallback_order(platform: string, product?: string): string[]
 {
-    var xbox_mode = !!(product && GAMEPAD_SDL_XBOX_MODE_PRODUCTS[product]);
+    var prefer_btn_triggers = !!(product && GAMEPAD_SDL_PREFER_BUTTON_TRIGGERS[product]);
     if(platform === 'Mac OS X')
     {
-        if(xbox_mode)
+        if(prefer_btn_triggers)
             return ['Windows', 'Mac OS X', 'Linux', 'Android', 'iOS'];
         return ['Mac OS X', 'Windows', 'Linux', 'Android', 'iOS'];
     }
@@ -913,6 +959,11 @@ function gamepad_parse_sdl_layout(
         if(remap.lefty === tax) delete remap.lefty;
         if(remap.rightx === tax) delete remap.rightx;
         if(remap.righty === tax) delete remap.righty;
+        if(remap.hatAxis === tax)
+        {
+            delete remap.hatAxis;
+            delete remap.hat;
+        }
         if(remap.fireAxes.indexOf(tax) === -1) remap.fireAxes.push(tax);
     }
     return remap;
@@ -1216,6 +1267,8 @@ function gamepad_sdl_match_pad(gp: Gamepad, db: GamepadSdlDb): GamepadSdlRemap |
     if(!gamepad_sdl_remap_is_sane(remap))
         return null;
     gamepad_persist_sdl_remap(identity, remap);
+    // Drop any RT/rail cal left from the pre-match standard path.
+    try { reset_gamepad_non_stick_axis_cal(gp); } catch (_e) { /* ignore */ }
     return remap;
 }
 

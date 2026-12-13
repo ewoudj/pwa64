@@ -2892,6 +2892,37 @@ function handle_touch(portnr: any)
 /** Last digital stick signature per port — avoid flooding WASM every frame. */
 var last_gamepad_cmd: Record<string, string> = {};
 
+/** Clear host + WASM stick residue (e.g. RT-locked PULL_UP before left-stick-only fix). */
+function release_gamepad_stick_ports()
+{
+    var ports = ['1', '2'];
+    for(var i = 0; i < ports.length; i++)
+    {
+        var p = ports[i];
+        delete last_gamepad_cmd[p];
+        try
+        {
+            emit_joystick_cmd(p + 'RELEASE_X');
+            emit_joystick_cmd(p + 'RELEASE_Y');
+            emit_joystick_cmd(p + 'RELEASE_FIRE');
+        }
+        catch (_e) { /* wasm not ready */ }
+    }
+    try
+    {
+        var pads = navigator.getGamepads();
+        if(pads)
+        {
+            for(var gi = 0; gi < pads.length; gi++)
+            {
+                var gp = pads[gi];
+                if(gp) reset_gamepad_non_stick_axis_cal(gp);
+            }
+        }
+    }
+    catch (_e2) { /* ignore */ }
+}
+
 function handleGamePad(portnr: any, gamepad: any)
 {
     // Digital C64 stick via Videopac-style Gamepad API mapping (see gamepad.ts).
@@ -3838,6 +3869,8 @@ function InitWrappers() {
         set_menu_toggle_icon(false);
         try { sd_stop_gamepad_nav(); } catch (e: any) {}
         sd_nav_last_el = null;
+        // Neutral stick before emu resumes — clears RT/settings-nav residue.
+        try { release_gamepad_stick_ports(); } catch (e: any) {}
         // Resume: settings closed via Resume / Escape / toggle — run again if paused for the panel.
         if(typeof app !== 'undefined' && typeof app.button_run_click === 'function' && !is_running())
         {
@@ -3848,6 +3881,8 @@ function InitWrappers() {
     $('#navbar').on('show.bs.collapse', function () {
         document.body.classList.add('menu-panel-open');
         set_menu_toggle_icon(true);
+        // Drop any stuck PULL_* (e.g. RT→axis residue) so settings nav starts neutral.
+        try { release_gamepad_stick_ports(); } catch (e: any) {}
         // Pause emulation while settings are open (CPU/main loop, not just the overlay).
         if(typeof app !== 'undefined' && typeof app.button_run_click === 'function' && is_running())
         {
@@ -4112,6 +4147,77 @@ function InitWrappers() {
         sd_focus_el(items[0]);
     };
 
+    /** Lone Bootstrap switch in a settings row (no competing button/dropdown). */
+    var sd_row_lone_switch = function(row: any): HTMLInputElement | null
+    {
+        if(!row || !row.querySelectorAll) return null;
+        var boxes = row.querySelectorAll(
+            'input.custom-control-input[type="checkbox"], input.sd-switch[type="checkbox"]'
+        );
+        if(boxes.length !== 1) return null;
+        if(row.querySelector(
+            'button:not([disabled]), select:not([disabled]), a[href], .dropdown-toggle'
+        ))
+            return null;
+        return boxes[0] as HTMLInputElement;
+    };
+
+    /** Flip a checkbox so jQuery/native change handlers always run. */
+    var sd_toggle_checkbox = function(input: any)
+    {
+        if(!input) return;
+        // Programmatic click toggles checked and fires click+change (Bootstrap + jQuery).
+        try { input.click(); }
+        catch (_e)
+        {
+            input.checked = !input.checked;
+            try {
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+            } catch (_e2) { /* ignore */ }
+        }
+    };
+
+    /**
+     * Resolve the control A / Enter / row-pointer should activate.
+     * Empty switch labels are unreliable hit targets — prefer the checkbox itself
+     * or the lone switch in the focused row.
+     */
+    var sd_resolve_activate_control = function(el: any): any
+    {
+        if(!el) return null;
+        var tag = (el.tagName || '').toLowerCase();
+        if(tag === 'input')
+        {
+            var type = (el.type || '').toLowerCase();
+            if(type === 'checkbox' || type === 'radio') return el;
+            return el;
+        }
+        if(tag === 'label')
+        {
+            var for_id = el.getAttribute && el.getAttribute('for');
+            if(for_id)
+            {
+                var tied = document.getElementById(for_id);
+                if(tied) return tied;
+            }
+            var nested = el.querySelector && el.querySelector('input[type="checkbox"], input[type="radio"]');
+            if(nested) return nested;
+        }
+        if(el.closest)
+        {
+            var row = el.closest('.sd-row');
+            var lone = sd_row_lone_switch(row);
+            if(lone) return lone;
+            var sw = el.closest('.sd-switch, .custom-switch');
+            if(sw)
+            {
+                var box = sw.querySelector('input[type="checkbox"], input[type="radio"]');
+                if(box) return box;
+            }
+        }
+        return el;
+    };
+
     var sd_activate_focused = function()
     {
         var el = document.activeElement as any;
@@ -4121,30 +4227,31 @@ function InitWrappers() {
             el.click();
             return;
         }
+        var target = sd_resolve_activate_control(el) || el;
         // add_click binds pointerup only — programmatic click never fires Soft
         // reset / Hard reset / Save state / etc. Prefer the app_*_click handler.
-        var app_fn = el.id && (window as any).app && (window as any).app[el.id + '_click'];
+        var app_fn = target.id && (window as any).app && (window as any).app[target.id + '_click'];
         if(typeof app_fn === 'function')
         {
             app_fn();
             return;
         }
-        var tag = (el.tagName || '').toLowerCase();
+        var tag = (target.tagName || '').toLowerCase();
         if(tag === 'input')
         {
-            var type = (el.type || '').toLowerCase();
+            var type = (target.type || '').toLowerCase();
             if(type === 'checkbox' || type === 'radio')
             {
-                el.click();
+                sd_toggle_checkbox(target);
                 return;
             }
             if(type === 'range') return;
             // text/search: leave caret; Enter does nothing special
             return;
         }
-        if(tag === 'a' || tag === 'button' || el.getAttribute('role') === 'button')
+        if(tag === 'a' || tag === 'button' || target.getAttribute('role') === 'button')
         {
-            el.click();
+            target.click();
         }
     };
 
@@ -4422,6 +4529,7 @@ function InitWrappers() {
     };
 
     // Touch / pointer: focusing the control applies the same :focus (= hover) styles.
+    // Switch rows: empty labels rarely hit — focus/toggle the checkbox from the row.
     (function bind_settings_pointer_focus() {
         var root = document.getElementById('navbar');
         if(!root) return;
@@ -4432,12 +4540,43 @@ function InitWrappers() {
             var hit = t.closest(
                 'button, a.dropdown-item, input, select, textarea, [tabindex="0"], .sd-nav-item'
             ) as HTMLElement | null;
+            if(!hit)
+            {
+                var row = t.closest('.sd-row') as HTMLElement | null;
+                var lone = sd_row_lone_switch(row);
+                if(lone) hit = lone;
+                else
+                {
+                    var lab = t.closest('label.custom-control-label') as HTMLElement | null;
+                    if(lab)
+                    {
+                        var resolved = sd_resolve_activate_control(lab);
+                        if(resolved) hit = resolved;
+                    }
+                }
+            }
             if(!hit || sd_is_disabled(hit)) return;
             if(hit.getAttribute('tabindex') === '-1') return;
             if((hit as any).tagName === 'INPUT' && ((hit as any).type || '').toLowerCase() === 'file') return;
             // Defer so click handlers still see the intended target; focus drives hover-parity styles.
             try { hit.focus({preventScroll: true}); } catch (e: any) { try { hit.focus(); } catch (e2: any) {} }
             sd_nav_last_el = hit;
+        }, true);
+        // Row pointer: flip the lone switch when the click misses the tiny input/label.
+        // Never handle label[for] here — native association already toggles (would double-flip).
+        root.addEventListener('click', function(ev: any) {
+            if(!is_settings_menu_open()) return;
+            var t = ev.target as Element | null;
+            if(!t || !t.closest) return;
+            if(t.closest('button, a, select, textarea, input, label[for], .dropdown-menu')) return;
+            var row = t.closest('.sd-row') as HTMLElement | null;
+            var lone = sd_row_lone_switch(row);
+            if(!lone || sd_is_disabled(lone)) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            try { lone.focus({preventScroll: true}); } catch (e: any) {}
+            sd_nav_last_el = lone;
+            sd_toggle_checkbox(lone);
         }, true);
     })();
 
