@@ -1657,7 +1657,7 @@ var GAMEPAD_MANUAL_PORTS_KEY = 'gamepad_manual_ports';
 /** Wired in DOM init so restore can call apply_port*_choice. */
 var apply_port1_choice_ref: any = null;
 var apply_port2_choice_ref: any = null;
-/** Edge state for Start (button 9) → pause / settings. */
+/** Edge state for Start/Back → pause / settings. */
 var gamepad_menu_prev: Record<string, boolean> = {};
 
 function load_gamepad_manual_ports(): Record<string, number>
@@ -1778,7 +1778,7 @@ function toggle_pause_settings_from_gamepad()
 }
 
 /**
- * Edge-trigger Start (button 9) → same path as the pause / settings control.
+ * Edge-trigger Start or Back → same path as the pause / settings control.
  * Also attempts pad→port restore after Chrome activates a pad on first press.
  */
 function poll_gamepad_menu_and_restore()

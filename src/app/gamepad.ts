@@ -34,11 +34,28 @@ const GAMEPAD_FIRE_BUTTONS = [0, 1, 2, 3, 4, 5, 6, 7, 10, 11];
 /** W3C Standard Gamepad: Start — pause / settings (not fire). */
 const GAMEPAD_MENU_BUTTON = 9;
 
+/** W3C Standard Gamepad: Back / Select — also toggles pause / settings. */
+const GAMEPAD_MENU_BACK_BUTTON = 8;
+
 /** localStorage: matched SDL remaps by gamepad_identity (indefinite). */
-const GAMEPAD_SDL_CFG_KEY = 'gamepad_sdl_cfg_v1';
+const GAMEPAD_SDL_CFG_KEY = 'gamepad_sdl_cfg_v2';
 
 /** localStorage: optional cache of decompressed unique-layout DB JSON. */
 const GAMEPAD_SDL_DB_CACHE_KEY = 'gamepad_sdl_db_v1';
+
+/**
+ * When Mac/Windows lacks an SDL row for these 8BitDo Ultimate 2 family
+ * product IDs (Xbox/BT modes often only exist as Linux), try these aliases
+ * so we do not pick Linux start:b7 while Chrome HID uses start:b11.
+ */
+const GAMEPAD_SDL_PRODUCT_ALIASES: Record<string, string[]> = {
+    // Ultimate 2 / 2C Xbox-mode + BT product ids → DInput-style Ultimate rows
+    '3106': ['6012', '301b', '301d', '310a'],
+    '3107': ['6012', '301b', '301d', '310a'],
+    '310a': ['6012', '301b', '301d'],
+    '310b': ['6012', '301b', '301d', '310a'],
+    '6012': ['301b', '301d', '310a'],
+};
 
 /** App-origin mirror of compressed unique layouts (built by scripts/build-gamepad-db.mjs). */
 const GAMEPAD_SDL_DB_URL = 'gamepad/sdl-layouts.json.gz';
@@ -99,26 +116,36 @@ function gamepad_identity(gp: Gamepad): string
 }
 
 /**
- * True when Start is held — pause / settings.
+ * True when Start or Back is held — pause / settings navbar toggle.
  *
- * Standard path: W3C index 9, digital `.pressed` only.
- * Non-standard: only an SDL-matched `start:bN` (digital). Never axes, never
- * value>0.5, never Select, never RT/R2 — raw index 9 is often the right trigger.
+ * Standard path: W3C Start (9) OR Back/Select (8), digital `.pressed` only.
+ * Non-standard: SDL-matched `start:bN` OR `back:bN` (digital). Never axes,
+ * never value>0.5, never RT/R2 — raw index 9 is often the right trigger.
  */
 function gamepad_menu_button_pressed(gp: Gamepad | null | undefined): boolean
 {
     if(!gp || !gp.buttons) return false;
     if(gp.mapping === 'standard')
     {
-        if(gp.buttons.length <= GAMEPAD_MENU_BUTTON) return false;
-        var sb = gp.buttons[GAMEPAD_MENU_BUTTON];
-        return !!(sb && sb.pressed);
+        var start_ok = gp.buttons.length > GAMEPAD_MENU_BUTTON
+            && !!(gp.buttons[GAMEPAD_MENU_BUTTON] && gp.buttons[GAMEPAD_MENU_BUTTON].pressed);
+        var back_ok = gp.buttons.length > GAMEPAD_MENU_BACK_BUTTON
+            && !!(gp.buttons[GAMEPAD_MENU_BACK_BUTTON] && gp.buttons[GAMEPAD_MENU_BACK_BUTTON].pressed);
+        return start_ok || back_ok;
     }
     var remap = gamepad_remap_for(gp);
-    if(!remap || typeof remap.start !== 'number') return false;
-    if(gp.buttons.length <= remap.start) return false;
-    var rb = gp.buttons[remap.start];
-    return !!(rb && rb.pressed);
+    if(!remap) return false;
+    if(typeof remap.start === 'number'
+        && gp.buttons.length > remap.start
+        && gp.buttons[remap.start]
+        && gp.buttons[remap.start].pressed)
+        return true;
+    if(typeof remap.back === 'number'
+        && gp.buttons.length > remap.back
+        && gp.buttons[remap.back]
+        && gp.buttons[remap.back].pressed)
+        return true;
+    return false;
 }
 
 function gamepad_clamp_rest(rest: number): number
@@ -439,8 +466,10 @@ type GamepadSdlRemap = {
     product: string;
     platform: string;
     name: string;
-    /** Digital Start button index only (`start:bN`). */
+    /** Digital Start button index (`start:bN`). */
     start?: number;
+    /** Digital Back/Select button index (`back:bN`) — also toggles navbar. */
+    back?: number;
     fireButtons: number[];
     fireAxes: number[];
     leftx?: number;
@@ -498,6 +527,16 @@ function gamepad_parse_vendor_product(id: string): { vendor: string; product: st
             name: (ff[3] || '').trim(),
         };
     }
+    // Firefox-style "Name - vendor:product-…" / trailing "xxxx:yyyy"
+    var colon = input.match(/(?:^|[^\w])([0-9a-fA-F]{4}):([0-9a-fA-F]{4})(?:[^\w]|$)/);
+    if(colon)
+    {
+        return {
+            vendor: colon[1].toLowerCase(),
+            product: colon[2].toLowerCase(),
+            name: (input.match(/^(.*?)(?:\s+-\s+|\s*\(|$)/) || ['', ''])[1].trim(),
+        };
+    }
     var name_m = input.match(/^(.*?) \(/);
     var vendor_m = input.match(/Vendor:\s*([0-9a-fA-F]+)/i);
     var product_m = input.match(/Product:\s*([0-9a-fA-F]+)/i);
@@ -505,6 +544,44 @@ function gamepad_parse_vendor_product(id: string): { vendor: string; product: st
         name: name_m ? name_m[1].trim() : '',
         vendor: vendor_m ? vendor_m[1].toLowerCase().padStart(4, '0') : '',
         product: product_m ? product_m[1].toLowerCase().padStart(4, '0') : '',
+    };
+}
+
+/** Platform preference when an exact platform|vid|pid row is missing. */
+function gamepad_sdl_platform_fallback_order(platform: string): string[]
+{
+    if(platform === 'Mac OS X')
+        return ['Mac OS X', 'Windows', 'Linux', 'Android', 'iOS'];
+    if(platform === 'Windows')
+        return ['Windows', 'Mac OS X', 'Linux', 'Android', 'iOS'];
+    if(platform === 'Linux')
+        return ['Linux', 'Windows', 'Mac OS X', 'Android', 'iOS'];
+    if(platform === 'Android')
+        return ['Android', 'Linux', 'Windows', 'Mac OS X', 'iOS'];
+    if(platform === 'iOS')
+        return ['iOS', 'Mac OS X', 'Windows', 'Linux', 'Android'];
+    return ['Windows', 'Mac OS X', 'Linux', 'Android', 'iOS'];
+}
+
+/**
+ * True when a layout looks like Linux Xbox HID (start:b7 / shoulder:b4) — often
+ * wrong for Chrome on Mac/Windows, where Ultimate-family Start is b11.
+ */
+function gamepad_sdl_layout_is_linux_xbox(layout: string): boolean
+{
+    if(!layout) return false;
+    return /(?:^|,)start:b7(?:$|,)/.test(layout)
+        && /(?:^|,)leftshoulder:b4(?:$|,)/.test(layout);
+}
+
+/** Extract vendor/product from a 32-char SDL GUID (little-endian USB fields). */
+function gamepad_sdl_guid_vendor_product(guid: string): { vendor: string; product: string } | null
+{
+    if(!guid || guid.length !== 32 || !/^[0-9a-fA-F]{32}$/.test(guid)) return null;
+    var g = guid.toLowerCase();
+    return {
+        vendor: g.slice(10, 12) + g.slice(8, 10),
+        product: g.slice(18, 20) + g.slice(16, 18),
     };
 }
 
@@ -544,7 +621,7 @@ function gamepad_persist_sdl_remap(identity: string, remap: GamepadSdlRemap): vo
 
 /**
  * Parse one SDL binding layout string into a host remap.
- * Start is accepted only as `start:bN` (never axes / triggers).
+ * Start/Back accepted only as `start:bN` / `back:bN` (never axes / triggers).
  */
 function gamepad_parse_sdl_layout(
     layout: string,
@@ -583,6 +660,8 @@ function gamepad_parse_sdl_layout(
             if(!Number.isFinite(bi)) continue;
             if(key === 'start')
                 remap.start = bi;
+            else if(key === 'back')
+                remap.back = bi;
             else if(GAMEPAD_SDL_FIRE_NAMES.indexOf(key) !== -1)
                 remap.fireButtons.push(bi);
             else if(key === 'dpup') remap.dpup = bi;
@@ -600,7 +679,7 @@ function gamepad_parse_sdl_layout(
             else if(key === 'righty') remap.righty = ai;
             else if(key === 'lefttrigger' || key === 'righttrigger')
                 remap.fireAxes.push(ai);
-            // start:aN intentionally ignored — never treat axes as Start.
+            // start/back:aN intentionally ignored — never treat axes as menu.
             void sign;
         }
         else if(kind === 'h')
@@ -776,6 +855,105 @@ function connected_gamepads_raw(): Gamepad[]
     return out;
 }
 
+/**
+ * Resolve a layout index for vendor/product with platform preference, product
+ * aliases (Ultimate 2 family), and GUID reverse-lookup when ids miss.
+ */
+function gamepad_sdl_resolve_layout(
+    db: GamepadSdlDb,
+    vendor: string,
+    product: string,
+    platform: string
+): { layout_i: number; matched_platform: string; matched_product: string }
+{
+    var empty = { layout_i: -1, matched_platform: '', matched_product: '' };
+    if(!vendor || !product) return empty;
+
+    var products = [product];
+    var aliases = GAMEPAD_SDL_PRODUCT_ALIASES[product];
+    if(aliases)
+    {
+        for(var a = 0; a < aliases.length; a++)
+        {
+            if(products.indexOf(aliases[a]) === -1) products.push(aliases[a]);
+        }
+    }
+
+    var platforms = gamepad_sdl_platform_fallback_order(platform || '');
+    var best = empty;
+    var best_score = -1;
+
+    function consider(plat: string, prod: string, layout_i: number, via_alias: boolean, via_guid: boolean)
+    {
+        if(layout_i < 0 || layout_i >= db.layouts.length) return;
+        var layout = db.layouts[layout_i];
+        // Skip Linux Xbox HID when a better platform may exist / already scored.
+        var xbox = gamepad_sdl_layout_is_linux_xbox(layout);
+        var plat_i = platforms.indexOf(plat);
+        if(plat_i < 0) plat_i = platforms.length;
+        // Higher is better: prefer exact product, exact/early platform, non-Xbox.
+        var score = 1000 - plat_i * 100;
+        if(!via_alias) score += 50;
+        if(!via_guid) score += 10;
+        if(xbox)
+        {
+            // Only accept Linux Xbox HID when host is Linux; otherwise demote hard.
+            if(platform && platform !== 'Linux') score -= 500;
+            else score -= 20;
+        }
+        // Prefer rows that expose digital start or back (menu toggle).
+        if(/(?:^|,)start:b\d+(?:$|,)/.test(layout)) score += 5;
+        if(/(?:^|,)back:b\d+(?:$|,)/.test(layout)) score += 3;
+        if(score > best_score)
+        {
+            best_score = score;
+            best = { layout_i: layout_i, matched_platform: plat, matched_product: prod };
+        }
+    }
+
+    // 1) ids: platform × product (incl. aliases)
+    for(var pi = 0; pi < platforms.length; pi++)
+    {
+        var plat = platforms[pi];
+        for(var qi = 0; qi < products.length; qi++)
+        {
+            var prod = products[qi];
+            var id_key = plat + '|' + vendor + '|' + prod;
+            if(typeof db.ids[id_key] === 'number')
+                consider(plat, prod, db.ids[id_key], qi > 0, false);
+        }
+    }
+
+    // 2) GUID miss path: scan guids with matching vid/pid (and aliases)
+    if(db.guids)
+    {
+        var guid_keys = Object.keys(db.guids);
+        for(var gi = 0; gi < guid_keys.length; gi++)
+        {
+            var guid = guid_keys[gi];
+            var vp = gamepad_sdl_guid_vendor_product(guid);
+            if(!vp || vp.vendor !== vendor) continue;
+            var gprod_i = products.indexOf(vp.product);
+            if(gprod_i < 0) continue;
+            // GUID alone has no platform; attribute to best available ids platform
+            // for this vid/pid, else the host platform label.
+            var attrib = platform || '';
+            for(var pj = 0; pj < platforms.length; pj++)
+            {
+                var pk = platforms[pj] + '|' + vendor + '|' + vp.product;
+                if(typeof db.ids[pk] === 'number')
+                {
+                    attrib = platforms[pj];
+                    break;
+                }
+            }
+            consider(attrib || 'Linux', vp.product, db.guids[guid], gprod_i > 0, true);
+        }
+    }
+
+    return best;
+}
+
 function gamepad_sdl_match_pad(gp: Gamepad, db: GamepadSdlDb): GamepadSdlRemap | null
 {
     if(!gp) return null;
@@ -791,33 +969,17 @@ function gamepad_sdl_match_pad(gp: Gamepad, db: GamepadSdlDb): GamepadSdlRemap |
     var ids = gamepad_parse_vendor_product(gp.id || '');
     if(!ids.vendor || !ids.product) return null;
     var platform = gamepad_sdl_platform();
-    var layout_i = -1;
-    if(platform)
-    {
-        var key = platform + '|' + ids.vendor + '|' + ids.product;
-        if(typeof db.ids[key] === 'number') layout_i = db.ids[key];
-    }
-    // Fallback: any platform with same vid/pid (prefer first listed).
-    if(layout_i < 0)
-    {
-        var suffix = '|' + ids.vendor + '|' + ids.product;
-        var keys = Object.keys(db.ids);
-        for(var k = 0; k < keys.length; k++)
-        {
-            if(keys[k].endsWith(suffix))
-            {
-                layout_i = db.ids[keys[k]];
-                break;
-            }
-        }
-    }
-    if(layout_i < 0 || layout_i >= db.layouts.length) return null;
-    var remap = gamepad_parse_sdl_layout(db.layouts[layout_i], {
+    var resolved = gamepad_sdl_resolve_layout(db, ids.vendor, ids.product, platform);
+    if(resolved.layout_i < 0) return null;
+    var remap = gamepad_parse_sdl_layout(db.layouts[resolved.layout_i], {
         vendor: ids.vendor,
         product: ids.product,
-        platform: platform || '',
+        platform: resolved.matched_platform || platform || '',
         name: ids.name || gp.id || '',
     });
+    // Refuse to persist an empty menu mapping (no start and no back).
+    if(typeof remap.start !== 'number' && typeof remap.back !== 'number')
+        return null;
     gamepad_persist_sdl_remap(identity, remap);
     return remap;
 }
