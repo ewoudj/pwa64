@@ -4025,7 +4025,21 @@ function InitWrappers() {
         var style = window.getComputedStyle(el);
         if(style.display === 'none' || style.visibility === 'hidden') return false;
         var r = el.getBoundingClientRect();
-        return r.width > 0 && r.height > 0;
+        if(r.width > 0 && r.height > 0) return true;
+        // Bootstrap custom switches: opacity:0 / z-index:-1 inputs often report 0×0.
+        // Treat as visible when the switch track or settings row has a real box.
+        if(el.matches && el.matches(
+            'input.custom-control-input[type="checkbox"], input.custom-control-input[type="radio"], input.sd-switch'
+        ))
+        {
+            var box = el.closest('.sd-switch, .custom-switch, .sd-row') as HTMLElement | null;
+            if(box)
+            {
+                var br = box.getBoundingClientRect();
+                return br.width > 0 && br.height > 0;
+            }
+        }
+        return false;
     };
 
     var sd_is_disabled = function(el: any)
@@ -4042,6 +4056,62 @@ function InitWrappers() {
         return document.querySelector(
             '#navbar .dropdown-menu.sd-dropdown-menu-centered.show, #navbar .dropdown-menu.show'
         ) as HTMLElement | null;
+    };
+
+    /** Lone Bootstrap switch in a settings row (no competing button/dropdown). */
+    var sd_row_lone_switch = function(row: any): HTMLInputElement | null
+    {
+        if(!row || !row.querySelectorAll) return null;
+        var boxes = row.querySelectorAll(
+            'input.custom-control-input[type="checkbox"], input.sd-switch[type="checkbox"]'
+        );
+        if(boxes.length !== 1) return null;
+        if(row.querySelector(
+            'button:not([disabled]), select:not([disabled]), a[href], .dropdown-toggle'
+        ))
+            return null;
+        return boxes[0] as HTMLInputElement;
+    };
+
+    /** Ensure a settings row can take focus so :focus-within paints like hover. */
+    var sd_ensure_row_tabindex = function(row: any)
+    {
+        if(!row || !row.getAttribute) return;
+        if(row.getAttribute('tabindex') === '-1') return;
+        if(!row.hasAttribute('tabindex')) row.tabIndex = 0;
+    };
+
+    /**
+     * Map a collected control to the element gamepad/keyboard should focus.
+     * Lone switch rows focus the .sd-row (checkbox is opacity:0 / often 0×0).
+     * Lone range rows (Audio output, Drive sounds) keep the slider, or the row
+     * if the input itself is not a usable focus target.
+     */
+    var sd_focus_target_for = function(el: any): any
+    {
+        if(!el || !el.closest) return el;
+        var row = el.closest('.sd-row') as HTMLElement | null;
+        if(!row) return el;
+        var lone = sd_row_lone_switch(row);
+        if(lone && (el === lone || el === row || (el.tagName === 'LABEL')))
+        {
+            sd_ensure_row_tabindex(row);
+            return row;
+        }
+        var tag = (el.tagName || '').toLowerCase();
+        var type = (el.type || '').toLowerCase();
+        if(tag === 'input' && type === 'range')
+        {
+            if(sd_el_visible(el) && el.getAttribute('tabindex') !== '-1' && !sd_is_disabled(el))
+                return el;
+            // Fallback: row carries :focus-within when the range reports 0×0.
+            if(!row.querySelector('button:not([disabled]), select:not([disabled]), a[href], .dropdown-toggle'))
+            {
+                sd_ensure_row_tabindex(row);
+                return row;
+            }
+        }
+        return el;
     };
 
     var sd_collect_focusables = function()
@@ -4078,9 +4148,44 @@ function InitWrappers() {
                 'button:not([disabled]), a[href], input:not([type="hidden"]):not([type="file"]):not([disabled]), ' +
                 'select:not([disabled]), textarea:not([disabled]), [tabindex="0"], [role="button"][tabindex="0"]';
             panel.querySelectorAll(sel).forEach(function(el: any) {
-                // Skip Bootstrap switch labels' invisible duplicate targets; inputs themselves are focusable.
+                // Skip Bootstrap switch labels; focus the row (or real control) instead.
                 if(el.tagName === 'LABEL') return;
-                push(el);
+                var target = sd_focus_target_for(el);
+                // Avoid listing both the invisible checkbox and its row.
+                if(el !== target && el.matches && el.matches(
+                    'input.custom-control-input[type="checkbox"], input.sd-switch[type="checkbox"]'
+                ))
+                {
+                    push(target);
+                    return;
+                }
+                push(target);
+            });
+            // Catch lone switch / slider rows whose inputs were skipped (0×0 / tabindex).
+            panel.querySelectorAll('.sd-row').forEach(function(row: any) {
+                if(seen.has(row)) return;
+                var lone = sd_row_lone_switch(row);
+                if(lone)
+                {
+                    sd_ensure_row_tabindex(row);
+                    push(row);
+                    return;
+                }
+                var ranges = row.querySelectorAll('input[type="range"]:not([disabled])');
+                if(ranges.length === 1 && !row.querySelector(
+                    'button:not([disabled]), select:not([disabled]), a[href], .dropdown-toggle'
+                ))
+                {
+                    var range = ranges[0] as HTMLElement;
+                    if(seen.has(range)) return;
+                    if(sd_el_visible(range) && range.getAttribute('tabindex') !== '-1')
+                        push(range);
+                    else
+                    {
+                        sd_ensure_row_tabindex(row);
+                        push(row);
+                    }
+                }
             });
         }
         return list;
@@ -4101,6 +4206,7 @@ function InitWrappers() {
     var sd_focus_el = function(el: any)
     {
         if(!el || typeof el.focus !== 'function') return;
+        el = sd_focus_target_for(el) || el;
         try {
             el.focus({preventScroll: false});
         } catch (e: any) {
@@ -4145,21 +4251,6 @@ function InitWrappers() {
             return;
         }
         sd_focus_el(items[0]);
-    };
-
-    /** Lone Bootstrap switch in a settings row (no competing button/dropdown). */
-    var sd_row_lone_switch = function(row: any): HTMLInputElement | null
-    {
-        if(!row || !row.querySelectorAll) return null;
-        var boxes = row.querySelectorAll(
-            'input.custom-control-input[type="checkbox"], input.sd-switch[type="checkbox"]'
-        );
-        if(boxes.length !== 1) return null;
-        if(row.querySelector(
-            'button:not([disabled]), select:not([disabled]), a[href], .dropdown-toggle'
-        ))
-            return null;
-        return boxes[0] as HTMLInputElement;
     };
 
     /** Flip a checkbox so jQuery/native change handlers always run. */
@@ -4373,6 +4464,8 @@ function InitWrappers() {
             // Space on buttons needs preventDefault to avoid page scroll; click still fires.
             var el = document.activeElement as any;
             var tag = (el && el.tagName || '').toLowerCase();
+            var on_switch_row = !!(el && el.classList && el.classList.contains('sd-row')
+                && sd_row_lone_switch(el));
             if(key === ' ' && tag === 'button')
             {
                 e.preventDefault();
@@ -4385,6 +4478,12 @@ function InitWrappers() {
             }
             else if(key === 'Enter' && tag === 'input' && (el.type || '').toLowerCase() === 'checkbox')
             {
+                e.preventDefault();
+                sd_activate_focused();
+            }
+            else if(on_switch_row && (key === 'Enter' || key === ' '))
+            {
+                // Focus sits on the row (not the opacity:0 checkbox).
                 e.preventDefault();
                 sd_activate_focused();
             }
@@ -4544,16 +4643,24 @@ function InitWrappers() {
             {
                 var row = t.closest('.sd-row') as HTMLElement | null;
                 var lone = sd_row_lone_switch(row);
-                if(lone) hit = lone;
+                if(lone && row)
+                {
+                    sd_ensure_row_tabindex(row);
+                    hit = row;
+                }
                 else
                 {
                     var lab = t.closest('label.custom-control-label') as HTMLElement | null;
                     if(lab)
                     {
-                        var resolved = sd_resolve_activate_control(lab);
+                        var resolved = sd_focus_target_for(sd_resolve_activate_control(lab) || lab);
                         if(resolved) hit = resolved;
                     }
                 }
+            }
+            else
+            {
+                hit = sd_focus_target_for(hit) || hit;
             }
             if(!hit || sd_is_disabled(hit)) return;
             if(hit.getAttribute('tabindex') === '-1') return;
@@ -4571,11 +4678,12 @@ function InitWrappers() {
             if(t.closest('button, a, select, textarea, input, label[for], .dropdown-menu')) return;
             var row = t.closest('.sd-row') as HTMLElement | null;
             var lone = sd_row_lone_switch(row);
-            if(!lone || sd_is_disabled(lone)) return;
+            if(!lone || !row || sd_is_disabled(lone)) return;
             ev.preventDefault();
             ev.stopPropagation();
-            try { lone.focus({preventScroll: true}); } catch (e: any) {}
-            sd_nav_last_el = lone;
+            sd_ensure_row_tabindex(row);
+            try { row.focus({preventScroll: true}); } catch (e: any) {}
+            sd_nav_last_el = row;
             sd_toggle_checkbox(lone);
         }, true);
     })();
