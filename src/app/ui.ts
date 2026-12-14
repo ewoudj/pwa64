@@ -814,15 +814,20 @@ function handleFileInput(_event?: any)
 
 function handleRunFileInput(_event?: any)
 {
-    var myForm = document.getElementById('theRunFileInput') as HTMLFormElement | null;
-    if(!myForm) return false;
-    var myfiles = (myForm.elements.namedItem('theRunFileDialog') as HTMLInputElement | null)?.files;
-    if(!myfiles) return false;
-    for (var i=0; i < myfiles.length; i++) {
-        file_pick_intent = 'run';
-        pushFile(myfiles[i]);
-        break;
+    // Prefer the event target / getElementById — form.elements.namedItem is flaky
+    // on iOS Safari after a <label for> pick (empty FileList → silent no-op).
+    var from_event = _event && _event.target && (_event.target as HTMLInputElement).files;
+    var input = document.getElementById('run_filedialog') as HTMLInputElement | null;
+    var myfiles = from_event || (input && input.files) || null;
+    if(!myfiles || !myfiles.length)
+    {
+        var myForm = document.getElementById('theRunFileInput') as HTMLFormElement | null;
+        var named = myForm && myForm.elements.namedItem('theRunFileDialog');
+        myfiles = (named && (named as HTMLInputElement).files) || null;
     }
+    if(!myfiles || !myfiles.length) return false;
+    file_pick_intent = 'run';
+    pushFile(myfiles[0]);
     return false;
 }
 
@@ -1287,39 +1292,72 @@ function run_file_without_options_dialog()
     force_run_file_autos = false;
 }
 
-function pushFile(file) {
+async function pushFile(file: any) {
+    if(!file) return;
     var intent = file_pick_intent === 'run' ? 'run' : 'upload';
     file_pick_intent = 'upload';
-    var fileReader  = new FileReader();
-    fileReader.onload  = function() {
-        file_slot_file_name = file.name;
-        file_slot_file = new Uint8Array(this.result);
-        var mark_run = intent === 'run';
-        // Persist binary uploads in IndexedDB for the Media library (content-hash dedupe).
-        try {
-            save_media_file(file_slot_file_name, file_slot_file, mark_run).then(function(id: any){
-                pending_media_file_id = id;
-                if(document.querySelector('#sd-section-media.active'))
-                {
-                    try { load_media_library(true); } catch (e: any) { console.error(e); }
-                }
-            }).catch(function(err: any){
-                console.error(err);
-            });
-        } catch (e: any) {
-            console.error(e);
-        }
-        if(intent === 'run')
-        {
+    var buffer: ArrayBuffer;
+    try {
+        // Prefer Blob.arrayBuffer() (same as firmware pickers). FileReader onload
+        // can fail silently on iOS after the Files picker returns.
+        buffer = await file.arrayBuffer();
+    } catch (err: any) {
+        console.error(err);
+        try { alert('Could not read the selected file.'); } catch (_e: any) {}
+        return;
+    }
+    if(!buffer || buffer.byteLength < 1)
+    {
+        try { alert('The selected file is empty.'); } catch (_e: any) {}
+        return;
+    }
+    file_slot_file_name = file.name;
+    file_slot_file = new Uint8Array(buffer);
+    var mark_run = intent === 'run';
+    // Persist binary uploads in IndexedDB for the Media library (content-hash dedupe).
+    try {
+        save_media_file(file_slot_file_name, file_slot_file, mark_run).then(function(id: any){
+            pending_media_file_id = id;
+            if(document.querySelector('#sd-section-media.active'))
+            {
+                try { load_media_library(true); } catch (e: any) { console.error(e); }
+            }
+        }).catch(function(err: any){
+            console.error(err);
+        });
+    } catch (e: any) {
+        console.error(e);
+    }
+    if(intent === 'run')
+    {
+        // Close settings first so hide.bs.collapse resumes the emu, then load.
+        // Doing insert while the panel is still open raced pause/resume on iOS
+        // (cycle-wait after reset never saw progress → silent no load).
+        var started = false;
+        var start_run = function() {
+            if(started) return;
+            started = true;
             run_file_without_options_dialog();
-            try { $('#navbar').collapse('hide'); } catch (e: any) {}
-        }
-        else
-        {
-            configure_file_dialog();
+        };
+        try {
+            if(document.body.classList.contains('menu-panel-open'))
+            {
+                $('#navbar').one('hidden.bs.collapse', start_run);
+                $('#navbar').collapse('hide');
+                setTimeout(start_run, 600);
+            }
+            else
+            {
+                start_run();
+            }
+        } catch (e: any) {
+            start_run();
         }
     }
-    fileReader.readAsArrayBuffer(file);
+    else
+    {
+        configure_file_dialog();
+    }
 }
 
 function configure_file_dialog(reset=false)
@@ -6627,8 +6665,11 @@ $('#choose_vic_rev a').click(function ()
     {
         run_filedialog.addEventListener("change", function(e: any) {
               file_pick_intent = 'run';
-              handleRunFileInput();
-              this.value=null;
+              var file = this.files && this.files[0];
+              // Clear with "" (not null) after capturing File — required for re-picks.
+              this.value = '';
+              if(!file) return;
+              pushFile(file);
         }, false);
     }
 

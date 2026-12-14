@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.14.2",
-  "released_at": "2026-12-14T11:57:01.000Z",
-  "notes": "Fix iOS Run file: open the picker via a native label instead of pointerup+input.click(), which Safari rejects."
+  "ui_version": "v26.12.14.3",
+  "released_at": "2026-12-14T15:46:31.000Z",
+  "notes": "Fix iOS Run file load after pick: read via arrayBuffer, close settings before insert so pause/resume does not stall the load."
 }
