@@ -1587,16 +1587,24 @@ async function prompt_for_drive()
             if(!show) return;
         }
 
-        document.getElementById("div_drive_select").setAttribute('class', `slide-${show?"in":"out"}`);
+        let drive_el = document.getElementById("div_drive_select") as HTMLElement | null;
+        if(!drive_el) return;
+        drive_el.className = `slide-${show?"in":"out"}`;
         if(show)
         {
-            $("#div_drive_select").show();
-     //       add_pencil_support_to_childs(document.getElementById("drive_select_choice"));
-     //       add_pencil_support(document.getElementById("prompt_drive_cancel"));
+            // Explicit flex — jQuery .show() would inline display:block and fight CSS.
+            drive_el.style.display = 'flex';
         }
         else
         {
-            setTimeout(()=>$("#div_drive_select").hide(),1000); 
+            setTimeout(function() {
+                if(!drive_el) return;
+                // Only hide if still sliding out (a later show may have won).
+                if(drive_el.classList.contains('slide-out'))
+                {
+                    drive_el.style.display = 'none';
+                }
+            }, 1000);
         }
     }
 
@@ -7993,6 +8001,7 @@ function scaleVMCanvas() {
     {
         if(v_joystick!=null)
             return;
+        document.body.classList.add('touch-joystick-on');
         v_joystick	= new VirtualJoystick({
             container	: document.getElementById('div_canvas'),
             mouseSupport	: true,
@@ -8044,6 +8053,7 @@ function scaleVMCanvas() {
             v_fire.destroy();
             v_fire=null;
         }
+        document.body.classList.remove('touch-joystick-on');
     }
 
 

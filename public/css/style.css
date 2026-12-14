@@ -368,6 +368,29 @@ body.menu-panel-open #button_keyboard {
     visibility: hidden !important;
     pointer-events: none !important;
 }
+/* Drive picker sits at z-index 3000 above #navbar — must not paint over settings. */
+body.menu-panel-open #div_drive_select {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+/*
+ * Touch joystick: emulator canvas must not steal hits. #canvas is position:fixed
+ * and SDL/Emscripten grabs touch/pointer on it — especially bad in landscape when
+ * the display fills most of the screen. Pass events through to #div_canvas.
+ */
+body.touch-joystick-on #canvas {
+    pointer-events: none !important;
+}
+body.touch-joystick-on #div_canvas {
+    touch-action: none;
+}
+/* Joystick base/stick canvases are visual only; container owns the touch stream. */
+#div_canvas > canvas:not(#canvas) {
+    z-index: 5;
+    pointer-events: none;
+}
 
 #navgrid.sd-settings,
 .sd-settings {
@@ -1303,13 +1326,19 @@ body.menu-panel-open #button_keyboard {
     left:5%;
     width:90%;
     padding-bottom: env(safe-area-inset-bottom);
-    display:flex;
+    /* Idle must stay display:none — empty chrome (safe-area pad + --dark fill +
+       90% width + rounded top) otherwise peeks as a solid grey bar over settings
+       on iOS portrait (z-index 3000 > #navbar 1050). */
+    display: none;
     flex-direction:column;
     justify-content:center;
     transform: translateY(100%);
     border-top-left-radius: 8px; 
     border-top-right-radius: 8px; 
     background-color: var(--lightbg);
+}
+#div_drive_select.slide-in {
+    display: flex;
 }
 [data-theme="dark"] #div_drive_select {
     background-color:var(--dark);

@@ -49,16 +49,21 @@ var VirtualJoystick: VirtualJoystickCtor = function(this: any, opts: any)
 	this._$onTouchStart	= __bind(this._onTouchStart	, this);
 	this._$onTouchEnd	= __bind(this._onTouchEnd	, this);
 	this._$onTouchMove	= __bind(this._onTouchMove	, this);
-	this._container.addEventListener( 'touchstart'	, this._$onTouchStart	, false );
-	this._container.addEventListener( 'touchend'	, this._$onTouchEnd	, false );
-	this._container.addEventListener( 'touchmove'	, this._$onTouchMove	, false );
+	// Capture before #canvas / SDL so a finger over the emulator display still
+	// drives the stick (bubble-only listeners lose to canvas preventDefault).
+	this._touchListenerOpts = { capture: true, passive: false };
+	this._container.addEventListener( 'touchstart'	, this._$onTouchStart	, this._touchListenerOpts );
+	this._container.addEventListener( 'touchend'	, this._$onTouchEnd	, this._touchListenerOpts );
+	this._container.addEventListener( 'touchcancel'	, this._$onTouchEnd	, this._touchListenerOpts );
+	this._container.addEventListener( 'touchmove'	, this._$onTouchMove	, this._touchListenerOpts );
 	if( this._mouseSupport ){
 		this._$onMouseDown	= __bind(this._onMouseDown	, this);
 		this._$onMouseUp	= __bind(this._onMouseUp	, this);
 		this._$onMouseMove	= __bind(this._onMouseMove	, this);
-		this._container.addEventListener( 'mousedown'	, this._$onMouseDown	, false );
-		this._container.addEventListener( 'mouseup'	, this._$onMouseUp	, false );
-		this._container.addEventListener( 'mousemove'	, this._$onMouseMove	, false );
+		this._mouseListenerOpts = { capture: true };
+		this._container.addEventListener( 'mousedown'	, this._$onMouseDown	, this._mouseListenerOpts );
+		this._container.addEventListener( 'mouseup'	, this._$onMouseUp	, this._mouseListenerOpts );
+		this._container.addEventListener( 'mousemove'	, this._$onMouseMove	, this._mouseListenerOpts );
 	}
 }
 
@@ -67,13 +72,16 @@ VirtualJoystick.prototype.destroy	= function(this: any)
 	this._container.removeChild(this._baseEl);
 	this._container.removeChild(this._stickEl);
 
-	this._container.removeEventListener( 'touchstart'	, this._$onTouchStart	, false );
-	this._container.removeEventListener( 'touchend'		, this._$onTouchEnd	, false );
-	this._container.removeEventListener( 'touchmove'	, this._$onTouchMove	, false );
+	var touchOpts = this._touchListenerOpts || false;
+	this._container.removeEventListener( 'touchstart'	, this._$onTouchStart	, touchOpts );
+	this._container.removeEventListener( 'touchend'		, this._$onTouchEnd	, touchOpts );
+	this._container.removeEventListener( 'touchcancel'	, this._$onTouchEnd	, touchOpts );
+	this._container.removeEventListener( 'touchmove'	, this._$onTouchMove	, touchOpts );
 	if( this._mouseSupport ){
-		this._container.removeEventListener( 'mouseup'		, this._$onMouseUp	, false );
-		this._container.removeEventListener( 'mousedown'	, this._$onMouseDown	, false );
-		this._container.removeEventListener( 'mousemove'	, this._$onMouseMove	, false );
+		var mouseOpts = this._mouseListenerOpts || false;
+		this._container.removeEventListener( 'mouseup'		, this._$onMouseUp	, mouseOpts );
+		this._container.removeEventListener( 'mousedown'	, this._$onMouseDown	, mouseOpts );
+		this._container.removeEventListener( 'mousemove'	, this._$onMouseMove	, mouseOpts );
 	}
 }
 
@@ -279,6 +287,10 @@ VirtualJoystick.prototype._onTouchStart	= function(this: any, event: any)
 //	if( this._touchIdx !== null )	return;
 
 	if(typeof dragItems !== 'undefined' && dragItems.includes(event.target)) return;
+	// Capture runs before child buttons; do not claim UI chrome / action keys.
+	var t = event.target;
+	if(t && t.closest && t.closest('button, a, input, select, textarea, .custom_key, #button_show_menu, #button_keyboard'))
+		return;
 
 	// notify event for validation
 	var isValid	= this.dispatchEvent('touchStartValidation', event);
@@ -288,6 +300,9 @@ VirtualJoystick.prototype._onTouchStart	= function(this: any, event: any)
 	this.dispatchEvent('touchStart', event);
 
 	event.preventDefault();
+	// Stop SDL/canvas (and the sibling fire/stick joystick) from also claiming
+	// this touch when the finger is over the emulator display.
+	if(typeof event.stopPropagation === 'function') event.stopPropagation();
 	// get the first who changed
 	var touch	= event.changedTouches[0];
 	// set the touchIdx of this joystick
@@ -318,6 +333,7 @@ VirtualJoystick.prototype._onTouchEnd	= function(this: any, event: any)
 	this._touchIdx	= null;
 
 	event.preventDefault();
+	if(typeof event.stopPropagation === 'function') event.stopPropagation();
 
 	return this._onUp()
 }
@@ -335,6 +351,7 @@ VirtualJoystick.prototype._onTouchMove	= function(this: any, event: any)
 	var touch	= touchList[i];
 
 	event.preventDefault();
+	if(typeof event.stopPropagation === 'function') event.stopPropagation();
 
 	var x		= touch.pageX;
 	var y		= touch.pageY;

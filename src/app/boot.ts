@@ -13,6 +13,11 @@
         {
           if((el as any).closest('#sd-dropdown-shim, .dropdown-menu.sd-dropdown-menu-centered, .sd-slider-wrap'))
             return true;
+          // Touch joystick owns the stream on #div_canvas (incl. over #canvas).
+          // Whitelist so body touchmove preventDefault does not fight stick moves.
+          if(document.body.classList.contains('touch-joystick-on') &&
+             (el as any).closest('#div_canvas, #canvas'))
+            return true;
         }
         while(el && el != document.body)
         {
