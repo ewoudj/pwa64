@@ -814,17 +814,9 @@ function handleFileInput(_event?: any)
 
 function handleRunFileInput(_event?: any)
 {
-    // Prefer the event target / getElementById — form.elements.namedItem is flaky
-    // on iOS Safari after a <label for> pick (empty FileList → silent no-op).
     var from_event = _event && _event.target && (_event.target as HTMLInputElement).files;
     var input = document.getElementById('run_filedialog') as HTMLInputElement | null;
     var myfiles = from_event || (input && input.files) || null;
-    if(!myfiles || !myfiles.length)
-    {
-        var myForm = document.getElementById('theRunFileInput') as HTMLFormElement | null;
-        var named = myForm && myForm.elements.namedItem('theRunFileDialog');
-        myfiles = (named && (named as HTMLInputElement).files) || null;
-    }
     if(!myfiles || !myfiles.length) return false;
     file_pick_intent = 'run';
     pushFile(myfiles[0]);
@@ -1298,8 +1290,8 @@ async function pushFile(file: any) {
     file_pick_intent = 'upload';
     var buffer: ArrayBuffer;
     try {
-        // Prefer Blob.arrayBuffer() (same as firmware pickers). FileReader onload
-        // can fail silently on iOS after the Files picker returns.
+        // Read before clearing the <input> — on WebKit, resetting value can
+        // revoke the File blob and make a later arrayBuffer() fail/empty.
         buffer = await file.arrayBuffer();
     } catch (err: any) {
         console.error(err);
@@ -1314,17 +1306,10 @@ async function pushFile(file: any) {
     file_slot_file_name = file.name;
     file_slot_file = new Uint8Array(buffer);
     var mark_run = intent === 'run';
-    // Persist binary uploads in IndexedDB for the Media library (content-hash dedupe).
+    // Persist before insert so Recents is durable even if run/pause stalls.
     try {
-        save_media_file(file_slot_file_name, file_slot_file, mark_run).then(function(id: any){
-            pending_media_file_id = id;
-            if(document.querySelector('#sd-section-media.active'))
-            {
-                try { load_media_library(true); } catch (e: any) { console.error(e); }
-            }
-        }).catch(function(err: any){
-            console.error(err);
-        });
+        pending_media_file_id = await save_media_file(file_slot_file_name, file_slot_file, mark_run);
+        try { load_media_library(true); } catch (e: any) { console.error(e); }
     } catch (e: any) {
         console.error(e);
     }
@@ -6612,14 +6597,6 @@ $('#choose_vic_rev a').click(function ()
             handleFileInput();
         }, false);
     }
-    var run_file_form = document.getElementById('theRunFileInput');
-    if(run_file_form)
-    {
-        run_file_form.addEventListener("submit", function(e: any) {
-            e.preventDefault();
-            handleRunFileInput();
-        }, false);
-    }
 
     var open_run_file_picker = function() {
         var filedialog = document.getElementById('run_filedialog') as HTMLInputElement | null;
@@ -6627,8 +6604,9 @@ $('#choose_vic_rev a').click(function ()
         // picker when accept changes in the same gesture as click().
         if(filedialog) filedialog.click();
     };
-    // Do NOT use add_click (pointerup): iOS Safari only opens file pickers from a
-    // real click / label[for] activation. #button_run_file is a <label for=…>.
+    // Match Firmware / Insert disk: button click (not add_click/pointerup, not
+    // label[for]) → input.click(). label opened the sheet but iOS often gave an
+    // empty FileList so pushFile never ran (no media, no Recents).
     (function bind_run_file_control() {
         var run_btn = document.getElementById('button_run_file');
         window.app = window.app || {};
@@ -6642,13 +6620,13 @@ $('#choose_vic_rev a').click(function ()
             run_btn.classList.remove('pop');
             animating = false;
         });
-        // Mark intent on the native label click; do not call input.click() again.
         run_btn.addEventListener('click', function() {
             file_pick_intent = 'run';
             if(!animating) {
                 animating = true;
                 run_btn.classList.add('pop');
             }
+            open_run_file_picker();
         });
     })();
     var upload_filedialog = document.getElementById('filedialog') as HTMLInputElement | null;
@@ -6663,13 +6641,20 @@ $('#choose_vic_rev a').click(function ()
     var run_filedialog = document.getElementById('run_filedialog') as HTMLInputElement | null;
     if(run_filedialog)
     {
-        run_filedialog.addEventListener("change", function(e: any) {
+        run_filedialog.addEventListener("change", async function() {
               file_pick_intent = 'run';
-              var file = this.files && this.files[0];
-              // Clear with "" (not null) after capturing File — required for re-picks.
-              this.value = '';
-              if(!file) return;
-              pushFile(file);
+              var file = run_filedialog.files && run_filedialog.files[0];
+              if(!file)
+              {
+                  try { alert('No file was selected.'); } catch (_e: any) {}
+                  return;
+              }
+              try {
+                  await pushFile(file);
+              } finally {
+                  // Clear only after read — early reset can revoke the File on WebKit.
+                  run_filedialog.value = '';
+              }
         }, false);
     }
 
