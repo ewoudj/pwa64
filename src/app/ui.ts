@@ -6604,30 +6604,39 @@ $('#choose_vic_rev a').click(function ()
         // picker when accept changes in the same gesture as click().
         if(filedialog) filedialog.click();
     };
-    // Match Firmware / Insert disk: button click (not add_click/pointerup, not
-    // label[for]) → input.click(). label opened the sheet but iOS often gave an
-    // empty FileList so pushFile never ran (no media, no Recents).
+    // Touch/mouse: opacity-0 input overlays File… so the gesture hits the
+    // <input> (opens + FileList). Gamepad still uses app.button_run_file_click
+    // → input.click() (desktop). Never add_click/pointerup; never label[for]
+    // to an off-screen input.
     (function bind_run_file_control() {
         var run_btn = document.getElementById('button_run_file');
+        var run_input = document.getElementById('run_filedialog') as HTMLInputElement | null;
         window.app = window.app || {};
         (window.app as any).button_run_file_click = function() {
             file_pick_intent = 'run';
             open_run_file_picker();
         };
-        if(!run_btn) return;
-        var animating = false;
-        run_btn.addEventListener('animationend', function() {
-            run_btn.classList.remove('pop');
-            animating = false;
-        });
-        run_btn.addEventListener('click', function() {
-            file_pick_intent = 'run';
-            if(!animating) {
-                animating = true;
-                run_btn.classList.add('pop');
+        if(run_btn)
+        {
+            var animating = false;
+            run_btn.addEventListener('animationend', function() {
+                run_btn.classList.remove('pop');
+                animating = false;
+            });
+            var pop_btn = function() {
+                if(!animating) {
+                    animating = true;
+                    run_btn.classList.add('pop');
+                }
+            };
+            if(run_input)
+            {
+                run_input.addEventListener('click', function() {
+                    file_pick_intent = 'run';
+                    pop_btn();
+                });
             }
-            open_run_file_picker();
-        });
+        }
     })();
     var upload_filedialog = document.getElementById('filedialog') as HTMLInputElement | null;
     if(upload_filedialog)

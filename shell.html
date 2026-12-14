@@ -307,11 +307,13 @@
     <div class="sd-row-desc">Run .g64, .d64, .t64, .crt, .prg, .tap, .vc64, .zip</div>
   </div>
   <div class="sd-row-control">
-        <!-- Same pattern as Firmware / Insert disk: real click → input.click().
-             label[for] opened the sheet on iOS but change often delivered an empty
-             FileList (no load, no Recents). add_click/pointerup also fails to open. -->
-        <button type="button" id="button_run_file" class="sd-btn sd-btn-accent">File…</button>
-        <input id="run_filedialog" name="theRunFileDialog" type="file" accept=".g64,.d64,.t64,.crt,.prg,.tap,.vc64,.zip,application/octet-stream" style="position:absolute;left:-9999px;" aria-hidden="true" tabindex="-1">
+        <!-- iOS: tap must hit the <input> itself. Off-screen input.click() from a
+             button loses user-activation; label[for] to an off-screen input opens
+             the sheet but often yields an empty FileList. Overlay the hit target. -->
+        <span class="sd-file-btn-wrap">
+          <button type="button" id="button_run_file" class="sd-btn sd-btn-accent">File…</button>
+          <input id="run_filedialog" name="theRunFileDialog" type="file" class="sd-file-btn-hit" accept=".g64,.d64,.t64,.crt,.prg,.tap,.vc64,.zip,application/octet-stream" aria-label="File…">
+        </span>
       </div>
 </div></div>
   <div class="sd-group" hidden><div class="sd-group-title">Recent files</div>

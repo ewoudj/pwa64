@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.14.4",
-  "released_at": "2026-12-14T20:07:21.000Z",
-  "notes": "Fix iOS Run file: use button click like Insert disk instead of label[for] (empty FileList meant no load and no Recents); read bytes before clearing the input."
+  "ui_version": "v26.12.14.5",
+  "released_at": "2026-12-14T20:16:14.000Z",
+  "notes": "Fix iOS Run file open and load: opacity-0 input overlays File… so the tap hits the input (sheet opens and FileList is real); keep Recents save before run."
 }

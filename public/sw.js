@@ -1,8 +1,8 @@
 const url_root_path= self.location.pathname.replace("/sw.js","");
 const core_version  = '5.1.3'; //has to be the same as the version in Emulator/config.h
-const ui_version = 'v26.12.14.4'+url_root_path.replace("/","_");
-const ui_released_at = "2026-12-14T20:07:21.000Z";
-const ui_release_notes = "Fix iOS Run file: use button click like Insert disk instead of label[for] (empty FileList meant no load and no Recents); read bytes before clearing the input.";
+const ui_version = 'v26.12.14.5'+url_root_path.replace("/","_");
+const ui_released_at = "2026-12-14T20:16:14.000Z";
+const ui_release_notes = "Fix iOS Run file open and load: opacity-0 input overlays File… so the tap hits the input (sheet opens and FileList is real); keep Recents save before run."; read bytes before clearing the input.";
 const needs_shared_array_buffer=false; //true when it runs in separat worker thread
 const cache_name = `${core_version}@${ui_version}`;
 const settings_cache = 'settings';
