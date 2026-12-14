@@ -1288,60 +1288,41 @@ async function pushFile(file: any) {
     if(!file) return;
     var intent = file_pick_intent === 'run' ? 'run' : 'upload';
     file_pick_intent = 'upload';
-    var buffer: ArrayBuffer;
+    // Same load shape as handle_device_insert_file (Insert disk — works on iOS).
     try {
-        // Read before clearing the <input> — on WebKit, resetting value can
-        // revoke the File blob and make a later arrayBuffer() fail/empty.
-        buffer = await file.arrayBuffer();
-    } catch (err: any) {
-        console.error(err);
-        try { alert('Could not read the selected file.'); } catch (_e: any) {}
-        return;
-    }
-    if(!buffer || buffer.byteLength < 1)
-    {
-        try { alert('The selected file is empty.'); } catch (_e: any) {}
-        return;
-    }
-    file_slot_file_name = file.name;
-    file_slot_file = new Uint8Array(buffer);
-    var mark_run = intent === 'run';
-    // Persist before insert so Recents is durable even if run/pause stalls.
-    try {
-        pending_media_file_id = await save_media_file(file_slot_file_name, file_slot_file, mark_run);
+        var arrayBuffer = await file.arrayBuffer();
+        var bytes = new Uint8Array(arrayBuffer);
+        if(!bytes.byteLength)
+        {
+            try { alert('The selected file is empty.'); } catch (_e: any) {}
+            return;
+        }
+        file_slot_file_name = file.name;
+        file_slot_file = bytes;
+        var mark_run = intent === 'run';
+        try {
+            pending_media_file_id = await save_media_file(file_slot_file_name, file_slot_file, mark_run);
+        } catch (e: any) {
+            console.error(e);
+            pending_media_file_id = null;
+        }
         try { load_media_library(true); } catch (e: any) { console.error(e); }
+
+        if(intent === 'run')
+        {
+            // Same order as Recents → Run (load_media_file_by_id): insert/run
+            // first, then close settings. Closing first was a band-aid; Insert
+            // disk loads while the panel is still open.
+            run_file_without_options_dialog();
+            try { $('#navbar').collapse('hide'); } catch (e: any) {}
+        }
+        else
+        {
+            configure_file_dialog();
+        }
     } catch (e: any) {
         console.error(e);
-    }
-    if(intent === 'run')
-    {
-        // Close settings first so hide.bs.collapse resumes the emu, then load.
-        // Doing insert while the panel is still open raced pause/resume on iOS
-        // (cycle-wait after reset never saw progress → silent no load).
-        var started = false;
-        var start_run = function() {
-            if(started) return;
-            started = true;
-            run_file_without_options_dialog();
-        };
-        try {
-            if(document.body.classList.contains('menu-panel-open'))
-            {
-                $('#navbar').one('hidden.bs.collapse', start_run);
-                $('#navbar').collapse('hide');
-                setTimeout(start_run, 600);
-            }
-            else
-            {
-                start_run();
-            }
-        } catch (e: any) {
-            start_run();
-        }
-    }
-    else
-    {
-        configure_file_dialog();
+        try { alert(e && e.message ? e.message : String(e)); } catch (_e: any) {}
     }
 }
 
@@ -6598,45 +6579,43 @@ $('#choose_vic_rev a').click(function ()
         }, false);
     }
 
+    // Mirror open_device_insert_picker / bind_device_more_menus (Insert disk).
+    // That path opens and loads on iOS; label[for] / opacity overlays open the
+    // sheet but often never deliver a FileList to change.
     var open_run_file_picker = function() {
         var filedialog = document.getElementById('run_filedialog') as HTMLInputElement | null;
-        // Accept is set in HTML; do not mutate it here — Safari can drop the
-        // picker when accept changes in the same gesture as click().
-        if(filedialog) filedialog.click();
+        if(!filedialog) return;
+        file_pick_intent = 'run';
+        // Insert disk sets accept + clears in the same gesture as click() — do
+        // the same so Safari associates the pick with this input.
+        filedialog.accept = '.g64,.d64,.t64,.crt,.prg,.tap,.vc64,.zip,application/octet-stream';
+        filedialog.value = '';
+        filedialog.click();
     };
-    // Touch/mouse: opacity-0 input overlays File… so the gesture hits the
-    // <input> (opens + FileList). Gamepad still uses app.button_run_file_click
-    // → input.click() (desktop). Never add_click/pointerup; never label[for]
-    // to an off-screen input.
     (function bind_run_file_control() {
         var run_btn = document.getElementById('button_run_file');
-        var run_input = document.getElementById('run_filedialog') as HTMLInputElement | null;
         window.app = window.app || {};
         (window.app as any).button_run_file_click = function() {
-            file_pick_intent = 'run';
             open_run_file_picker();
         };
-        if(run_btn)
-        {
-            var animating = false;
-            run_btn.addEventListener('animationend', function() {
-                run_btn.classList.remove('pop');
-                animating = false;
-            });
-            var pop_btn = function() {
-                if(!animating) {
-                    animating = true;
-                    run_btn.classList.add('pop');
-                }
-            };
-            if(run_input)
-            {
-                run_input.addEventListener('click', function() {
-                    file_pick_intent = 'run';
-                    pop_btn();
-                });
+        if(!run_btn) return;
+        // Real click (not add_click/pointerup) — same activation class as Insert.
+        var animating = false;
+        run_btn.addEventListener('animationend', function() {
+            run_btn.classList.remove('pop');
+            animating = false;
+        });
+        // <a href="#"> like Devices → Insert file dropdown items (iOS keeps
+        // user-activation for input.click() on that path; plain <button> did not).
+        run_btn.addEventListener('click', function(ev: any) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if(!animating) {
+                animating = true;
+                run_btn.classList.add('pop');
             }
-        }
+            open_run_file_picker();
+        });
     })();
     var upload_filedialog = document.getElementById('filedialog') as HTMLInputElement | null;
     if(upload_filedialog)
@@ -6648,22 +6627,16 @@ $('#choose_vic_rev a').click(function ()
         }, false);
     }
     var run_filedialog = document.getElementById('run_filedialog') as HTMLInputElement | null;
-    if(run_filedialog)
+    if(run_filedialog && !(run_filedialog as any)._run_file_bound)
     {
-        run_filedialog.addEventListener("change", async function() {
-              file_pick_intent = 'run';
-              var file = run_filedialog.files && run_filedialog.files[0];
-              if(!file)
-              {
-                  try { alert('No file was selected.'); } catch (_e: any) {}
-                  return;
-              }
-              try {
-                  await pushFile(file);
-              } finally {
-                  // Clear only after read — early reset can revoke the File on WebKit.
-                  run_filedialog.value = '';
-              }
+        (run_filedialog as any)._run_file_bound = true;
+        // Sync change handler like device_insert_filedialog: capture → clear →
+        // fire-and-forget async load (do not await inside the listener).
+        run_filedialog.addEventListener('change', function() {
+            file_pick_intent = 'run';
+            var file = run_filedialog.files && run_filedialog.files[0];
+            run_filedialog.value = '';
+            if(file) pushFile(file);
         }, false);
     }
 

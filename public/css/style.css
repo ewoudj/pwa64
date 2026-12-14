@@ -789,13 +789,16 @@ body.touch-joystick-on #div_canvas {
     cursor: pointer;
     white-space: nowrap;
 }
-/* File… and similar use <label class="sd-btn"> so the control lays out like a button. */
-label.sd-btn {
+/* File… uses <a class="sd-btn"> (Insert-disk activation) or <label class="sd-btn">. */
+label.sd-btn,
+a.sd-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
     margin: 0;
+    text-decoration: none;
+    color: inherit;
 }
 /*
  * Invisible but rendered file inputs (iOS Safari). display:none / pointer-events:none
@@ -813,34 +816,6 @@ label.sd-btn {
     opacity: 0;
     overflow: hidden;
     z-index: -1;
-}
-/*
- * Media → Run file: opacity-0 input overlays the visible control so the finger
- * taps the <input> directly (opens sheet + real FileList on iOS). Programmatic
- * input.click() from a sibling button, and label[for] to an off-screen input,
- * each fail one of those two requirements.
- */
-.sd-file-btn-wrap {
-    position: relative;
-    display: inline-flex;
-    align-items: stretch;
-    vertical-align: middle;
-}
-.sd-file-btn-wrap > .sd-btn {
-    pointer-events: none;
-}
-.sd-file-btn-hit {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    opacity: 0;
-    cursor: pointer;
-    z-index: 1;
-    font-size: 16px; /* avoid iOS focus zoom */
 }
 .sd-btn:hover,
 .sd-btn:focus,
