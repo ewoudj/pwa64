@@ -1,6 +1,8 @@
 const url_root_path= self.location.pathname.replace("/sw.js","");
 const core_version  = '5.1.3'; //has to be the same as the version in Emulator/config.h
-const ui_version = '2026_12_14_touch_joy_drive_bar'+url_root_path.replace("/","_");
+const ui_version = 'v26.12.14.1'+url_root_path.replace("/","_");
+const ui_released_at = "2026-12-14T10:54:00.000Z";
+const ui_release_notes = "Shorter Updates version labels with release notes and check-for-update. Recent iOS file pickers, settings scroll and controls, touch joystick over the display, and idle drive-bar polish.";
 const needs_shared_array_buffer=false; //true when it runs in separat worker thread
 const cache_name = `${core_version}@${ui_version}`;
 const settings_cache = 'settings';
@@ -33,7 +35,7 @@ self.addEventListener("message", async evt => {
     //set the active_cache_name to the cache_name of this sw in case of no active version set yet!
     await set_settings_cache_value("active_version", await get_active_cache_name());
 
-    client.postMessage({core: core_version, ui: ui_version, cache_name: cache_name});
+    client.postMessage({core: core_version, ui: ui_version, cache_name: cache_name, released_at: ui_released_at, notes: ui_release_notes});
   }
 });
 

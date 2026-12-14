@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit && node scripts/check-app-transpile.mjs",
     "lint": "eslint .",
     "build:gamepad-db": "node scripts/build-gamepad-db.mjs",
+    "bump:ui": "node scripts/bump-ui-version.mjs",
     "generate:homepage-icon": "node scripts/generate-homepage-icon.mjs"
   },
   "devDependencies": {
