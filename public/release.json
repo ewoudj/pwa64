@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.14.7",
-  "released_at": "2026-12-14T20:37:32.000Z",
-  "notes": "Fix iOS Run file change/load/Recents: match Insert disk — File… is an anchor click that clears and input.click(); sync change captures File then loads. Overlay opened the sheet but iOS never delivered a FileList."
+  "ui_version": "v26.12.14.8",
+  "released_at": "2026-12-14T20:45:23.000Z",
+  "notes": "Run file open/pick is a bit-for-bit clone of Devices Insert file (same input attrs, more menu dropdown-item click, sync change). Differs only after a real File (run + Recents)."
 }

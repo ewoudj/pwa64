@@ -1,8 +1,8 @@
 const url_root_path= self.location.pathname.replace("/sw.js","");
 const core_version  = '5.1.3'; //has to be the same as the version in Emulator/config.h
-const ui_version = 'v26.12.14.7'+url_root_path.replace("/","_");
-const ui_released_at = "2026-12-14T20:37:32.000Z";
-const ui_release_notes = "Fix iOS Run file change/load/Recents: match Insert disk — File… is an anchor click that clears and input.click(); sync change captures File then loads. Overlay opened the sheet but iOS never delivered a FileList.";
+const ui_version = 'v26.12.14.8'+url_root_path.replace("/","_");
+const ui_released_at = "2026-12-14T20:45:23.000Z";
+const ui_release_notes = "Run file open/pick is a bit-for-bit clone of Devices Insert file (same input attrs, more menu dropdown-item click, sync change). Differs only after a real File (run + Recents).";
 const needs_shared_array_buffer=false; //true when it runs in separat worker thread
 const cache_name = `${core_version}@${ui_version}`;
 const settings_cache = 'settings';

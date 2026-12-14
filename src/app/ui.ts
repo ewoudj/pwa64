@@ -6579,42 +6579,49 @@ $('#choose_vic_rev a').click(function ()
         }, false);
     }
 
-    // Mirror open_device_insert_picker / bind_device_more_menus (Insert disk).
-    // That path opens and loads on iOS; label[for] / opacity overlays open the
-    // sheet but often never deliver a FileList to change.
-    var open_run_file_picker = function() {
-        var filedialog = document.getElementById('run_filedialog') as HTMLInputElement | null;
-        if(!filedialog) return;
+    // Run file open/pick: bit-for-bit clone of open_device_insert_picker +
+    // bind_device_more_menus insert path. Differs only after a real File
+    // (pushFile → run + Recents).
+    function open_run_file_picker()
+    {
+        const input = document.getElementById('run_filedialog') as HTMLInputElement | null;
+        if(!input) return;
         file_pick_intent = 'run';
-        // Insert disk sets accept + clears in the same gesture as click() — do
-        // the same so Safari associates the pick with this input.
-        filedialog.accept = '.g64,.d64,.t64,.crt,.prg,.tap,.vc64,.zip,application/octet-stream';
-        filedialog.value = '';
-        filedialog.click();
-    };
+        // Include application/octet-stream: iOS Safari ignores unknown C64
+        // extensions and maps .crt to certificates without a binary MIME hint.
+        input.accept = '.g64,.d64,.t64,.crt,.prg,.tap,.vc64,.zip,application/octet-stream';
+        input.value = '';
+        input.click();
+    }
     (function bind_run_file_control() {
-        var run_btn = document.getElementById('button_run_file');
         window.app = window.app || {};
         (window.app as any).button_run_file_click = function() {
             open_run_file_picker();
         };
-        if(!run_btn) return;
-        // Real click (not add_click/pointerup) — same activation class as Insert.
-        var animating = false;
-        run_btn.addEventListener('animationend', function() {
-            run_btn.classList.remove('pop');
-            animating = false;
-        });
-        // <a href="#"> like Devices → Insert file dropdown items (iOS keeps
-        // user-activation for input.click() on that path; plain <button> did not).
-        run_btn.addEventListener('click', function(ev: any) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            if(!animating) {
-                animating = true;
-                run_btn.classList.add('pop');
-            }
-            open_run_file_picker();
+        const input = document.getElementById('run_filedialog') as HTMLInputElement | null;
+        if(input && !(input as any)._run_file_bound)
+        {
+            (input as any)._run_file_bound = true;
+            input.addEventListener('change', function() {
+                const file = input.files && input.files[0];
+                input.value = '';
+                if(file) pushFile(file);
+                else file_pick_intent = 'upload';
+            });
+        }
+        const row = document.getElementById('run_file_row') as any;
+        if(!row || row._run_file_menu_bound) return;
+        row._run_file_menu_bound = true;
+        const menu = row.querySelector('.dropdown-menu');
+        if(!menu) return;
+        menu.querySelectorAll('a.dropdown-item[data-run-file-action]').forEach(function(link: any){
+            link.addEventListener('click', function(ev: any){
+                ev.preventDefault();
+                ev.stopPropagation();
+                try { hide_open_sd_dropdowns(); } catch (e: any) {}
+                if(link.getAttribute('data-run-file-action') === 'pick')
+                    open_run_file_picker();
+            });
         });
     })();
     var upload_filedialog = document.getElementById('filedialog') as HTMLInputElement | null;
@@ -6624,19 +6631,6 @@ $('#choose_vic_rev a').click(function ()
               file_pick_intent = 'upload';
               handleFileInput();
               this.value=null; //to be able to load the same file again on change
-        }, false);
-    }
-    var run_filedialog = document.getElementById('run_filedialog') as HTMLInputElement | null;
-    if(run_filedialog && !(run_filedialog as any)._run_file_bound)
-    {
-        (run_filedialog as any)._run_file_bound = true;
-        // Sync change handler like device_insert_filedialog: capture → clear →
-        // fire-and-forget async load (do not await inside the listener).
-        run_filedialog.addEventListener('change', function() {
-            file_pick_intent = 'run';
-            var file = run_filedialog.files && run_filedialog.files[0];
-            run_filedialog.value = '';
-            if(file) pushFile(file);
         }, false);
     }
 
