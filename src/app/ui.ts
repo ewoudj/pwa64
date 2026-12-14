@@ -6579,50 +6579,33 @@ $('#choose_vic_rev a').click(function ()
         }, false);
     }
 
-    // Run file open/pick: bit-for-bit clone of open_device_insert_picker +
-    // bind_device_more_menus insert path. Differs only after a real File
-    // (pushFile → run + Recents).
-    function open_run_file_picker()
-    {
-        const input = document.getElementById('run_filedialog') as HTMLInputElement | null;
-        if(!input) return;
-        file_pick_intent = 'run';
-        // Include application/octet-stream: iOS Safari ignores unknown C64
-        // extensions and maps .crt to certificates without a binary MIME hint.
-        input.accept = '.g64,.d64,.t64,.crt,.prg,.tap,.vc64,.zip,application/octet-stream';
-        input.value = '';
-        input.click();
-    }
+    // Run file: same straight-button + off-screen input as Firmware
+    // Choose file… / drive insert input (left:-9999px). No ⋮, dropdown, or overlay.
     (function bind_run_file_control() {
+        var button = document.getElementById('button_run_file');
+        var input = document.getElementById('run_filedialog') as HTMLInputElement | null;
         window.app = window.app || {};
         (window.app as any).button_run_file_click = function() {
-            open_run_file_picker();
+            if(!input) return;
+            file_pick_intent = 'run';
+            input.click();
         };
-        const input = document.getElementById('run_filedialog') as HTMLInputElement | null;
-        if(input && !(input as any)._run_file_bound)
-        {
-            (input as any)._run_file_bound = true;
-            input.addEventListener('change', function() {
-                const file = input.files && input.files[0];
-                input.value = '';
-                if(file) pushFile(file);
-                else file_pick_intent = 'upload';
-            });
-        }
-        const row = document.getElementById('run_file_row') as any;
-        if(!row || row._run_file_menu_bound) return;
-        row._run_file_menu_bound = true;
-        const menu = row.querySelector('.dropdown-menu');
-        if(!menu) return;
-        menu.querySelectorAll('a.dropdown-item[data-run-file-action]').forEach(function(link: any){
-            link.addEventListener('click', function(ev: any){
-                ev.preventDefault();
-                ev.stopPropagation();
-                try { hide_open_sd_dropdowns(); } catch (e: any) {}
-                if(link.getAttribute('data-run-file-action') === 'pick')
-                    open_run_file_picker();
-            });
-        });
+        if(!button || !input) return;
+
+        button.addEventListener('click', function() {
+            file_pick_intent = 'run';
+            // Accept is set in HTML (incl. octet-stream for iOS). Mutating accept
+            // immediately before click() can make Safari refuse the picker.
+            input.click();
+        }, false);
+
+        // Same change shape as device_insert_filedialog: capture → clear → handle.
+        input.addEventListener('change', function() {
+            var file = input.files && input.files[0];
+            input.value = '';
+            if(file) pushFile(file);
+            else file_pick_intent = 'upload';
+        }, false);
     })();
     var upload_filedialog = document.getElementById('filedialog') as HTMLInputElement | null;
     if(upload_filedialog)

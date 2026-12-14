@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.14.8",
-  "released_at": "2026-12-14T20:45:23.000Z",
-  "notes": "Run file open/pick is a bit-for-bit clone of Devices Insert file (same input attrs, more menu dropdown-item click, sync change). Differs only after a real File (run + Recents)."
+  "ui_version": "v26.12.14.9",
+  "released_at": "2026-12-14T21:14:31.000Z",
+  "notes": "Run file is a straight File… button + off-screen input (Firmware Choose file… pattern; accept in HTML, no mutate before click, no ⋮/dropdown/overlay). Change matches drive insert; then run + Recents."
 }
