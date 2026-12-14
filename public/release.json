@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.14.1",
-  "released_at": "2026-12-14T10:54:00.000Z",
-  "notes": "Shorter Updates version labels with release notes and check-for-update. Recent iOS file pickers, settings scroll and controls, touch joystick over the display, and idle drive-bar polish."
+  "ui_version": "v26.12.14.2",
+  "released_at": "2026-12-14T11:57:01.000Z",
+  "notes": "Fix iOS Run file: open the picker via a native label instead of pointerup+input.click(), which Safari rejects."
 }

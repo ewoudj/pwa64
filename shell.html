@@ -307,8 +307,9 @@
     <div class="sd-row-desc">Run .g64, .d64, .t64, .crt, .prg, .tap, .vc64, .zip</div>
   </div>
   <div class="sd-row-control"><form id="theRunFileInput">
-        <button type="button" id="button_run_file" class="sd-btn sd-btn-accent">File…</button>
-        <input id="run_filedialog" name="theRunFileDialog" type="file" style="position:absolute;left:-9999px;" accept=".g64,.d64,.t64,.crt,.prg,.tap,.vc64,.zip,application/octet-stream" >
+        <!-- label[for] opens the picker natively; iOS Safari rejects input.click() from pointerup (add_click). -->
+        <label for="run_filedialog" id="button_run_file" class="sd-btn sd-btn-accent">File…</label>
+        <input id="run_filedialog" name="theRunFileDialog" type="file" class="sd-file-input-hidden" accept=".g64,.d64,.t64,.crt,.prg,.tap,.vc64,.zip,application/octet-stream" >
       </form></div>
 </div></div>
   <div class="sd-group" hidden><div class="sd-group-title">Recent files</div>

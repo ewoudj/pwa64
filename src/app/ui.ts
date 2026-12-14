@@ -6585,15 +6585,34 @@ $('#choose_vic_rev a').click(function ()
 
     var open_run_file_picker = function() {
         var filedialog = document.getElementById('run_filedialog') as HTMLInputElement | null;
-        if(!filedialog) return;
-        // Keep in sync with shell.html / index.html; octet-stream for iOS.
-        filedialog.accept = '.g64,.d64,.t64,.crt,.prg,.tap,.vc64,.zip,application/octet-stream';
-        filedialog.click();
+        // Accept is set in HTML; do not mutate it here — Safari can drop the
+        // picker when accept changes in the same gesture as click().
+        if(filedialog) filedialog.click();
     };
-    add_click('button_run_file', function(_e: any) {
-        file_pick_intent = 'run';
-        open_run_file_picker();
-    });
+    // Do NOT use add_click (pointerup): iOS Safari only opens file pickers from a
+    // real click / label[for] activation. #button_run_file is a <label for=…>.
+    (function bind_run_file_control() {
+        var run_btn = document.getElementById('button_run_file');
+        window.app = window.app || {};
+        (window.app as any).button_run_file_click = function() {
+            file_pick_intent = 'run';
+            open_run_file_picker();
+        };
+        if(!run_btn) return;
+        var animating = false;
+        run_btn.addEventListener('animationend', function() {
+            run_btn.classList.remove('pop');
+            animating = false;
+        });
+        // Mark intent on the native label click; do not call input.click() again.
+        run_btn.addEventListener('click', function() {
+            file_pick_intent = 'run';
+            if(!animating) {
+                animating = true;
+                run_btn.classList.add('pop');
+            }
+        });
+    })();
     var upload_filedialog = document.getElementById('filedialog') as HTMLInputElement | null;
     if(upload_filedialog)
     {
@@ -6632,9 +6651,8 @@ $('#choose_vic_rev a').click(function ()
         if(!button || !input) return;
 
         button.addEventListener("click", function() {
-            // Keep in sync with shell.html / index.html; octet-stream for iOS
-            // so .rom is choosable (Safari only recognises .bin among ROM names).
-            input.accept = '.rom,.bin,application/octet-stream';
+            // Accept is set in HTML (incl. octet-stream for iOS). Mutating accept
+            // immediately before click() can make Safari refuse the picker.
             input.click();
         }, false);
 

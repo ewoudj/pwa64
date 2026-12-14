@@ -789,6 +789,31 @@ body.touch-joystick-on #div_canvas {
     cursor: pointer;
     white-space: nowrap;
 }
+/* File… and similar use <label class="sd-btn"> so the control lays out like a button. */
+label.sd-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    margin: 0;
+}
+/*
+ * Invisible but rendered file inputs (iOS Safari). display:none / pointer-events:none
+ * can make programmatic or label-driven pickers fail silently.
+ */
+.sd-file-input-hidden {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    overflow: hidden;
+    z-index: -1;
+}
 .sd-btn:hover,
 .sd-btn:focus,
 .sd-btn:focus-visible,
