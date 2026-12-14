@@ -307,11 +307,11 @@
     <div class="sd-row-desc">Run .g64, .d64, .t64, .crt, .prg, .tap, .vc64, .zip</div>
   </div>
   <div class="sd-row-control">
-    <!-- Straight button + off-screen input: same pattern as Firmware Choose file…
-         and Devices insert input (left:-9999px). Accept in HTML — do not mutate
-         before click() (Safari can refuse the picker). No ⋮ / dropdown / overlay. -->
-    <button type="button" id="button_run_file" class="sd-btn sd-btn-accent">File…</button>
-    <input id="run_filedialog" type="file" accept=".g64,.d64,.t64,.crt,.prg,.tap,.vc64,.zip,application/octet-stream" style="position:absolute;left:-9999px;" aria-hidden="true" tabindex="-1" />
+    <!-- Direct File…: same activation + input as Devices → Insert file
+         (<a href="#"> click → openFilePicker accept/clear/click). No ⋮ /
+         opacity overlay / label[for]. -->
+    <a href="#" id="button_run_file" class="sd-btn sd-btn-accent" role="button">File…</a>
+    <input id="run_filedialog" type="file" style="position:absolute;left:-9999px;" tabindex="-1" aria-hidden="true">
   </div>
 </div></div>
   <div class="sd-group" hidden><div class="sd-group-title">Recent files</div>

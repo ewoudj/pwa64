@@ -968,6 +968,19 @@ function set_device_menu_media_actions(row: HTMLElement | null, present: boolean
     });
 }
 
+// Shared iOS-safe open: accept → clear → input.click() in the same user gesture.
+// Devices → Insert file uses this today; Media → File… must call the same helper
+// so the two paths cannot diverge again.
+function openFilePicker(input: HTMLInputElement | null, accept?: string)
+{
+    if(!input) return;
+    if(accept != null) input.accept = accept;
+    input.value = '';
+    input.click();
+}
+
+const RUN_FILE_ACCEPT = '.g64,.d64,.t64,.crt,.prg,.tap,.vc64,.zip,application/octet-stream';
+
 function open_device_insert_picker(kind: string, drive?: number)
 {
     const input = document.getElementById('device_insert_filedialog') as HTMLInputElement | null;
@@ -975,11 +988,20 @@ function open_device_insert_picker(kind: string, drive?: number)
     device_insert_target = { kind: kind, drive: drive };
     // Include application/octet-stream: iOS Safari ignores unknown C64
     // extensions and maps .crt to certificates without a binary MIME hint.
-    if(kind === 'disk') input.accept = '.g64,.d64,application/octet-stream';
-    else if(kind === 'tape') input.accept = '.t64,.tap,application/octet-stream';
-    else input.accept = '.crt,application/octet-stream';
-    input.value = '';
-    input.click();
+    var accept =
+        kind === 'disk' ? '.g64,.d64,application/octet-stream' :
+        kind === 'tape' ? '.t64,.tap,application/octet-stream' :
+        '.crt,application/octet-stream';
+    openFilePicker(input, accept);
+}
+
+function open_run_file_picker()
+{
+    file_pick_intent = 'run';
+    openFilePicker(
+        document.getElementById('run_filedialog') as HTMLInputElement | null,
+        RUN_FILE_ACCEPT
+    );
 }
 
 async function handle_device_insert_file(file: File)
@@ -6579,32 +6601,33 @@ $('#choose_vic_rev a').click(function ()
         }, false);
     }
 
-    // Run file: same straight-button + off-screen input as Firmware
-    // Choose file… / drive insert input (left:-9999px). No ⋮, dropdown, or overlay.
+    // Run file: same openFilePicker + <a href="#"> activation as Devices →
+    // Insert file (works on iOS). Direct File… control — no ⋮ / overlay / label[for].
     (function bind_run_file_control() {
         var button = document.getElementById('button_run_file');
         var input = document.getElementById('run_filedialog') as HTMLInputElement | null;
         window.app = window.app || {};
         (window.app as any).button_run_file_click = function() {
-            if(!input) return;
-            file_pick_intent = 'run';
-            input.click();
+            open_run_file_picker();
         };
-        if(!button || !input) return;
-
-        button.addEventListener('click', function() {
-            file_pick_intent = 'run';
-            // Accept is set in HTML (incl. octet-stream for iOS). Mutating accept
-            // immediately before click() can make Safari refuse the picker.
-            input.click();
-        }, false);
-
-        // Same change shape as device_insert_filedialog: capture → clear → handle.
-        input.addEventListener('change', function() {
-            var file = input.files && input.files[0];
-            input.value = '';
-            if(file) pushFile(file);
-            else file_pick_intent = 'upload';
+        if(input && !(input as any)._run_file_bound)
+        {
+            (input as any)._run_file_bound = true;
+            // Same change shape as device_insert_filedialog: capture → clear → handle.
+            input.addEventListener('change', function() {
+                var file = input.files && input.files[0];
+                input.value = '';
+                if(file) pushFile(file);
+                else file_pick_intent = 'upload';
+            }, false);
+        }
+        if(!button) return;
+        // Real click on <a href="#"> (Insert dropdown-item activation class).
+        // Plain <button> → input.click() does nothing on iOS Safari.
+        button.addEventListener('click', function(ev: any) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            open_run_file_picker();
         }, false);
     })();
     var upload_filedialog = document.getElementById('filedialog') as HTMLInputElement | null;

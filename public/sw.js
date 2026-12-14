@@ -1,8 +1,8 @@
 const url_root_path= self.location.pathname.replace("/sw.js","");
 const core_version  = '5.1.3'; //has to be the same as the version in Emulator/config.h
-const ui_version = 'v26.12.14.9'+url_root_path.replace("/","_");
-const ui_released_at = "2026-12-14T21:14:31.000Z";
-const ui_release_notes = "Run file is a straight File… button + off-screen input (Firmware Choose file… pattern; accept in HTML, no mutate before click, no ⋮/dropdown/overlay). Change matches drive insert; then run + Recents.";
+const ui_version = 'v26.12.14.11'+url_root_path.replace("/","_");
+const ui_released_at = "2026-12-14T21:22:13.000Z";
+const ui_release_notes = "File… shares openFilePicker with Devices Insert (accept, clear, click). Direct File… link control like Insert — no menu, overlay, or label[for]. Then run + Recents.";
 const needs_shared_array_buffer=false; //true when it runs in separat worker thread
 const cache_name = `${core_version}@${ui_version}`;
 const settings_cache = 'settings';
