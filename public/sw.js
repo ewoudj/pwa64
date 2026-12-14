@@ -1,8 +1,8 @@
 const url_root_path= self.location.pathname.replace("/sw.js","");
 const core_version  = '5.1.3'; //has to be the same as the version in Emulator/config.h
-const ui_version = 'v26.12.14.5'+url_root_path.replace("/","_");
-const ui_released_at = "2026-12-14T20:16:14.000Z";
-const ui_release_notes = "Fix iOS Run file open and load: opacity-0 input overlays File… so the tap hits the input (sheet opens and FileList is real); keep Recents save before run."; read bytes before clearing the input.";
+const ui_version = 'v26.12.14.6'+url_root_path.replace("/","_");
+const ui_released_at = "2026-12-14T20:19:46.000Z";
+const ui_release_notes = "Fix iOS Run file: opacity-0 input overlays File… so the tap hits the input (opens sheet and yields a real FileList); Recents save before run. Also repair SW notes bump when notes contain semicolons.";
 const needs_shared_array_buffer=false; //true when it runs in separat worker thread
 const cache_name = `${core_version}@${ui_version}`;
 const settings_cache = 'settings';

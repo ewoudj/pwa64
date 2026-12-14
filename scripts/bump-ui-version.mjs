@@ -67,21 +67,28 @@ function patchSw(source, label, releasedAt, notes) {
   const releasedConst = `const ui_released_at = ${JSON.stringify(releasedAt)};`;
   const notesConst = `const ui_release_notes = ${JSON.stringify(notes)};`;
 
-  if (/const ui_released_at\s*=/.test(out)) {
-    out = out.replace(/const ui_released_at\s*=\s*[^;]+;/, releasedConst);
+  // Match a full JS string assignment (notes often contain ';' — never use [^;]+).
+  const strAssign = (name) =>
+    new RegExp(String.raw`const ${name}\s*=\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')\s*;`);
+
+  if (strAssign("ui_released_at").test(out)) {
+    out = out.replace(strAssign("ui_released_at"), releasedConst);
   } else {
     out = out.replace(
       /const ui_version = [^;]+;/,
       (m) => `${m}\n${releasedConst}`,
     );
   }
-  if (/const ui_release_notes\s*=/.test(out)) {
-    out = out.replace(/const ui_release_notes\s*=\s*[^;]+;/, notesConst);
-  } else {
+  if (strAssign("ui_release_notes").test(out)) {
+    out = out.replace(strAssign("ui_release_notes"), notesConst);
+  } else if (/const ui_release_notes\s*=/.test(out)) {
+    // Repair a prior broken bump that truncated at an embedded ';'.
     out = out.replace(
-      /const ui_released_at\s*=\s*[^;]+;/,
-      (m) => `${m}\n${notesConst}`,
+      /const ui_release_notes\s*=[\s\S]*?\n(?=const )/,
+      `${notesConst}\n`,
     );
+  } else {
+    out = out.replace(strAssign("ui_released_at"), (m) => `${m}\n${notesConst}`);
   }
 
   // Version message should include release metadata for the Updates UI.

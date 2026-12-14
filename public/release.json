@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.14.5",
-  "released_at": "2026-12-14T20:16:14.000Z",
-  "notes": "Fix iOS Run file open and load: opacity-0 input overlays File… so the tap hits the input (sheet opens and FileList is real); keep Recents save before run."
+  "ui_version": "v26.12.14.6",
+  "released_at": "2026-12-14T20:19:46.000Z",
+  "notes": "Fix iOS Run file: opacity-0 input overlays File… so the tap hits the input (opens sheet and yields a real FileList); Recents save before run. Also repair SW notes bump when notes contain semicolons."
 }
