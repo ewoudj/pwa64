@@ -5,7 +5,15 @@
 
       is_inside_scrollable=(e: any)=>{
         let inside_modal=false;
-        let el=e.target; 
+        let el=e.target;
+        // Range thumbs + open picker must keep their touch sequences (iOS).
+        if(el && (el as any).tagName === 'INPUT' && ((el as any).type || '').toLowerCase() === 'range')
+          return true;
+        if(el && (el as any).closest)
+        {
+          if((el as any).closest('#sd-dropdown-shim, .dropdown-menu.sd-dropdown-menu-centered, .sd-slider-wrap'))
+            return true;
+        }
         while(el && el != document.body)
         {
           if(
@@ -13,6 +21,7 @@
             el.id == 'navbar'||
             el.id == 'output'||
             el.id == 'div_drive_select'||
+            el.id == 'sd-dropdown-shim'||
             (
               el.classList !== undefined && 
               (
@@ -25,6 +34,8 @@
                 ||el.classList.contains("sd-content")
                 ||el.classList.contains("sd-sidebar")
                 ||el.classList.contains("sd-dropdown-menu-body")
+                ||el.classList.contains("sd-dropdown-menu-centered")
+                ||el.classList.contains("sd-slider-wrap")
               )
             )
           )

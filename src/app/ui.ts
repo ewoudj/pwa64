@@ -2407,50 +2407,9 @@ function sd_dropdown_mark_current_value(menu: HTMLElement, toggle: HTMLElement):
     return selected;
 }
 
-/** Menus reparented to #navbar while open (iOS fixed-inside-overflow bug). */
-const sd_dropdown_menu_home = new WeakMap<HTMLElement, HTMLElement>();
-
 function sd_dropdown_host(): HTMLElement
 {
     return document.getElementById('navbar') || document.body;
-}
-
-function sd_dropdown_park_menu(menu: HTMLElement)
-{
-    if(menu.parentElement === sd_dropdown_host()) return;
-    if(menu.parentElement) sd_dropdown_menu_home.set(menu, menu.parentElement);
-    sd_dropdown_host().appendChild(menu);
-}
-
-function sd_dropdown_restore_menu(menu: HTMLElement)
-{
-    let home = sd_dropdown_menu_home.get(menu);
-    if(home && menu.parentElement !== home) home.appendChild(menu);
-    sd_dropdown_menu_home.delete(menu);
-}
-
-function ensure_sd_dropdown_shim(): HTMLElement
-{
-    let shim = document.getElementById('sd-dropdown-shim');
-    if(shim) return shim;
-    shim = document.createElement('button');
-    shim.id = 'sd-dropdown-shim';
-    shim.type = 'button';
-    shim.setAttribute('aria-label', 'Dismiss');
-    shim.tabIndex = -1;
-    // Same stacking context as settings menus (#navbar is position:fixed + z-index).
-    sd_dropdown_host().appendChild(shim);
-    shim.addEventListener('click', function(e: any) {
-        e.preventDefault();
-        e.stopPropagation();
-        hide_open_sd_dropdowns();
-    });
-    return shim;
-}
-
-function set_sd_dropdown_open(open: boolean)
-{
-    document.getElementById('navbar')?.classList.toggle('sd-dropdown-open', open);
 }
 
 function sd_dropdown_menu_for_toggle(toggle: HTMLElement): HTMLElement | null
@@ -2469,17 +2428,44 @@ function sd_dropdown_menu_for_toggle(toggle: HTMLElement): HTMLElement | null
     return open as HTMLElement | null;
 }
 
+function ensure_sd_dropdown_shim(): HTMLElement
+{
+    let shim = document.getElementById('sd-dropdown-shim');
+    // Migrate older <button> shim — iOS full-screen buttons steal/mis-route taps.
+    if(shim && shim.tagName === 'BUTTON')
+    {
+        shim.remove();
+        shim = null as any;
+    }
+    if(shim) return shim;
+    shim = document.createElement('div');
+    shim.id = 'sd-dropdown-shim';
+    shim.setAttribute('role', 'button');
+    shim.setAttribute('aria-label', 'Dismiss');
+    shim.tabIndex = -1;
+    // Same stacking context as settings menus (#navbar is position:fixed + z-index).
+    sd_dropdown_host().appendChild(shim);
+    let dismiss = function(e: any) {
+        e.preventDefault();
+        e.stopPropagation();
+        hide_open_sd_dropdowns();
+    };
+    shim.addEventListener('click', dismiss);
+    return shim;
+}
+
+function set_sd_dropdown_open(open: boolean)
+{
+    document.getElementById('navbar')?.classList.toggle('sd-dropdown-open', open);
+}
+
 function hide_open_sd_dropdowns()
 {
     document.querySelectorAll('.sd-dropdown[aria-expanded="true"]').forEach(function(toggle: any) {
         try { $(toggle).dropdown('hide'); } catch (err: any) {
             toggle.setAttribute('aria-expanded', 'false');
             let menu = sd_dropdown_menu_for_toggle(toggle);
-            if(menu)
-            {
-                menu.classList.remove('show');
-                sd_dropdown_restore_menu(menu);
-            }
+            if(menu) menu.classList.remove('show');
         }
     });
     // Cancel/shim dismiss must drop the overlay even if Bootstrap leave aria-expanded briefly.
@@ -2573,8 +2559,9 @@ function bind_sd_dropdown_menus()
         }
         ensure_sd_dropdown_chrome(menu);
         ensure_sd_dropdown_shim();
-        // Park on #navbar so iOS can hit the fixed menu (not trapped in .sd-content overflow).
-        sd_dropdown_park_menu(menu);
+        // Keep menu under .dropdown (do not reparent): jQuery delegated item clicks
+        // and Bootstrap contains() checks require it. CSS unlocks .sd-content overflow
+        // while open so iOS does not trap position:fixed inside the scroller.
         set_sd_dropdown_open(true);
         // Mark current value before paint so value menus do not flash the first row.
         sd_dropdown_mark_current_value(menu, toggle);
@@ -2583,11 +2570,18 @@ function bind_sd_dropdown_menus()
     $(document).on('shown.bs.dropdown', '.dropdown', function(this: HTMLElement) {
         let toggle = this.querySelector(':scope > button.sd-dropdown') as HTMLElement | null;
         if(!toggle) return;
-        // Menu may already be parked on #navbar (no longer :scope child of .dropdown).
         let menu = sd_dropdown_menu_for_toggle(toggle);
         if(!menu) return;
         // Re-mark in case live items changed between show and shown.
         let selected = sd_dropdown_mark_current_value(menu, toggle);
+        // iOS: programmatic focus after open suppresses the next tap on items / Cancel.
+        if(('ontouchstart' in window) || (navigator.maxTouchPoints > 0))
+        {
+            if(selected) {
+                try { selected.scrollIntoView({block: 'nearest'}); } catch (e0: any) {}
+            }
+            return;
+        }
         let focus_el = selected as HTMLElement | null;
         if(!focus_el)
         {
@@ -2628,12 +2622,12 @@ function bind_sd_dropdown_menus()
     $(document).on('hidden.bs.dropdown', '.dropdown', function(this: HTMLElement) {
         let toggle = this.querySelector(':scope > button.sd-dropdown') as HTMLElement | null;
         if(!toggle) return;
-        let menu = sd_dropdown_menu_for_toggle(toggle);
-        if(menu) sd_dropdown_restore_menu(menu);
         if(!document.querySelector('.sd-dropdown[aria-expanded="true"], .dropdown-menu.sd-dropdown-menu-centered.show'))
             set_sd_dropdown_open(false);
         // Return focus to the control so hover-parity styles stay on the same affordance.
-        if(typeof is_settings_menu_open === 'function' && is_settings_menu_open())
+        // Skip on touch — focus after dismiss can eat the next settings tap on iOS.
+        if(typeof is_settings_menu_open === 'function' && is_settings_menu_open() &&
+           !('ontouchstart' in window) && !(navigator.maxTouchPoints > 0))
         {
             try { toggle.focus({preventScroll: true}); } catch (e: any) { try { toggle.focus(); } catch (e2: any) {} }
         }
@@ -4684,6 +4678,9 @@ function InitWrappers() {
             if(!is_settings_menu_open()) return;
             var t = ev.target as Element | null;
             if(!t || !t.closest) return;
+            // Never steal gestures from open picker / range thumb drag.
+            if(t.closest('#sd-dropdown-shim, .dropdown-menu.sd-dropdown-menu-centered, input[type="range"]'))
+                return;
             var hit = t.closest(
                 'button, a.dropdown-item, input, select, textarea, [tabindex="0"], .sd-nav-item'
             ) as HTMLElement | null;
@@ -4714,7 +4711,7 @@ function InitWrappers() {
             if(hit.getAttribute('tabindex') === '-1') return;
             if((hit as any).tagName === 'INPUT' && ((hit as any).type || '').toLowerCase() === 'file') return;
             // iOS: programmatic focus in pointerdown often suppresses the following click,
-            // so Bootstrap sd-dropdown toggles and item picks never fire. Record only.
+            // so Bootstrap sd-dropdown toggles, switches, and item picks never fire. Record only.
             if(ev.pointerType === 'touch')
             {
                 sd_nav_last_el = hit;
@@ -4724,8 +4721,8 @@ function InitWrappers() {
             try { hit.focus({preventScroll: true}); } catch (e: any) { try { hit.focus(); } catch (e2: any) {} }
             sd_nav_last_el = hit;
         }, true);
-        // Row pointer: flip the lone switch when the click misses the tiny input/label.
-        // Never handle label[for] here — native association already toggles (would double-flip).
+        // Row pointer: flip the lone switch when the click misses the control hit box.
+        // CSS puts a real near-invisible input on top of the track (label is visual-only).
         root.addEventListener('click', function(ev: any) {
             if(!is_settings_menu_open()) return;
             var t = ev.target as Element | null;
@@ -4737,10 +4734,64 @@ function InitWrappers() {
             ev.preventDefault();
             ev.stopPropagation();
             sd_ensure_row_tabindex(row);
-            try { row.focus({preventScroll: true}); } catch (e: any) {}
             sd_nav_last_el = row;
             sd_toggle_checkbox(lone);
         }, true);
+
+        // iOS range: parent touch-action:pan-y + overflow scroll often ignore native
+        // thumb drags. Drive value from pointer geometry and fire input/change.
+        var range_from_client_x = function(range: HTMLInputElement, clientX: number)
+        {
+            var rect = range.getBoundingClientRect();
+            if(rect.width <= 0) return;
+            var min = parseFloat(range.min || '0');
+            var max = parseFloat(range.max || '100');
+            var stepAttr = range.step;
+            var step = (!stepAttr || stepAttr === 'any') ? 0 : parseFloat(stepAttr);
+            var ratio = (clientX - rect.left) / rect.width;
+            if(ratio < 0) ratio = 0;
+            if(ratio > 1) ratio = 1;
+            var value = min + (max - min) * ratio;
+            if(step > 0)
+            {
+                value = Math.round((value - min) / step) * step + min;
+                // Avoid float noise (e.g. 0.01 steps).
+                var decimals = (String(step).split('.')[1] || '').length;
+                if(decimals > 0) value = parseFloat(value.toFixed(decimals));
+            }
+            if(value < min) value = min;
+            if(value > max) value = max;
+            var next = String(value);
+            if(range.value === next) return;
+            range.value = next;
+            try { range.dispatchEvent(new Event('input', { bubbles: true })); } catch (_e) {}
+            try { range.dispatchEvent(new Event('change', { bubbles: true })); } catch (_e2) {}
+        };
+        var active_range: HTMLInputElement | null = null;
+        root.addEventListener('pointerdown', function(ev: any) {
+            if(!is_settings_menu_open()) return;
+            if(ev.pointerType && ev.pointerType !== 'touch' && ev.pointerType !== 'pen') return;
+            var t = ev.target as Element | null;
+            if(!t || !t.closest) return;
+            var range = t.closest('input[type="range"]') as HTMLInputElement | null;
+            if(!range || range.disabled) return;
+            active_range = range;
+            try { range.setPointerCapture(ev.pointerId); } catch (_e) {}
+            range_from_client_x(range, ev.clientX);
+            ev.preventDefault();
+        }, { capture: true, passive: false } as any);
+        root.addEventListener('pointermove', function(ev: any) {
+            if(!active_range) return;
+            range_from_client_x(active_range, ev.clientX);
+            ev.preventDefault();
+        }, { capture: true, passive: false } as any);
+        var end_range = function(ev: any) {
+            if(!active_range) return;
+            try { active_range.releasePointerCapture(ev.pointerId); } catch (_e) {}
+            active_range = null;
+        };
+        root.addEventListener('pointerup', end_range, true);
+        root.addEventListener('pointercancel', end_range, true);
     })();
 
     add_click("button_show_menu", function() {

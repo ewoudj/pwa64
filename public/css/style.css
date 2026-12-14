@@ -824,6 +824,9 @@ body.menu-panel-open #button_keyboard {
     overflow: hidden;
     white-space: nowrap;
     box-shadow: none !important;
+    /* Prefer tap over parent pan-y scroll stealing the gesture. */
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
 }
 /* Downward triangle caret: always show clickable affordance on settings dropdowns */
 .sd-dropdown.btn.dropdown-toggle::after,
@@ -925,9 +928,32 @@ body.menu-panel-open #button_keyboard {
     margin: 0;
     cursor: default;
     -webkit-tap-highlight-color: transparent;
+    /* div dismiss layer — avoid iOS <button> full-screen quirk */
+    -webkit-appearance: none;
+    appearance: none;
+    touch-action: manipulation;
+    pointer-events: auto;
 }
 #navbar.sd-dropdown-open {
+    /* Lock shell scroll while picker is up; children must NOT stay overflow:auto
+       or iOS traps position:fixed menus inside the scroller (dark shim, dead hits). */
     overflow: hidden;
+}
+/* Only unlock settings column scrollers — keep .sd-dropdown-menu-body scrollable. */
+#navbar.sd-dropdown-open .sd-content,
+#navbar.sd-dropdown-open .sd-sidebar {
+    overflow: visible !important;
+    -webkit-overflow-scrolling: auto;
+    touch-action: auto;
+}
+/*
+ * Elevate the open .dropdown so its fixed menu shares #navbar's stacking
+ * context above the shim (z-index 2000). Without this, a scroller ancestor
+ * can leave the menu under the dark shroud on iOS.
+ */
+#navbar.sd-dropdown-open .dropdown.show {
+    position: relative;
+    z-index: 2002;
 }
 #navbar.sd-dropdown-open #sd-dropdown-shim {
     display: block;
@@ -953,6 +979,9 @@ body.menu-panel-open #button_keyboard {
     border: none;
     border-radius: 0;
     box-shadow: none;
+    /* Keep above the shim in the same stacking context; take touches. */
+    pointer-events: auto;
+    -webkit-transform: translate(-50%, -50%) !important;
 }
 #navbar .dropdown-menu.sd-dropdown-menu-centered .sd-dropdown-menu-body {
     flex: 1 1 auto;
@@ -962,6 +991,8 @@ body.menu-panel-open #button_keyboard {
     overscroll-behavior: contain;
     touch-action: pan-y;
     padding: 0.35rem 0;
+    pointer-events: auto;
+    max-height: min(55vh, 22rem);
 }
 #navbar .dropdown-menu.sd-dropdown-menu-centered .dropdown-item {
     /* Slightly taller hit targets than Bootstrap's .25rem vertical pad */
@@ -1048,6 +1079,27 @@ body.menu-panel-open #button_keyboard {
     padding-left: 3.1rem;
     min-height: 1.7rem;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+/*
+ * Bootstrap parks .custom-control-input at opacity:0 + z-index:-1. On iOS that
+ * input falls behind the row paint and empty label[for] association often fails.
+ * Put a near-invisible hit target on top; label is visual-only.
+ */
+#navbar .sd-switch .custom-control-input {
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    top: 0.05rem;
+    width: 2.6rem;
+    height: 1.45rem;
+    margin: 0;
+    opacity: 0.001;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+    touch-action: manipulation;
 }
 /* Empty labels need a real hit box over the track (Bootstrap ::before alone misses clicks). */
 #navbar .sd-switch .custom-control-label {
@@ -1059,6 +1111,7 @@ body.menu-panel-open #button_keyboard {
     margin: 0;
     padding: 0;
     cursor: pointer;
+    pointer-events: none;
 }
 #navbar .sd-switch .custom-control-label::before {
     width: 2.6rem;
@@ -1117,11 +1170,22 @@ body.menu-panel-open #button_keyboard {
 .sd-slider-wrap {
     width: 100%;
     padding: 0.25rem 0 0.5rem;
+    /* Escape parent pan-y so the range can own the gesture on iOS. */
+    touch-action: none;
 }
 #navbar #volume-slider,
-#navbar #drive_loudness_slider {
+#navbar #drive_loudness_slider,
+#navbar input[type="range"] {
     width: 100%;
     accent-color: var(--sd-accent);
+    /*
+     * .sd-content uses touch-action: pan-y; the effective value is the
+     * intersection with ancestors. pan-y ∩ auto = pan-y, which blocks
+     * horizontal range drags on iOS Safari. Force none on the control.
+     */
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
 .sd-drop,
