@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.15.2",
-  "released_at": "2026-12-15T09:01:11.000Z",
-  "notes": "File… reuses Insert #device_insert_filedialog as overlay (open + real FileList). change→pushFile/Recents; clear after read. Keep dialog open."
+  "ui_version": "v26.12.15.3",
+  "released_at": "2026-12-15T09:27:25.000Z",
+  "notes": "Settings: apply safe-area-inset-right on content/search so landscape notch-on-right and corners are respected; desktop/iPad unchanged (env 0)."
 }

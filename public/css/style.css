@@ -561,9 +561,13 @@ body.touch-joystick-on #div_canvas {
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
     touch-action: pan-y;
-    /* Top gap (former whitespace under search) scrolls with the panel. */
+    /* Top gap (former whitespace under search) scrolls with the panel.
+       Right inset: landscape with notch/camera on the right (and rounded
+       corners) — left is owned by .sd-sidebar / .sd-toolbar-resume.
+       Desktop/iPad: env() is 0 so design pad is unchanged. */
     padding:
-        0.85rem 1.25rem
+        0.85rem
+        calc(1.25rem + env(safe-area-inset-right, 0px))
         calc(env(safe-area-inset-bottom, 0px) + 1.5rem)
         1.25rem;
     background: var(--sd-bg);
@@ -579,10 +583,11 @@ body.touch-joystick-on #div_canvas {
     max-width: none;
     /* Same vertical band as Resume; field flush under safe-area (no dark hairline above).
        Light field fills to the toolbar bottom — no solid black strip under the box.
-       Under-search gap lives in .sd-content top pad. No L/R inset. */
+       Under-search gap lives in .sd-content top pad.
+       Right inset matches .sd-content (notch/corners); left stays flush to sidebar. */
     min-height: calc(3rem + env(safe-area-inset-top, 0px));
     margin: 0;
-    padding: env(safe-area-inset-top, 0px) 0 0;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 0;
     box-sizing: border-box;
     background: transparent;
 }
@@ -1379,7 +1384,7 @@ a.sd-btn {
     /* Resume matches other .sd-nav-item rows: icon centered, label hidden. */
     .sd-content {
         padding-left: 0.75rem;
-        padding-right: 0.75rem;
+        padding-right: calc(0.75rem + env(safe-area-inset-right, 0px));
     }
     /* Search stays edge-to-edge in the content column (no L/R pad). */
     /* Keep Steam Deck horizontal rows (label left, control right).
