@@ -815,10 +815,12 @@ function handleFileInput(_event?: any)
 function handleRunFileInput(_event?: any)
 {
     var from_event = _event && _event.target && (_event.target as HTMLInputElement).files;
-    var input = document.getElementById('run_filedialog') as HTMLInputElement | null;
+    // Same input as Devices → Insert (delivers a real FileList on iOS).
+    var input = document.getElementById('device_insert_filedialog') as HTMLInputElement | null;
     var myfiles = from_event || (input && input.files) || null;
     if(!myfiles || !myfiles.length) return false;
     file_pick_intent = 'run';
+    device_insert_target = null;
     pushFile(myfiles[0]);
     return false;
 }
@@ -968,10 +970,10 @@ function set_device_menu_media_actions(row: HTMLElement | null, present: boolean
     });
 }
 
-// Devices → Insert file (Bootstrap dropdown-item click): accept → clear →
-// input.click() in the same user gesture. Works on iOS. Media → File… cannot
-// rely on this for a straight control — iOS drops off-screen input.click()
-// from <a>/<button>; File… uses an opacity-0 input overlay instead.
+// Devices → Insert: dropdown-item click → accept → clear → input.click().
+// Media → File…: same #device_insert_filedialog, moved onto the File… button as
+// an opacity-0 overlay while Media is active (iOS needs a native tap to open,
+// and that input is the one that actually delivers a FileList after pick).
 function openFilePicker(input: HTMLInputElement | null, accept?: string)
 {
     if(!input) return;
@@ -1005,10 +1007,42 @@ function show_file_picker_diag(message: string)
     }
 }
 
-function open_device_insert_picker(kind: string, drive?: number)
+function place_device_insert_input(mode: 'devices' | 'run_file')
 {
     const input = document.getElementById('device_insert_filedialog') as HTMLInputElement | null;
+    const home = document.getElementById('device_insert_home');
+    const wrap = document.getElementById('run_file_wrap');
+    if(!input || !home || !wrap) return;
+    if(mode === 'run_file')
+    {
+        if(input.parentElement !== wrap) wrap.appendChild(input);
+        input.classList.remove('sd-file-input-parked');
+        input.classList.add('sd-file-btn-hit');
+        input.accept = RUN_FILE_ACCEPT;
+        input.removeAttribute('aria-hidden');
+        input.setAttribute('aria-label', 'File…');
+        input.removeAttribute('tabindex');
+        input.removeAttribute('style');
+    }
+    else
+    {
+        if(input.parentElement !== home) home.appendChild(input);
+        input.classList.remove('sd-file-btn-hit');
+        input.classList.add('sd-file-input-parked');
+        input.removeAttribute('accept');
+        input.setAttribute('aria-hidden', 'true');
+        input.removeAttribute('aria-label');
+        input.setAttribute('tabindex', '-1');
+        input.removeAttribute('style');
+    }
+}
+
+function open_device_insert_picker(kind: string, drive?: number)
+{
+    place_device_insert_input('devices');
+    const input = document.getElementById('device_insert_filedialog') as HTMLInputElement | null;
     if(!input) return;
+    file_pick_intent = 'upload';
     device_insert_target = { kind: kind, drive: drive };
     // Include application/octet-stream: iOS Safari ignores unknown C64
     // extensions and maps .crt to certificates without a binary MIME hint.
@@ -1019,18 +1053,19 @@ function open_device_insert_picker(kind: string, drive?: number)
     openFilePicker(input, accept);
 }
 
-// Gamepad / non-touch fallback only. Touch File… hits #run_filedialog overlay
-// natively — do not mutate accept here (HTML already has RUN_FILE_ACCEPT).
+// Gamepad / non-touch fallback. Touch File… hits the shared input overlay.
 function open_run_file_picker()
 {
     file_pick_intent = 'run';
-    const input = document.getElementById('run_filedialog') as HTMLInputElement | null;
+    device_insert_target = null;
+    place_device_insert_input('run_file');
+    const input = document.getElementById('device_insert_filedialog') as HTMLInputElement | null;
     if(!input)
     {
-        show_file_picker_diag('File…: #run_filedialog missing');
+        show_file_picker_diag('File…: #device_insert_filedialog missing');
         return;
     }
-    openFilePicker(input);
+    openFilePicker(input, RUN_FILE_ACCEPT);
 }
 
 async function handle_device_insert_file(file: File)
@@ -1126,11 +1161,45 @@ function bind_device_more_menus()
     if(input && !(input as any)._device_insert_bound)
     {
         (input as any)._device_insert_bound = true;
-        input.addEventListener('change', function() {
-            const file = input.files && input.files[0];
-            input.value = '';
-            if(file) handle_device_insert_file(file);
-            else device_insert_target = null;
+        // Shared Insert + File… change path. Capture File first; clear only after
+        // the async read starts/finishes — early value='' can empty the File on iOS.
+        input.addEventListener('change', function(ev: any) {
+            const from_ev = ev && ev.target && (ev.target as HTMLInputElement).files;
+            const files = from_ev || input.files;
+            const file = files && files[0];
+            const insert_target = device_insert_target;
+            const want_run = file_pick_intent === 'run' && !insert_target;
+            if(!file)
+            {
+                device_insert_target = null;
+                if(want_run || file_pick_intent === 'run')
+                    show_file_picker_diag('File…: picker returned no file');
+                file_pick_intent = 'upload';
+                input.value = '';
+                return;
+            }
+            // Keep the File alive across the await; clear in finally.
+            const run_load = async function() {
+                try {
+                    if(insert_target)
+                    {
+                        file_pick_intent = 'upload';
+                        await handle_device_insert_file(file);
+                    }
+                    else
+                    {
+                        file_pick_intent = 'run';
+                        await pushFile(file);
+                    }
+                } catch (e: any) {
+                    console.error(e);
+                    show_file_picker_diag('File…: load failed');
+                    try { alert(e && e.message ? e.message : String(e)); } catch (_e: any) {}
+                } finally {
+                    input.value = '';
+                }
+            };
+            run_load();
         });
     }
 
@@ -4058,7 +4127,12 @@ function InitWrappers() {
         }
         if(sectionId === 'media')
         {
+            try { place_device_insert_input('run_file'); } catch (e: any) { console.error(e); }
             try { load_media_library(true); } catch (e: any) { console.error(e); }
+        }
+        else
+        {
+            try { place_device_insert_input('devices'); } catch (e: any) { console.error(e); }
         }
         if(sectionId === 'system')
         {
@@ -6630,50 +6704,38 @@ $('#choose_vic_rev a').click(function ()
         }, false);
     }
 
-    // Run file: iOS needs the tap on <input type=file> itself (opacity overlay).
-    // Insert still uses dropdown-item → openFilePicker; that path stays for drives.
-    // Change handling matches device_insert_filedialog: capture → clear → handle.
+    // File…: park/place the shared Insert input as an opacity overlay on Media.
+    // Change → pushFile is bound once in bind_device_more_menus (same FileList path).
     (function bind_run_file_control() {
         var button = document.getElementById('button_run_file');
-        var input = document.getElementById('run_filedialog') as HTMLInputElement | null;
         var wrap = document.getElementById('run_file_wrap');
         window.app = window.app || {};
         (window.app as any).button_run_file_click = function() {
             open_run_file_picker();
         };
-        if(!input)
-        {
-            show_file_picker_diag('File…: #run_filedialog missing at bind');
-            return;
+        try {
+            place_device_insert_input(
+                (typeof steamos_active_section !== 'undefined' && steamos_active_section === 'media')
+                    ? 'run_file' : 'devices'
+            );
+        } catch (_e: any) {
+            place_device_insert_input('devices');
         }
-        if(!(input as any)._run_file_bound)
+        if(wrap && !(wrap as any)._run_file_intent_bound)
         {
-            (input as any)._run_file_bound = true;
-            input.addEventListener('click', function() {
+            (wrap as any)._run_file_intent_bound = true;
+            // Mark run intent before the native file tap completes.
+            wrap.addEventListener('pointerdown', function() {
                 file_pick_intent = 'run';
+                device_insert_target = null;
                 if(button && !button.classList.contains('pop'))
                     button.classList.add('pop');
-            }, false);
-            // Same change shape as device_insert_filedialog: capture → clear → handle.
-            input.addEventListener('change', function() {
-                var file = input.files && input.files[0];
-                input.value = '';
-                if(file) pushFile(file);
-                else
-                {
-                    file_pick_intent = 'upload';
-                    show_file_picker_diag('File…: picker returned no file');
-                }
-            }, false);
-        }
-        if(wrap && !(wrap as any)._run_file_miss_bound)
-        {
-            (wrap as any)._run_file_miss_bound = true;
-            // If CSS overlay fails, taps hit the inert button/wrap — surface that.
+            }, true);
             wrap.addEventListener('click', function(ev: any) {
+                var input = document.getElementById('device_insert_filedialog');
                 if(ev.target === input) return;
-                show_file_picker_diag('File…: tap missed file input (overlay)');
-                file_pick_intent = 'run';
+                // Overlay missing / not placed — surface and fall back.
+                show_file_picker_diag('File…: tap missed shared file input');
                 open_run_file_picker();
             }, true);
         }

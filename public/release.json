@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.15.1",
-  "released_at": "2026-12-15T08:48:57.000Z",
-  "notes": "File… uses opacity-0 input overlay (iOS native tap). Insert still dropdown→openFilePicker. Same change→pushFile/Recents. Diag toast if tap misses input."
+  "ui_version": "v26.12.15.2",
+  "released_at": "2026-12-15T09:01:11.000Z",
+  "notes": "File… reuses Insert #device_insert_filedialog as overlay (open + real FileList). change→pushFile/Recents; clear after read. Keep dialog open."
 }

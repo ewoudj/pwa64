@@ -817,6 +817,15 @@ a.sd-btn {
     overflow: hidden;
     z-index: -1;
 }
+/* Shared device/run file input parked off-screen for Insert dropdown opens. */
+.sd-file-input-parked {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+}
 /* File…: opacity-0 input covers the visible control so iOS gets a native tap. */
 .sd-file-btn-wrap {
     position: relative;

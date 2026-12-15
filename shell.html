@@ -220,7 +220,7 @@
     </div>
   </div>
 </div></div>
-  <div class="sd-group"><div class="sd-group-title">DEVICES</div><input id="device_insert_filedialog" type="file" style="position:absolute;left:-9999px;" tabindex="-1" aria-hidden="true"><div class="sd-row" id="disk_drive8_row" data-device-kind="disk" data-device-drive="8">
+  <div class="sd-group"><div class="sd-group-title">DEVICES</div><span id="device_insert_home"><input id="device_insert_filedialog" type="file" class="sd-file-input-parked" tabindex="-1" aria-hidden="true"></span><div class="sd-row" id="disk_drive8_row" data-device-kind="disk" data-device-drive="8">
   <div class="sd-row-text">
     <div class="sd-row-label">Disk drive 8</div>
     <div class="sd-row-desc" id="disk_drive8_name">No disk</div>
@@ -307,14 +307,11 @@
     <div class="sd-row-desc">Run .g64, .d64, .t64, .crt, .prg, .tap, .vc64, .zip</div>
   </div>
   <div class="sd-row-control">
-    <!-- iOS: tap must hit <input type=file>. Off-screen input.click() from
-         File… <a>/<button> loses user-activation (Insert works only because
-         its click is a Bootstrap dropdown-item). Overlay the hit target;
-         change → pushFile matches Insert's capture/clear/handle shape.
-         Accept stays in HTML — do not mutate it in the open gesture. -->
+    <!-- File… overlay reuses #device_insert_filedialog (same input Insert
+         delivers a real FileList from). JS moves that input into this wrap
+         while Media is active so the tap opens natively AND change loads. -->
     <span class="sd-file-btn-wrap" id="run_file_wrap">
       <button type="button" id="button_run_file" class="sd-btn sd-btn-accent" tabindex="-1" aria-hidden="true">File…</button>
-      <input id="run_filedialog" type="file" class="sd-file-btn-hit" accept=".g64,.d64,.t64,.crt,.prg,.tap,.vc64,.zip,application/octet-stream" aria-label="File…">
     </span>
   </div>
 </div></div>
