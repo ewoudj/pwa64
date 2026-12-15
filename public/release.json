@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.14.11",
-  "released_at": "2026-12-14T21:22:13.000Z",
-  "notes": "File… shares openFilePicker with Devices Insert (accept, clear, click). Direct File… link control like Insert — no menu, overlay, or label[for]. Then run + Recents."
+  "ui_version": "v26.12.15.1",
+  "released_at": "2026-12-15T08:48:57.000Z",
+  "notes": "File… uses opacity-0 input overlay (iOS native tap). Insert still dropdown→openFilePicker. Same change→pushFile/Recents. Diag toast if tap misses input."
 }

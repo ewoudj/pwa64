@@ -968,9 +968,10 @@ function set_device_menu_media_actions(row: HTMLElement | null, present: boolean
     });
 }
 
-// Shared iOS-safe open: accept → clear → input.click() in the same user gesture.
-// Devices → Insert file uses this today; Media → File… must call the same helper
-// so the two paths cannot diverge again.
+// Devices → Insert file (Bootstrap dropdown-item click): accept → clear →
+// input.click() in the same user gesture. Works on iOS. Media → File… cannot
+// rely on this for a straight control — iOS drops off-screen input.click()
+// from <a>/<button>; File… uses an opacity-0 input overlay instead.
 function openFilePicker(input: HTMLInputElement | null, accept?: string)
 {
     if(!input) return;
@@ -980,6 +981,29 @@ function openFilePicker(input: HTMLInputElement | null, accept?: string)
 }
 
 const RUN_FILE_ACCEPT = '.g64,.d64,.t64,.crt,.prg,.tap,.vc64,.zip,application/octet-stream';
+
+var _file_picker_diag_timer: any = 0;
+function show_file_picker_diag(message: string)
+{
+    try {
+        var el = document.getElementById('file_picker_diag_toast');
+        if(!el)
+        {
+            el = document.createElement('div');
+            el.id = 'file_picker_diag_toast';
+            el.setAttribute('role', 'status');
+            document.body.appendChild(el);
+        }
+        el.textContent = message;
+        el.style.display = 'block';
+        if(_file_picker_diag_timer) clearTimeout(_file_picker_diag_timer);
+        _file_picker_diag_timer = setTimeout(function() {
+            el!.style.display = 'none';
+        }, 6000);
+    } catch (_e: any) {
+        try { alert(message); } catch (_e2: any) {}
+    }
+}
 
 function open_device_insert_picker(kind: string, drive?: number)
 {
@@ -995,13 +1019,18 @@ function open_device_insert_picker(kind: string, drive?: number)
     openFilePicker(input, accept);
 }
 
+// Gamepad / non-touch fallback only. Touch File… hits #run_filedialog overlay
+// natively — do not mutate accept here (HTML already has RUN_FILE_ACCEPT).
 function open_run_file_picker()
 {
     file_pick_intent = 'run';
-    openFilePicker(
-        document.getElementById('run_filedialog') as HTMLInputElement | null,
-        RUN_FILE_ACCEPT
-    );
+    const input = document.getElementById('run_filedialog') as HTMLInputElement | null;
+    if(!input)
+    {
+        show_file_picker_diag('File…: #run_filedialog missing');
+        return;
+    }
+    openFilePicker(input);
 }
 
 async function handle_device_insert_file(file: File)
@@ -4716,7 +4745,7 @@ function InitWrappers() {
             if(t.closest('#sd-dropdown-shim, .dropdown-menu.sd-dropdown-menu-centered, input[type="range"]'))
                 return;
             var hit = t.closest(
-                'button, a.dropdown-item, input, select, textarea, [tabindex="0"], .sd-nav-item'
+                'button, a.dropdown-item, a.sd-btn, input, select, textarea, [tabindex="0"], .sd-nav-item'
             ) as HTMLElement | null;
             if(!hit)
             {
@@ -6601,34 +6630,59 @@ $('#choose_vic_rev a').click(function ()
         }, false);
     }
 
-    // Run file: same openFilePicker + <a href="#"> activation as Devices →
-    // Insert file (works on iOS). Direct File… control — no ⋮ / overlay / label[for].
+    // Run file: iOS needs the tap on <input type=file> itself (opacity overlay).
+    // Insert still uses dropdown-item → openFilePicker; that path stays for drives.
+    // Change handling matches device_insert_filedialog: capture → clear → handle.
     (function bind_run_file_control() {
         var button = document.getElementById('button_run_file');
         var input = document.getElementById('run_filedialog') as HTMLInputElement | null;
+        var wrap = document.getElementById('run_file_wrap');
         window.app = window.app || {};
         (window.app as any).button_run_file_click = function() {
             open_run_file_picker();
         };
-        if(input && !(input as any)._run_file_bound)
+        if(!input)
+        {
+            show_file_picker_diag('File…: #run_filedialog missing at bind');
+            return;
+        }
+        if(!(input as any)._run_file_bound)
         {
             (input as any)._run_file_bound = true;
+            input.addEventListener('click', function() {
+                file_pick_intent = 'run';
+                if(button && !button.classList.contains('pop'))
+                    button.classList.add('pop');
+            }, false);
             // Same change shape as device_insert_filedialog: capture → clear → handle.
             input.addEventListener('change', function() {
                 var file = input.files && input.files[0];
                 input.value = '';
                 if(file) pushFile(file);
-                else file_pick_intent = 'upload';
+                else
+                {
+                    file_pick_intent = 'upload';
+                    show_file_picker_diag('File…: picker returned no file');
+                }
             }, false);
         }
-        if(!button) return;
-        // Real click on <a href="#"> (Insert dropdown-item activation class).
-        // Plain <button> → input.click() does nothing on iOS Safari.
-        button.addEventListener('click', function(ev: any) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            open_run_file_picker();
-        }, false);
+        if(wrap && !(wrap as any)._run_file_miss_bound)
+        {
+            (wrap as any)._run_file_miss_bound = true;
+            // If CSS overlay fails, taps hit the inert button/wrap — surface that.
+            wrap.addEventListener('click', function(ev: any) {
+                if(ev.target === input) return;
+                show_file_picker_diag('File…: tap missed file input (overlay)');
+                file_pick_intent = 'run';
+                open_run_file_picker();
+            }, true);
+        }
+        if(button)
+        {
+            button.addEventListener('animationend', function() {
+                button.classList.remove('pop');
+            });
+        }
     })();
     var upload_filedialog = document.getElementById('filedialog') as HTMLInputElement | null;
     if(upload_filedialog)

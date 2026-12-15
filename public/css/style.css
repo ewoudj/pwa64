@@ -789,7 +789,7 @@ body.touch-joystick-on #div_canvas {
     cursor: pointer;
     white-space: nowrap;
 }
-/* File… uses <a class="sd-btn"> (Insert-disk activation) or <label class="sd-btn">. */
+/* File… / label-styled controls share button metrics. */
 label.sd-btn,
 a.sd-btn {
     display: inline-flex;
@@ -816,6 +816,43 @@ a.sd-btn {
     opacity: 0;
     overflow: hidden;
     z-index: -1;
+}
+/* File…: opacity-0 input covers the visible control so iOS gets a native tap. */
+.sd-file-btn-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: stretch;
+    vertical-align: middle;
+}
+.sd-file-btn-wrap > .sd-btn {
+    pointer-events: none;
+}
+.sd-file-btn-hit {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 1;
+    font-size: 16px; /* avoid iOS focus zoom */
+}
+#file_picker_diag_toast {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: max(12px, env(safe-area-inset-top));
+    z-index: 100000;
+    padding: 10px 12px;
+    background: #5a1d1d;
+    color: #ffe8e8;
+    font: 600 13px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    border: 1px solid #c44;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    display: none;
 }
 .sd-btn:hover,
 .sd-btn:focus,
