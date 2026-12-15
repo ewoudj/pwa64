@@ -1,8 +1,8 @@
 const url_root_path= self.location.pathname.replace("/sw.js","");
 const core_version  = '5.1.3'; //has to be the same as the version in Emulator/config.h
-const ui_version = 'v26.12.15.1'+url_root_path.replace("/","_");
-const ui_released_at = "2026-12-15T08:48:57.000Z";
-const ui_release_notes = "File… uses opacity-0 input overlay (iOS native tap). Insert still dropdown→openFilePicker. Same change→pushFile/Recents. Diag toast if tap misses input.";
+const ui_version = 'v26.12.15.2'+url_root_path.replace("/","_");
+const ui_released_at = "2026-12-15T09:01:11.000Z";
+const ui_release_notes = "File… reuses Insert #device_insert_filedialog as overlay (open + real FileList). change→pushFile/Recents; clear after read. Keep dialog open.";
 const needs_shared_array_buffer=false; //true when it runs in separat worker thread
 const cache_name = `${core_version}@${ui_version}`;
 const settings_cache = 'settings';
