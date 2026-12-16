@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.16.1",
-  "released_at": "2026-12-16T21:20:47.000Z",
-  "notes": "Restore centred select popups: park menus on #navbar again; stop unlocking .sd-content overflow (that reset scroll)."
+  "ui_version": "v26.12.16.2",
+  "released_at": "2026-12-16T21:54:51.000Z",
+  "notes": "iOS: park select popups on body (escape navbar overflow). Stop Bootstrap ArrowUp/Down double-step so options move one at a time."
 }

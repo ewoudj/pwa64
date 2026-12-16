@@ -2539,12 +2539,16 @@ function sd_dropdown_mark_current_value(menu: HTMLElement, toggle: HTMLElement):
     return selected;
 }
 
+/**
+ * Park host for open pickers + shim. Must be outside #navbar: iOS Safari traps
+ * position:fixed inside a fixed overflow:hidden ancestor (dark shroud, dead hits).
+ */
 function sd_dropdown_host(): HTMLElement
 {
-    return document.getElementById('navbar') || document.body;
+    return document.body;
 }
 
-/** Menus reparented to #navbar while open (escape .sd-content overflow / hidden panels). */
+/** Menus reparented to body while open (escape #navbar overflow / hidden panels). */
 const sd_dropdown_menu_home = new WeakMap<HTMLElement, HTMLElement>();
 
 function sd_dropdown_park_menu(menu: HTMLElement)
@@ -2586,13 +2590,19 @@ function ensure_sd_dropdown_shim(): HTMLElement
         shim.remove();
         shim = null as any;
     }
-    if(shim) return shim;
+    if(shim)
+    {
+        // Move off #navbar onto body if a prior build parked it there.
+        if(shim.parentElement !== sd_dropdown_host())
+            sd_dropdown_host().appendChild(shim);
+        return shim;
+    }
     shim = document.createElement('div');
     shim.id = 'sd-dropdown-shim';
     shim.setAttribute('role', 'button');
     shim.setAttribute('aria-label', 'Dismiss');
     shim.tabIndex = -1;
-    // Same stacking context as settings menus (#navbar is position:fixed + z-index).
+    // Body host — above #navbar so iOS can hit the shroud and the centred menu.
     sd_dropdown_host().appendChild(shim);
     let dismiss = function(e: any) {
         e.preventDefault();
@@ -2605,6 +2615,7 @@ function ensure_sd_dropdown_shim(): HTMLElement
 
 function set_sd_dropdown_open(open: boolean)
 {
+    document.body.classList.toggle('sd-dropdown-open', open);
     document.getElementById('navbar')?.classList.toggle('sd-dropdown-open', open);
 }
 
@@ -2627,7 +2638,9 @@ function hide_open_sd_dropdowns()
         }
     });
     // Orphan parked menus (Bootstrap hide no-op when .show already cleared).
-    document.querySelectorAll('#navbar > .dropdown-menu.sd-dropdown-menu-centered').forEach(function(menu: any) {
+    document.querySelectorAll(
+        'body > .dropdown-menu.sd-dropdown-menu-centered, #navbar > .dropdown-menu.sd-dropdown-menu-centered'
+    ).forEach(function(menu: any) {
         menu.classList.remove('show');
         sd_dropdown_restore_menu(menu);
     });
@@ -2728,6 +2741,41 @@ function bind_sd_dropdown_menus()
         toggle.setAttribute('data-display', 'static');
     });
 
+    // Capture before Bootstrap's document keydown.bs.dropdown.data-api (ArrowUp/Down
+    // on .dropdown-menu). Without this, Bootstrap steps once and our bubble handler
+    // steps again → every other option is skipped. Left/Right are fine (Bootstrap
+    // only watches 38|40|27).
+    document.addEventListener('keydown', function(e: any) {
+        if(e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        if(typeof is_settings_menu_open === 'function' && !is_settings_menu_open()) return;
+        let open = document.querySelector('.dropdown-menu.sd-dropdown-menu-centered.show');
+        if(!open) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if(typeof handle_settings_keydown !== 'function') return;
+        // Move via the same focus helper settings nav uses (zone locked to dropdown).
+        try {
+            let items: HTMLElement[] = [];
+            open.querySelectorAll('a.dropdown-item, button.dropdown-item').forEach(function(el: any) {
+                if(el.disabled || el.getAttribute('aria-disabled') === 'true') return;
+                if(el.hidden || el.style.display === 'none') return;
+                let style = window.getComputedStyle(el);
+                if(style.display === 'none' || style.visibility === 'hidden') return;
+                let r = el.getBoundingClientRect();
+                if(r.width <= 0 || r.height <= 0) return;
+                items.push(el);
+            });
+            if(items.length === 0) return;
+            let active = document.activeElement as HTMLElement | null;
+            let idx = active ? items.indexOf(active) : -1;
+            if(idx < 0) idx = e.key === 'ArrowDown' ? -1 : 0;
+            let next = (idx + (e.key === 'ArrowDown' ? 1 : -1) + items.length * 8) % items.length;
+            let el = items[next];
+            try { el.focus({preventScroll: true}); } catch (_e) { try { el.focus(); } catch (_e2) {} }
+            try { el.scrollIntoView({block: 'nearest', inline: 'nearest'}); } catch (_e3) {}
+        } catch (_err) {}
+    }, true);
+
     $(document).on('show.bs.dropdown', '.dropdown', function(this: HTMLElement) {
         let toggle = this.querySelector(':scope > button.sd-dropdown') as HTMLElement | null;
         if(!toggle) return;
@@ -2739,9 +2787,9 @@ function bind_sd_dropdown_menus()
         }
         ensure_sd_dropdown_chrome(menu);
         ensure_sd_dropdown_shim();
-        // Park on #navbar: keeps fixed centring out of .sd-content overflow and
-        // out of display:none panels — without unlocking scroller overflow (that
-        // reset scrollTop and clipped the SteamOS sheet).
+        // Park on document.body (not #navbar): iOS traps position:fixed inside
+        // #navbar's overflow:hidden; body park keeps the centred picker hittable.
+        // Do not unlock .sd-content overflow (that reset scrollTop).
         sd_dropdown_park_menu(menu);
         set_sd_dropdown_open(true);
         // Mark current value before paint so value menus do not flash the first row.
@@ -4289,7 +4337,7 @@ function InitWrappers() {
     var sd_open_dropdown_menu = function()
     {
         return document.querySelector(
-            '#navbar .dropdown-menu.sd-dropdown-menu-centered.show, #navbar .dropdown-menu.show'
+            '.dropdown-menu.sd-dropdown-menu-centered.show, #navbar .dropdown-menu.show'
         ) as HTMLElement | null;
     };
 
@@ -4652,8 +4700,11 @@ function InitWrappers() {
         {
             e.preventDefault();
             e.stopPropagation();
-            var zone = open_menu ? 'dropdown' : sd_zone_of(document.activeElement);
-            sd_move_focus(key === 'ArrowDown' ? 1 : -1, zone === 'dropdown' ? 'dropdown' : zone);
+            // Open centred picker: capture-phase handler owns Up/Down (stops Bootstrap
+            // _dataApiKeydownHandler from also stepping — that skipped every other row).
+            if(open_menu) return true;
+            var zone = sd_zone_of(document.activeElement);
+            sd_move_focus(key === 'ArrowDown' ? 1 : -1, zone);
             return true;
         }
         if(key === 'ArrowLeft')

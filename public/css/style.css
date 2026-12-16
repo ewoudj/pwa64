@@ -266,6 +266,12 @@ color: #aaa !important;
     --sd-control: #2b3542;
     --sd-control-border: #3a4656;
     --sd-group: #8b949e;
+    /* Also on :root so body-parked select popups (iOS) keep SteamOS control colours. */
+    --sd-control-idle: #414953; /* ~10% lighter than --sd-row-hover #2c3540 */
+    --sd-control-active-bg: #e8ecf1;
+    --sd-control-active-fg: #12161c;
+    --sd-dropdown-selected-bg: #959da8;
+    --sd-dropdown-selected-fg: #12161c;
 }
 
 #navbar {
@@ -773,14 +779,7 @@ body.touch-joystick-on #div_canvas {
 }
 
 /* Settings controls: square corners; idle = row-hover grey, no border; hover/focus = light/dark invert */
-#navbar {
-    --sd-control-idle: #414953; /* ~10% lighter than --sd-row-hover #2c3540 */
-    --sd-control-active-bg: #e8ecf1;
-    --sd-control-active-fg: #12161c;
-    /* Value-picker current row: mid tone between idle and highlight invert */
-    --sd-dropdown-selected-bg: #959da8;
-    --sd-dropdown-selected-fg: #12161c;
-}
+/* Control colour tokens live on :root (shared with body-parked pickers). */
 .sd-btn {
     appearance: none;
     border: none;
@@ -1015,15 +1014,16 @@ a.sd-btn {
     max-width: min(16rem, 100%);
 }
 
-/* Centered sd-dropdown picker: full-screen shim + modal menu + Cancel */
+/* Centered sd-dropdown picker: full-screen shim + modal menu + Cancel.
+ * Menu + shim park on document.body (not #navbar) so iOS Safari cannot trap
+ * position:fixed inside #navbar's overflow:hidden fixed containing block. */
 #sd-dropdown-shim {
     display: none;
-    /* fixed: absolute inset:0 only covers #navbar's scroll box (~half when scrolled) */
     position: fixed;
     inset: 0;
     width: 100%;
     height: 100%;
-    z-index: 2000;
+    z-index: 3000;
     background: rgba(0, 0, 0, 0.55);
     border: none;
     padding: 0;
@@ -1037,13 +1037,14 @@ a.sd-btn {
     pointer-events: auto;
 }
 #navbar.sd-dropdown-open {
-    /* Lock shell scroll while picker is up. Menus are parked on #navbar so
-       .sd-content can keep overflow:auto (unlocking it reset scrollTop). */
+    /* Lock shell scroll while picker is up; .sd-content keeps overflow:auto. */
     overflow: hidden;
 }
+body.sd-dropdown-open #sd-dropdown-shim,
 #navbar.sd-dropdown-open #sd-dropdown-shim {
     display: block;
 }
+.dropdown-menu.sd-dropdown-menu-centered.show,
 #navbar .dropdown-menu.sd-dropdown-menu-centered.show {
     display: flex !important;
     flex-direction: column;
@@ -1053,8 +1054,8 @@ a.sd-btn {
     right: auto !important;
     bottom: auto !important;
     transform: translate(-50%, -50%) !important;
-    /* Above shim (2000); parked as #navbar child so stacking is reliable. */
-    z-index: 2002 !important;
+    /* Above shim (3000); body-parked so iOS stacking is reliable. */
+    z-index: 3002 !important;
     float: none !important;
     margin: 0 !important;
     min-width: min(18rem, calc(100vw - 2rem));
@@ -1066,10 +1067,12 @@ a.sd-btn {
     border: none;
     border-radius: 0;
     box-shadow: none;
-    /* Keep above the shim in the same stacking context; take touches. */
     pointer-events: auto;
     -webkit-transform: translate(-50%, -50%) !important;
+    color: var(--sd-text);
+    color-scheme: dark;
 }
+.dropdown-menu.sd-dropdown-menu-centered .sd-dropdown-menu-body,
 #navbar .dropdown-menu.sd-dropdown-menu-centered .sd-dropdown-menu-body {
     flex: 1 1 auto;
     overflow-x: hidden;
@@ -1081,6 +1084,7 @@ a.sd-btn {
     pointer-events: auto;
     max-height: min(55vh, 22rem);
 }
+.dropdown-menu.sd-dropdown-menu-centered .dropdown-item,
 #navbar .dropdown-menu.sd-dropdown-menu-centered .dropdown-item {
     /* Slightly taller hit targets than Bootstrap's .25rem vertical pad */
     padding-top: 0.5rem;
@@ -1102,10 +1106,14 @@ a.sd-btn {
  */
 #navbar .dropdown-item.sd-selected,
 #navbar .dropdown-item[aria-selected="true"],
+.dropdown-menu.sd-dropdown-menu-centered .dropdown-item.sd-selected,
+.dropdown-menu.sd-dropdown-menu-centered .dropdown-item[aria-selected="true"],
 #navbar .dropdown-menu.sd-dropdown-menu-centered .dropdown-item.sd-selected,
 #navbar .dropdown-menu.sd-dropdown-menu-centered .dropdown-item[aria-selected="true"],
 [data-theme="dark"] #navbar .dropdown-item.sd-selected,
 [data-theme="dark"] #navbar .dropdown-item[aria-selected="true"],
+[data-theme="dark"] .dropdown-menu.sd-dropdown-menu-centered .dropdown-item.sd-selected,
+[data-theme="dark"] .dropdown-menu.sd-dropdown-menu-centered .dropdown-item[aria-selected="true"],
 [data-theme="dark"] #navbar .dropdown-menu.sd-dropdown-menu-centered .dropdown-item.sd-selected,
 [data-theme="dark"] #navbar .dropdown-menu.sd-dropdown-menu-centered .dropdown-item[aria-selected="true"] {
     background-color: var(--sd-dropdown-selected-bg);
@@ -1146,6 +1154,7 @@ a.sd-btn {
     background-color: var(--sd-control-active-bg);
     color: var(--sd-control-active-fg);
 }
+.dropdown-menu.sd-dropdown-menu-centered .sd-dropdown-cancel-sep,
 #navbar .dropdown-menu.sd-dropdown-menu-centered .sd-dropdown-cancel-sep {
     flex: 0 0 auto;
     height: 0;
@@ -1153,11 +1162,33 @@ a.sd-btn {
     border-top: 1px solid #000;
     opacity: 1;
 }
+.dropdown-menu.sd-dropdown-menu-centered .sd-dropdown-cancel,
 #navbar .dropdown-menu.sd-dropdown-menu-centered .sd-dropdown-cancel {
     /* Match other .dropdown-item height / padding / alignment */
     flex: 0 0 auto;
     text-align: left;
     font-weight: inherit;
+}
+/* Body-parked picker: selected + hover/focus invert (same tokens as #navbar rules). */
+.dropdown-menu.sd-dropdown-menu-centered .dropdown-item.sd-selected:hover,
+.dropdown-menu.sd-dropdown-menu-centered .dropdown-item.sd-selected:focus,
+.dropdown-menu.sd-dropdown-menu-centered .dropdown-item.sd-selected:focus-visible,
+.dropdown-menu.sd-dropdown-menu-centered .dropdown-item.sd-selected:active,
+.dropdown-menu.sd-dropdown-menu-centered .dropdown-item[aria-selected="true"]:hover,
+.dropdown-menu.sd-dropdown-menu-centered .dropdown-item[aria-selected="true"]:focus,
+.dropdown-menu.sd-dropdown-menu-centered .dropdown-item[aria-selected="true"]:focus-visible,
+.dropdown-menu.sd-dropdown-menu-centered .dropdown-item[aria-selected="true"]:active {
+    background-color: var(--sd-control-active-bg);
+    color: var(--sd-control-active-fg);
+}
+.dropdown-menu.sd-dropdown-menu-centered .dropdown-item:hover,
+.dropdown-menu.sd-dropdown-menu-centered .dropdown-item:focus,
+.dropdown-menu.sd-dropdown-menu-centered .dropdown-item:focus-visible,
+.dropdown-menu.sd-dropdown-menu-centered .dropdown-item:active {
+    background-color: var(--sd-control-active-bg);
+    color: var(--sd-control-active-fg);
+    outline: none;
+    box-shadow: none;
 }
 
 /* SteamOS-like switches */
