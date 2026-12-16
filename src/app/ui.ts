@@ -2544,6 +2544,23 @@ function sd_dropdown_host(): HTMLElement
     return document.getElementById('navbar') || document.body;
 }
 
+/** Menus reparented to #navbar while open (escape .sd-content overflow / hidden panels). */
+const sd_dropdown_menu_home = new WeakMap<HTMLElement, HTMLElement>();
+
+function sd_dropdown_park_menu(menu: HTMLElement)
+{
+    if(menu.parentElement === sd_dropdown_host()) return;
+    if(menu.parentElement) sd_dropdown_menu_home.set(menu, menu.parentElement);
+    sd_dropdown_host().appendChild(menu);
+}
+
+function sd_dropdown_restore_menu(menu: HTMLElement)
+{
+    let home = sd_dropdown_menu_home.get(menu);
+    if(home && menu.parentElement !== home) home.appendChild(menu);
+    sd_dropdown_menu_home.delete(menu);
+}
+
 function sd_dropdown_menu_for_toggle(toggle: HTMLElement): HTMLElement | null
 {
     if(toggle.id)
@@ -2593,12 +2610,26 @@ function set_sd_dropdown_open(open: boolean)
 
 function hide_open_sd_dropdowns()
 {
-    document.querySelectorAll('.sd-dropdown[aria-expanded="true"]').forEach(function(toggle: any) {
-        try { $(toggle).dropdown('hide'); } catch (err: any) {
-            toggle.setAttribute('aria-expanded', 'false');
-            let menu = sd_dropdown_menu_for_toggle(toggle);
-            if(menu) menu.classList.remove('show');
+    // Collect first — Bootstrap hide / restore mutates the tree mid-loop.
+    let toggles = Array.prototype.slice.call(
+        document.querySelectorAll('.sd-dropdown[aria-expanded="true"], .dropdown.show > .sd-dropdown')
+    ) as HTMLElement[];
+    toggles.forEach(function(toggle: any) {
+        let menu = sd_dropdown_menu_for_toggle(toggle);
+        try { $(toggle).dropdown('hide'); } catch (err: any) {}
+        toggle.setAttribute('aria-expanded', 'false');
+        let drop = toggle.closest ? toggle.closest('.dropdown') : null;
+        if(drop) drop.classList.remove('show');
+        if(menu)
+        {
+            menu.classList.remove('show');
+            sd_dropdown_restore_menu(menu);
         }
+    });
+    // Orphan parked menus (Bootstrap hide no-op when .show already cleared).
+    document.querySelectorAll('#navbar > .dropdown-menu.sd-dropdown-menu-centered').forEach(function(menu: any) {
+        menu.classList.remove('show');
+        sd_dropdown_restore_menu(menu);
     });
     // Cancel/shim dismiss must drop the overlay even if Bootstrap leave aria-expanded briefly.
     set_sd_dropdown_open(false);
@@ -2667,6 +2698,23 @@ function ensure_sd_dropdown_chrome(menu: HTMLElement)
     }
     menu.appendChild(sep);
     menu.appendChild(cancel);
+
+    // Parked menus sit outside .dropdown, so Bootstrap's document clearMenus treats
+    // item taps as "outside" and can race the row handlers. Stop the bubble here;
+    // real rows still run (this is the menu host) and we hide after a pick.
+    if(!(menu as any)._sd_dropdown_park_clicks)
+    {
+        (menu as any)._sd_dropdown_park_clicks = true;
+        menu.addEventListener('click', function(e: any) {
+            e.stopPropagation();
+            let t = e.target as Element | null;
+            if(!t || !t.closest) return;
+            let item = t.closest('a.dropdown-item, button.dropdown-item') as HTMLElement | null;
+            if(!item || item.classList.contains('sd-dropdown-cancel')) return;
+            // Let jQuery delegated handlers on this menu run first, then dismiss.
+            setTimeout(function() { hide_open_sd_dropdowns(); }, 0);
+        });
+    }
 }
 
 let sd_dropdown_menus_bound = false;
@@ -2691,9 +2739,10 @@ function bind_sd_dropdown_menus()
         }
         ensure_sd_dropdown_chrome(menu);
         ensure_sd_dropdown_shim();
-        // Keep menu under .dropdown (do not reparent): jQuery delegated item clicks
-        // and Bootstrap contains() checks require it. CSS unlocks .sd-content overflow
-        // while open so iOS does not trap position:fixed inside the scroller.
+        // Park on #navbar: keeps fixed centring out of .sd-content overflow and
+        // out of display:none panels — without unlocking scroller overflow (that
+        // reset scrollTop and clipped the SteamOS sheet).
+        sd_dropdown_park_menu(menu);
         set_sd_dropdown_open(true);
         // Mark current value before paint so value menus do not flash the first row.
         sd_dropdown_mark_current_value(menu, toggle);
@@ -2702,15 +2751,19 @@ function bind_sd_dropdown_menus()
     $(document).on('shown.bs.dropdown', '.dropdown', function(this: HTMLElement) {
         let toggle = this.querySelector(':scope > button.sd-dropdown') as HTMLElement | null;
         if(!toggle) return;
+        // Menu may already be parked on #navbar (no longer :scope child of .dropdown).
         let menu = sd_dropdown_menu_for_toggle(toggle);
         if(!menu) return;
         // Re-mark in case live items changed between show and shown.
         let selected = sd_dropdown_mark_current_value(menu, toggle);
-        // iOS: programmatic focus after open suppresses the next tap on items / Cancel.
-        if(('ontouchstart' in window) || (navigator.maxTouchPoints > 0))
+        // Touch: programmatic focus after open suppresses the next tap on items.
+        // Use pointer:coarse — MacBooks report maxTouchPoints > 0 for the trackpad.
+        let coarse = false;
+        try { coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e0: any) {}
+        if(coarse)
         {
             if(selected) {
-                try { selected.scrollIntoView({block: 'nearest'}); } catch (e0: any) {}
+                try { selected.scrollIntoView({block: 'nearest'}); } catch (e1: any) {}
             }
             return;
         }
@@ -2754,12 +2807,15 @@ function bind_sd_dropdown_menus()
     $(document).on('hidden.bs.dropdown', '.dropdown', function(this: HTMLElement) {
         let toggle = this.querySelector(':scope > button.sd-dropdown') as HTMLElement | null;
         if(!toggle) return;
+        let menu = sd_dropdown_menu_for_toggle(toggle);
+        if(menu) sd_dropdown_restore_menu(menu);
         if(!document.querySelector('.sd-dropdown[aria-expanded="true"], .dropdown-menu.sd-dropdown-menu-centered.show'))
             set_sd_dropdown_open(false);
         // Return focus to the control so hover-parity styles stay on the same affordance.
         // Skip on touch — focus after dismiss can eat the next settings tap on iOS.
-        if(typeof is_settings_menu_open === 'function' && is_settings_menu_open() &&
-           !('ontouchstart' in window) && !(navigator.maxTouchPoints > 0))
+        let coarse = false;
+        try { coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches; } catch (e0: any) {}
+        if(typeof is_settings_menu_open === 'function' && is_settings_menu_open() && !coarse)
         {
             try { toggle.focus({preventScroll: true}); } catch (e: any) { try { toggle.focus(); } catch (e2: any) {} }
         }

@@ -1037,25 +1037,9 @@ a.sd-btn {
     pointer-events: auto;
 }
 #navbar.sd-dropdown-open {
-    /* Lock shell scroll while picker is up; children must NOT stay overflow:auto
-       or iOS traps position:fixed menus inside the scroller (dark shim, dead hits). */
+    /* Lock shell scroll while picker is up. Menus are parked on #navbar so
+       .sd-content can keep overflow:auto (unlocking it reset scrollTop). */
     overflow: hidden;
-}
-/* Only unlock settings column scrollers — keep .sd-dropdown-menu-body scrollable. */
-#navbar.sd-dropdown-open .sd-content,
-#navbar.sd-dropdown-open .sd-sidebar {
-    overflow: visible !important;
-    -webkit-overflow-scrolling: auto;
-    touch-action: auto;
-}
-/*
- * Elevate the open .dropdown so its fixed menu shares #navbar's stacking
- * context above the shim (z-index 2000). Without this, a scroller ancestor
- * can leave the menu under the dark shroud on iOS.
- */
-#navbar.sd-dropdown-open .dropdown.show {
-    position: relative;
-    z-index: 2002;
 }
 #navbar.sd-dropdown-open #sd-dropdown-shim {
     display: block;
@@ -1069,7 +1053,8 @@ a.sd-btn {
     right: auto !important;
     bottom: auto !important;
     transform: translate(-50%, -50%) !important;
-    z-index: 2001 !important;
+    /* Above shim (2000); parked as #navbar child so stacking is reliable. */
+    z-index: 2002 !important;
     float: none !important;
     margin: 0 !important;
     min-width: min(18rem, calc(100vw - 2rem));
