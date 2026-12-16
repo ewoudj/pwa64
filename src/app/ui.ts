@@ -2551,6 +2551,33 @@ function sd_dropdown_host(): HTMLElement
 /** Menus reparented to body while open (escape #navbar overflow / hidden panels). */
 const sd_dropdown_menu_home = new WeakMap<HTMLElement, HTMLElement>();
 
+/** Direct-child lookup without :scope (WebKit / older Safari querySelector quirks). */
+function sd_direct_child_by_class(parent: Element, className: string): HTMLElement | null
+{
+    for(let i = 0; i < parent.children.length; i++)
+    {
+        let el = parent.children[i] as HTMLElement;
+        if(el.classList && el.classList.contains(className)) return el;
+    }
+    return null;
+}
+
+function sd_dropdown_toggle_in(dropdown: Element): HTMLElement | null
+{
+    for(let i = 0; i < dropdown.children.length; i++)
+    {
+        let el = dropdown.children[i] as HTMLElement;
+        if(el.tagName === 'BUTTON' && el.classList.contains('sd-dropdown'))
+            return el;
+    }
+    return dropdown.querySelector('button.sd-dropdown') as HTMLElement | null;
+}
+
+function sd_dropdown_menu_in(dropdown: Element): HTMLElement | null
+{
+    return sd_direct_child_by_class(dropdown, 'dropdown-menu');
+}
+
 function sd_dropdown_park_menu(menu: HTMLElement)
 {
     if(menu.parentElement === sd_dropdown_host()) return;
@@ -2565,6 +2592,38 @@ function sd_dropdown_restore_menu(menu: HTMLElement)
     sd_dropdown_menu_home.delete(menu);
 }
 
+/** Strip Popper / Bootstrap inline placement so centred CSS wins on every engine. */
+function sd_dropdown_clear_placement(menu: HTMLElement)
+{
+    menu.style.removeProperty('position');
+    menu.style.removeProperty('top');
+    menu.style.removeProperty('left');
+    menu.style.removeProperty('right');
+    menu.style.removeProperty('bottom');
+    menu.style.removeProperty('transform');
+    menu.style.removeProperty('-webkit-transform');
+    menu.style.removeProperty('will-change');
+    menu.removeAttribute('x-placement');
+}
+
+function sd_dropdown_kill_popper(toggle: HTMLElement)
+{
+    try
+    {
+        let inst = $(toggle).data('bs.dropdown');
+        if(inst && inst._popper)
+        {
+            try { inst._popper.destroy(); } catch (_e) {}
+            inst._popper = null;
+        }
+        // Force static display even if an earlier instance cached "dynamic".
+        if(inst && inst._config) inst._config.display = 'static';
+    }
+    catch (_e2) {}
+    toggle.setAttribute('data-display', 'static');
+    try { $(toggle).removeData('display'); } catch (_e3) {}
+}
+
 function sd_dropdown_menu_for_toggle(toggle: HTMLElement): HTMLElement | null
 {
     if(toggle.id)
@@ -2575,8 +2634,8 @@ function sd_dropdown_menu_for_toggle(toggle: HTMLElement): HTMLElement | null
         if(byLabel) return byLabel;
     }
     let parentMenu = toggle.parentElement &&
-        toggle.parentElement.querySelector(':scope > .dropdown-menu');
-    if(parentMenu) return parentMenu as HTMLElement;
+        sd_dropdown_menu_in(toggle.parentElement);
+    if(parentMenu) return parentMenu;
     let open = document.querySelector('.dropdown-menu.sd-dropdown-menu-centered.show');
     return open as HTMLElement | null;
 }
@@ -2651,7 +2710,7 @@ function hide_open_sd_dropdowns()
 function ensure_sd_dropdown_chrome(menu: HTMLElement)
 {
     menu.classList.add('sd-dropdown-menu-centered');
-    let body = menu.querySelector(':scope > .sd-dropdown-menu-body') as HTMLElement | null;
+    let body = sd_direct_child_by_class(menu, 'sd-dropdown-menu-body');
     if(!body)
     {
         body = document.createElement('div');
@@ -2689,8 +2748,8 @@ function ensure_sd_dropdown_chrome(menu: HTMLElement)
         for(let i = 0; i < stray.length; i++) body.appendChild(stray[i]);
     }
 
-    let sep = menu.querySelector(':scope > .sd-dropdown-cancel-sep') as HTMLElement | null;
-    let cancel = menu.querySelector(':scope > .sd-dropdown-cancel') as HTMLElement | null;
+    let sep = sd_direct_child_by_class(menu, 'sd-dropdown-cancel-sep');
+    let cancel = sd_direct_child_by_class(menu, 'sd-dropdown-cancel') as HTMLAnchorElement | null;
     if(!sep)
     {
         sep = document.createElement('div');
@@ -2738,7 +2797,7 @@ function bind_sd_dropdown_menus()
     ensure_sd_dropdown_shim();
 
     document.querySelectorAll('button.sd-dropdown[data-toggle="dropdown"]').forEach(function(toggle: any) {
-        toggle.setAttribute('data-display', 'static');
+        sd_dropdown_kill_popper(toggle);
     });
 
     // Capture before Bootstrap's document keydown.bs.dropdown.data-api (ArrowUp/Down
@@ -2777,37 +2836,48 @@ function bind_sd_dropdown_menus()
     }, true);
 
     $(document).on('show.bs.dropdown', '.dropdown', function(this: HTMLElement) {
-        let toggle = this.querySelector(':scope > button.sd-dropdown') as HTMLElement | null;
+        let toggle = sd_dropdown_toggle_in(this);
         if(!toggle) return;
-        let menu = this.querySelector(':scope > .dropdown-menu') as HTMLElement | null;
+        // Prefer direct child; if already body-parked (restore raced), resolve via toggle.
+        let menu = sd_dropdown_menu_in(this) || sd_dropdown_menu_for_toggle(toggle);
         if(!menu) return;
         if(toggle.id === 'button_port1' || toggle.id === 'button_port2')
         {
             try { sync_gamepad_port_menus(); } catch (e: any) {}
         }
+        sd_dropdown_kill_popper(toggle);
         ensure_sd_dropdown_chrome(menu);
         ensure_sd_dropdown_shim();
         // Park on document.body (not #navbar): iOS traps position:fixed inside
         // #navbar's overflow:hidden; body park keeps the centred picker hittable.
         // Do not unlock .sd-content overflow (that reset scrollTop).
         sd_dropdown_park_menu(menu);
+        sd_dropdown_clear_placement(menu);
         set_sd_dropdown_open(true);
         // Mark current value before paint so value menus do not flash the first row.
         sd_dropdown_mark_current_value(menu, toggle);
     });
 
     $(document).on('shown.bs.dropdown', '.dropdown', function(this: HTMLElement) {
-        let toggle = this.querySelector(':scope > button.sd-dropdown') as HTMLElement | null;
+        let toggle = sd_dropdown_toggle_in(this);
         if(!toggle) return;
-        // Menu may already be parked on #navbar (no longer :scope child of .dropdown).
+        // Menu may already be parked on body (no longer a child of .dropdown).
         let menu = sd_dropdown_menu_for_toggle(toggle);
         if(!menu) return;
+        // Re-assert custom chrome after Bootstrap/Popper touch the menu.
+        sd_dropdown_kill_popper(toggle);
+        ensure_sd_dropdown_chrome(menu);
+        sd_dropdown_park_menu(menu);
+        sd_dropdown_clear_placement(menu);
+        set_sd_dropdown_open(true);
         // Re-mark in case live items changed between show and shown.
         let selected = sd_dropdown_mark_current_value(menu, toggle);
         // Touch: programmatic focus after open suppresses the next tap on items.
         // Use pointer:coarse — MacBooks report maxTouchPoints > 0 for the trackpad.
+        // Also treat iOS-like UAs as coarse even when matchMedia lies in desktop DevTools.
         let coarse = false;
         try { coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e0: any) {}
+        if(!coarse && is_ios_like_device()) coarse = true;
         if(coarse)
         {
             if(selected) {
@@ -2840,7 +2910,7 @@ function bind_sd_dropdown_menus()
     });
 
     $(document).on('hide.bs.dropdown', '.dropdown', function(this: HTMLElement) {
-        let toggle = this.querySelector(':scope > button.sd-dropdown') as HTMLElement | null;
+        let toggle = sd_dropdown_toggle_in(this);
         if(!toggle) return;
         let menu = sd_dropdown_menu_for_toggle(toggle);
         if(menu) sd_dropdown_clear_selected(menu);
@@ -2853,7 +2923,7 @@ function bind_sd_dropdown_menus()
 
     // Escape / outside Bootstrap clear already hide; keep shim in sync if class stuck.
     $(document).on('hidden.bs.dropdown', '.dropdown', function(this: HTMLElement) {
-        let toggle = this.querySelector(':scope > button.sd-dropdown') as HTMLElement | null;
+        let toggle = sd_dropdown_toggle_in(this);
         if(!toggle) return;
         let menu = sd_dropdown_menu_for_toggle(toggle);
         if(menu) sd_dropdown_restore_menu(menu);
@@ -2863,6 +2933,7 @@ function bind_sd_dropdown_menus()
         // Skip on touch — focus after dismiss can eat the next settings tap on iOS.
         let coarse = false;
         try { coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches; } catch (e0: any) {}
+        if(!coarse && is_ios_like_device()) coarse = true;
         if(typeof is_settings_menu_open === 'function' && is_settings_menu_open() && !coarse)
         {
             try { toggle.focus({preventScroll: true}); } catch (e: any) { try { toggle.focus(); } catch (e2: any) {} }
@@ -3318,6 +3389,10 @@ function restore_manual_state(port: any)
 
 
 function InitWrappers() {
+    // Bind centred pickers before any later init that might throw on iOS —
+    // otherwise Bootstrap falls back to under-button absolute menus with no shim.
+    try { bind_sd_dropdown_menus(); } catch (_bindEarly: any) {}
+
     wasm_loadfile = Module.cwrap('wasm_loadFile', 'string', ['string', 'array', 'number','number']);
     wasm_key = Module.cwrap('wasm_key', 'undefined', ['number', 'number', 'number']);
     wasm_toggleFullscreen = Module.cwrap('wasm_toggleFullscreen', 'undefined');
@@ -6761,7 +6836,7 @@ $('#choose_vic_rev a').click(function ()
         apply_port2_choice(port2, { requestLock: false, persist: false });
     };
     try { try_restore_gamepad_ports(); } catch (e: any) {}
-    bind_sd_dropdown_menus();
+    try { bind_sd_dropdown_menus(); } catch (_bindLate: any) {}
 
     // Touch layout swap updates Controllers help text; Port labels stay fixed.
     touch_swap_move_button_switch = document.getElementById('touch_swap_move_button');
