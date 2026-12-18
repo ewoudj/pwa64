@@ -4730,7 +4730,12 @@ function InitWrappers() {
     is_settings_text_field_active = function()
     {
         var el = document.activeElement as any;
-        if(!el || !el.closest || !el.closest('#navbar')) return false;
+        if(!el || !el.closest) return false;
+        // Search / filters live in #navbar. Define-the-action and other editors
+        // are Bootstrap modals outside #navbar while menu-panel-open stays set —
+        // without recognising .modal.show, handle_settings_keydown preventDefaults
+        // every key (caret blinks, typing does nothing).
+        if(!el.closest('#navbar') && !el.closest('.modal.show')) return false;
         var tag = (el.tagName || '').toLowerCase();
         if(tag === 'textarea') return true;
         if(tag !== 'input') return false;
