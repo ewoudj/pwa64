@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.18.1",
-  "released_at": "2026-12-18T21:33:24.000Z",
-  "notes": "Cartridge button press/release for Action Buttons (Freeze/Reset)."
+  "ui_version": "v26.12.18.2",
+  "released_at": "2026-12-18T21:47:07.000Z",
+  "notes": "Stop action-script example clipboard alerts."
 }

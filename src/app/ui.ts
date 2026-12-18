@@ -8503,12 +8503,3 @@ add_pencil_support = (element: any) => {
     });
 }
 
-
-function copy_to_clipboard(element: any) {
-    var textToCopy = element.innerText;
-    navigator.clipboard.writeText(textToCopy).then(function() {
-        alert(`Copied to clipboard: ${textToCopy}`);
-    }, function(err: any) {
-        console.error(err);
-    });
-}
