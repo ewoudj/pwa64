@@ -3458,6 +3458,16 @@ function InitWrappers() {
     try {
         wasm_detach_cartridge = Module.cwrap('wasm_detach_cartridge', 'undefined');
     } catch (e: any) { wasm_detach_cartridge = null; }
+    try {
+        wasm_press_cartridge_button = (typeof Module['_wasm_press_cartridge_button'] === 'function')
+            ? Module.cwrap('wasm_press_cartridge_button', 'undefined', ['number'])
+            : null;
+    } catch (e: any) { wasm_press_cartridge_button = null; }
+    try {
+        wasm_release_cartridge_button = (typeof Module['_wasm_release_cartridge_button'] === 'function')
+            ? Module.cwrap('wasm_release_cartridge_button', 'undefined', ['number'])
+            : null;
+    } catch (e: any) { wasm_release_cartridge_button = null; }
 
     const drive_loudness_slider = document.getElementById('drive_loudness_slider');
     set_drive_loudness = (new_volume: any)=>{
@@ -7420,7 +7430,7 @@ $('#choose_vic_rev a').click(function ()
             $('#add_timer_action a').click(on_add_action);
             
             //system action
-            var list_actions=['toggle_run','take_snapshot', 'restore_last_snapshot', 'swap_joystick', 'keyboard', 'fullscreen','menubar', 'pause', 'run', 'clipboard_paste', 'datasette_play','datasette_stop','datasette_rewind','toggle_action_buttons'];
+            var list_actions=['toggle_run','take_snapshot', 'restore_last_snapshot', 'swap_joystick', 'keyboard', 'fullscreen','menubar', 'pause', 'run', 'clipboard_paste', 'datasette_play','datasette_stop','datasette_rewind','cartButton1','cartButton2','pressCartButton1','releaseCartButton1','pressCartButton2','releaseCartButton2','toggle_action_buttons'];
             html_action_list='';
             list_actions.forEach((element: any) => {
                 html_action_list +='<a class="dropdown-item" href="#">'+element+'</a>';
@@ -7575,6 +7585,9 @@ release_key('ControlLeft');`;
                 'take_snapshot', 'keyboard', 'menubar', 'clipboard_paste',
                 'fullscreen', 'restore_last_snapshot', 'swap_joystick',
                 'datasette_play', 'datasette_stop', 'datasette_rewind',
+                'cartButton1', 'cartButton2',
+                'pressCartButton1', 'releaseCartButton1',
+                'pressCartButton2', 'releaseCartButton2',
                 'await_action_button_released', 'toggle_action_buttons', '}'
             ];
 

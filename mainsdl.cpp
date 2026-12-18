@@ -1262,6 +1262,19 @@ extern "C" void wasm_detach_cartridge()
   wrapper->emu->c64.hardReset();
 }
 
+extern "C" void wasm_press_cartridge_button(int nr)
+{
+  // Core ExpansionPort::pressButton asserts nr == 1 || nr == 2.
+  if (nr != 1 && nr != 2) return;
+  wrapper->emu->put(CMD_CRT_BUTTON_PRESS, (i64)nr);
+}
+
+extern "C" void wasm_release_cartridge_button(int nr)
+{
+  if (nr != 1 && nr != 2) return;
+  wrapper->emu->put(CMD_CRT_BUTTON_RELEASE, (i64)nr);
+}
+
 extern "C" void wasm_soft_reset()
 {
   wrapper->emu->c64.softReset();

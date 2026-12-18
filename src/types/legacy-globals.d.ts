@@ -306,6 +306,8 @@ declare var wasm_eject_disk: any;
 declare var wasm_eject_tape: any;
 declare var wasm_has_tape: any;
 declare var wasm_detach_cartridge: any;
+declare var wasm_press_cartridge_button: any;
+declare var wasm_release_cartridge_button: any;
 declare var wasm_expansion_port_info: any;
 declare var wasm_export_disk: any;
 declare var wasm_get_config: any;

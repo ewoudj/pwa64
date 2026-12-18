@@ -286,6 +286,38 @@ async function execute_single_action(cmd: any, execute: any=true, execution_id: 
             wasm_rewind();
         }
     }
+    else if(cmd == 'cartButton1' || cmd == 'cartButton2')
+    {
+        if(execute)
+        {
+            const nr = cmd === 'cartButton1' ? 1 : 2;
+            if(typeof wasm_press_cartridge_button === 'function')
+            {
+                wasm_press_cartridge_button(nr);
+                await sleep(100);
+                if(typeof wasm_release_cartridge_button === 'function')
+                    wasm_release_cartridge_button(nr);
+            }
+        }
+    }
+    else if(cmd == 'pressCartButton1' || cmd == 'pressCartButton2')
+    {
+        if(execute)
+        {
+            const nr = cmd === 'pressCartButton1' ? 1 : 2;
+            if(typeof wasm_press_cartridge_button === 'function')
+                wasm_press_cartridge_button(nr);
+        }
+    }
+    else if(cmd == 'releaseCartButton1' || cmd == 'releaseCartButton2')
+    {
+        if(execute)
+        {
+            const nr = cmd === 'releaseCartButton1' ? 1 : 2;
+            if(typeof wasm_release_cartridge_button === 'function')
+                wasm_release_cartridge_button(nr);
+        }
+    }
     else if(cmd == 'clipboard_paste')
     {
         if(execute)

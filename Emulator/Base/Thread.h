@@ -17,6 +17,8 @@
 #include "CoreComponent.h"
 #include "Chrono.h"
 #include "Wakeable.h"
+#include <atomic>
+#include <thread>
 
 namespace vc64 {
 
