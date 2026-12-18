@@ -19,8 +19,9 @@ namespace vc64 {
 void
 Keyboard::_didReset(bool hard)
 {
-    // Reset the keyboard matrix
-    releaseAll();
+    // Soft reset leaves held keys down (matches real hardware). Hard reset
+    // clears the matrix so no key stays stuck after a full power-cycle reset.
+    if (hard) releaseAll();
 }
 
 void

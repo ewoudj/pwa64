@@ -79,6 +79,10 @@ public:
     template <class T>
     void serialize(T& worker)
     {
+        // Soft reset must keep physically held keys (e.g. Run/Stop + cart reset
+        // on Final Cartridge III). Hard reset clears the matrix.
+        if (isSoftResetter(worker)) return;
+
         worker
 
         << kbMatrixRow

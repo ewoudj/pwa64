@@ -1266,13 +1266,17 @@ extern "C" void wasm_press_cartridge_button(int nr)
 {
   // Core ExpansionPort::pressButton asserts nr == 1 || nr == 2.
   if (nr != 1 && nr != 2) return;
+  // Process immediately so soft-reset carts (e.g. FC3 Reset) see currently
+  // held keys such as Run/Stop in the same host turn as press_key().
   wrapper->emu->put(CMD_CRT_BUTTON_PRESS, (i64)nr);
+  wrapper->emu->emu->update();
 }
 
 extern "C" void wasm_release_cartridge_button(int nr)
 {
   if (nr != 1 && nr != 2) return;
   wrapper->emu->put(CMD_CRT_BUTTON_RELEASE, (i64)nr);
+  wrapper->emu->emu->update();
 }
 
 extern "C" void wasm_soft_reset()

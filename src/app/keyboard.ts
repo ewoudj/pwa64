@@ -534,6 +534,9 @@ draggable="false">
     //touch events left/right area of virtual keyboard is still propagated
     document.getElementById("divKeyboardRows").addEventListener("touchstart",(e: any) =>e.stopPropagation());
 
+    // Run/Stop latches for a few seconds so one-finger hold+cart-reset (FC3) works:
+    // tap Run/Stop, then tap an Action Button without keeping a finger on the key.
+    var runstop_latch_timer = null;
 
     keymap.forEach((row: any) => {
         row.forEach((keydef: any) => {
@@ -673,13 +676,16 @@ draggable="false">
                     }
                     else if(keydef.c == 'runStop')
                     {
+                        // Timed latch: keep matrix key down after finger-up so cart
+                        // reset (or another Action Button) can run while Run/Stop is held.
                         $("#button_"+keydef.c).attr("style", "background-color: var(--red) !important");
-                    
-                        setTimeout(() => {
+                        if(runstop_latch_timer != null)
+                            clearTimeout(runstop_latch_timer);
+                        runstop_latch_timer = setTimeout(() => {
+                            runstop_latch_timer = null;
                             wasm_schedule_key(c64code[0], c64code[1], 0, 1);
                             $("#button_"+keydef.c).attr("style", "");
                         }, 1000*4);
-                    
                     }
                     else
                     {
@@ -694,7 +700,8 @@ draggable="false">
                 if( keydef.c == 'hide_keyboard' || keydef.c == 'shiftlock' ||
                     keydef.c == 'ShiftLeft' || keydef.c == 'rightShift' ||
                     keydef.c == 'ControlLeft' ||
-                    keydef.c == 'commodore' || 
+                    keydef.c == 'commodore' ||
+                    keydef.c == 'runStop' ||
                     keydef.c == 'uppercase' || keydef.c == 'lowercase' 
                 )
                 {}

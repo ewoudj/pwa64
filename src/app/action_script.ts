@@ -293,8 +293,11 @@ async function execute_single_action(cmd: any, execute: any=true, execution_id: 
             const nr = cmd === 'cartButton1' ? 1 : 2;
             if(typeof wasm_press_cartridge_button === 'function')
             {
+                // Pulse: press processes immediately (WASM update). Keep down
+                // briefly so soft-reset carts (FC3) can sample held keys such as
+                // Run/Stop during early boot before releaseCart / releaserunStop.
                 wasm_press_cartridge_button(nr);
-                await sleep(100);
+                await sleep(200);
                 if(typeof wasm_release_cartridge_button === 'function')
                     wasm_release_cartridge_button(nr);
             }

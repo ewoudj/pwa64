@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.18.3",
-  "released_at": "2026-12-18T22:08:36.000Z",
-  "notes": "Fix Action button text field typing while Settings is open."
+  "ui_version": "v26.12.18.4",
+  "released_at": "2026-12-18T23:02:20.000Z",
+  "notes": "FC3 hold Run/Stop + cart reset; soft reset keeps held keys."
 }

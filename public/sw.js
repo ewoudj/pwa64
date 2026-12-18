@@ -1,8 +1,8 @@
 const url_root_path= self.location.pathname.replace("/sw.js","");
 const core_version  = '5.1.3'; //has to be the same as the version in Emulator/config.h
-const ui_version = 'v26.12.18.3'+url_root_path.replace("/","_");
-const ui_released_at = "2026-12-18T22:08:36.000Z";
-const ui_release_notes = "Fix Action button text field typing while Settings is open.";
+const ui_version = 'v26.12.18.4'+url_root_path.replace("/","_");
+const ui_released_at = "2026-12-18T23:02:20.000Z";
+const ui_release_notes = "FC3 hold Run/Stop + cart reset; soft reset keeps held keys.";
 const needs_shared_array_buffer=false; //true when it runs in separat worker thread
 const cache_name = `${core_version}@${ui_version}`;
 const settings_cache = 'settings';
