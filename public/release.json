@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.18.4",
-  "released_at": "2026-12-18T23:02:20.000Z",
-  "notes": "FC3 hold Run/Stop + cart reset; soft reset keeps held keys."
+  "ui_version": "v26.12.19.1",
+  "released_at": "2026-12-18T23:30:42.000Z",
+  "notes": "Fix action-sequence CM6 autocomplete so full scripts (press…=>…=>release…) work."
 }

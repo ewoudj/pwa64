@@ -7598,7 +7598,8 @@ release_key('ControlLeft');`;
 
             // Suggests => separator right after a complete action-sequence command
             _cm6_actionSeqSepCompletion = (context: any) => {
-                const word = context.matchBefore(/[^\(s: any) =>]+/);
+                // Token = non-whitespace chars excluding the => separator (/[^\s=>]+/).
+                const word = context.matchBefore(/[^\s=>]+/);
                 if (!word) return null;
                 const w = word.text;
                 const keyNames = typeof key_translation_map !== 'undefined'
@@ -7630,7 +7631,7 @@ release_key('ControlLeft');`;
                     };
                 }
 
-                const word = context.matchBefore(/[^\(s: any) =>]*/);
+                const word = context.matchBefore(/[^\s=>]*/);
                 if (!word || (word.from === word.to && !context.explicit)) return null;
 
                 const keyNames = typeof key_translation_map !== 'undefined'
@@ -7672,7 +7673,7 @@ release_key('ControlLeft');`;
                                            detail: `port${port} ${dir} ${state ? 'press' : 'release'}` });
                         }
 
-                return { from: word.from, options, validFor: /^[^\(s: any) =>]*$/ };
+                return { from: word.from, options, validFor: /^[^\s=>]*$/ };
             };
 
             // app dark syntax token highlight style
