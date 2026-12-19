@@ -1075,7 +1075,7 @@
             <li><b class="select-all">loop5{j2fire1=>120ms=>j2fire0=>90ms}</b>&nbsp;which will fire five times</li>
             <li>or a literal action enclosed in single quotes, e.g. <b class="select-all">'load"$",8'</b></li>
             <li>or key combinations, e.g. Ctrl+W &nbsp;<b class="select-all">pressControlLeft=>W=>releaseControlLeft</b></li>
-            <li>or&nbsp;<b class="select-all">pressSpace=>await_action_button_released=>releaseSpace</b> to press Space on button down and release Space on button up in locked mode (see Settings or below).</li>
+            <li>or&nbsp;<b class="select-all">pressSpace=>await_action_button_released=>releaseSpace</b> to press Space on button down and release Space on button up in locked mode (see Settings).</li>
             <li>Final Cartridge III menu:&nbsp;<b class="select-all">pressrunStop=>cartButton2=>releaserunStop</b> (or tap Run/Stop on the virtual keyboard, then an Action Button with <b class="select-all">cartButton2</b>)</li>
             <li>For more complex tasks you can also add JavaScript…</li>
             </ul>
@@ -1159,15 +1159,6 @@
               </div>
 
             </div>
-
-            <div class="custom-control custom-switch">
-              <input type="checkbox" class="custom-control-input" id="move_action_buttons_switch" />
-               <label class="custom-control-label" for="move_action_buttons_switch">
-                Movable action buttons
-               </label>
-            </div>
-            <div id="move_action_buttons_label" class="movable_button_label" style="margin-top: 0.5em;"></div>
-            
           </div>
           <div class="modal-footer">
             <button type="button" id="button_delete_custom_button" class="btn btn-danger justify-start">Delete</button>

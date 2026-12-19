@@ -1,8 +1,8 @@
 const url_root_path= self.location.pathname.replace("/sw.js","");
 const core_version  = '5.1.3'; //has to be the same as the version in Emulator/config.h
-const ui_version = 'v26.12.19.1'+url_root_path.replace("/","_");
-const ui_released_at = "2026-12-18T23:30:42.000Z";
-const ui_release_notes = "Fix action-sequence CM6 autocomplete so full scripts (press…=>…=>release…) work.";
+const ui_version = 'v26.12.19.2'+url_root_path.replace("/","_");
+const ui_released_at = "2026-12-19T00:26:12.000Z";
+const ui_release_notes = "Remove the Movable action buttons toggle from the Define the action editor.";
 const needs_shared_array_buffer=false; //true when it runs in separat worker thread
 const cache_name = `${core_version}@${ui_version}`;
 const settings_cache = 'settings';

@@ -243,7 +243,7 @@ color: #aaa !important;
     font-size: small;
 }
 
-.help_text span, .setting_text span, .movable_button_label span, .vbk_choice_text span, .vjoy_choice_text span, .outlined {
+.help_text span, .setting_text span, .vbk_choice_text span, .vjoy_choice_text span, .outlined {
     background-color: var(--gray);
     border-radius: 6px;
     padding-left: 4px;

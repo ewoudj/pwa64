@@ -5535,19 +5535,10 @@ $('#modal_retro_shell').on('hidden.bs.modal', function() {
         movable_action_buttons=this.checked;
         install_custom_keys();
         save_setting('movable_action_buttons', movable_action_buttons);
-        $('#move_action_buttons_switch').prop('checked',movable_action_buttons);
         set_move_action_buttons_label();
     });
 
-    $('#move_action_buttons_switch').prop('checked',movable_action_buttons);
-
     let set_move_action_buttons_label=()=>{
-        $('#move_action_buttons_label').html(
-            movable_action_buttons ? 
-            `Once created, you can <span>move any action button by dragging</span>… A <span>long press enters edit mode</span>… While <span>Movable action buttons</span> is on, <span>scripts cannot detect the release</span> state (to allow that, turn Movable action buttons off to disable the long-press gesture).`
-            :
-            `All <span>action button positions are now locked</span>… <span>Scripts can trigger actions when the button is released</span>… <span>Long-press edit mode is disabled</span> (instead use <span>+</span> in the top menu bar and choose a button from the list to edit).`
-        );
         $('#move_action_buttons_label_settings').html(
             movable_action_buttons ? 
             `Long-press an action button to enter edit mode. Movable by dragging. Action scripts cannot detect the button release state.`
@@ -5556,15 +5547,6 @@ $('#modal_retro_shell').on('hidden.bs.modal', function() {
         );
     }
     set_move_action_buttons_label();
-    $('#move_action_buttons_switch').change( 
-        ()=>{
-                movable_action_buttons=!movable_action_buttons;
-                set_move_action_buttons_label();
-                install_custom_keys();
-                movable_action_buttons_in_settings_switch.prop('checked', movable_action_buttons);
-                save_setting('movable_action_buttons', movable_action_buttons);
-            }
-    ); 
 
 
 //----
@@ -7897,7 +7879,7 @@ release_key('ControlLeft');`;
 
                 movable_action_buttons=true;
                 $('#movable_action_buttons_in_settings_switch').prop('checked', movable_action_buttons);
-                $('#move_action_buttons_switch').prop('checked',movable_action_buttons);
+                set_move_action_buttons_label();
 
                 install_custom_keys();
                 create_new_custom_key=false;

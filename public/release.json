@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.19.1",
-  "released_at": "2026-12-18T23:30:42.000Z",
-  "notes": "Fix action-sequence CM6 autocomplete so full scripts (press…=>…=>release…) work."
+  "ui_version": "v26.12.19.2",
+  "released_at": "2026-12-19T00:26:12.000Z",
+  "notes": "Remove the Movable action buttons toggle from the Define the action editor."
 }
