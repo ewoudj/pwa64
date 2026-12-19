@@ -691,6 +691,19 @@ body.touch-joystick-on #div_canvas {
 .sd-group {
     margin-bottom: 1.5rem;
 }
+.sd-resume-paused {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+.sd-resume-screenshot {
+    display: block;
+    width: 100%;
+    max-width: 24rem;
+    height: auto;
+    background: #000;
+    image-rendering: pixelated;
+}
 .sd-group-title {
     font-size: 0.72rem;
     font-weight: 600;

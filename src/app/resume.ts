@@ -1,0 +1,350 @@
+/** Best-effort hidden system snapshot so a killed tab can resume where the user left off. */
+
+type SystemResumeRecord = {
+  data: Uint8Array;
+  screenshot: string;
+  created: number;
+  media_names: unknown;
+  app_title: string;
+};
+
+var system_resume_listeners_bound = false;
+var system_resume_save_queued = false;
+var system_resume_save_running = false;
+var system_resume_boot_checked = false;
+var system_resume_boot_restoring = false;
+var system_resume_boot_active = false;
+var system_resume_pause_hide_bound = false;
+
+function system_resume_host_ready(): boolean
+{
+  return typeof wasm_take_user_snapshot === 'function'
+    && typeof wasm_loadfile === 'function'
+    && typeof wasm_halt === 'function';
+}
+
+function system_resume_machine_ready(): boolean
+{
+  if(!system_resume_host_ready())
+    return false;
+  try {
+    if(typeof required_roms_loaded !== 'undefined' && !required_roms_loaded)
+      return false;
+  } catch (_e) {}
+  return true;
+}
+
+function snapshot_bytes_as_u8(the_data: unknown): Uint8Array | null
+{
+  if(!the_data)
+    return null;
+  if(the_data instanceof Uint8Array)
+    return the_data;
+  if(the_data instanceof ArrayBuffer)
+    return new Uint8Array(the_data);
+  if(ArrayBuffer.isView(the_data))
+  {
+    const view = the_data as ArrayBufferView;
+    return new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+  }
+  return null;
+}
+
+/** Decode the thumbnail packed into a .vc64 snapshot into a PNG data URL. */
+function screenshot_png_from_snapshot(src_data: Uint8Array): string
+{
+  if(!src_data || src_data.length < 24)
+    return '';
+  try {
+    const version = String(src_data[4]) + '.' + String(src_data[5]);
+    const thumbnail_data = src_data.subarray(version >= '5.1' ? 16 : 8, src_data.length);
+    let width = 384;
+    let height = 284;
+    const full_version = String(src_data[4]) + '.' + String(src_data[5]) + '.' + String(src_data[6]);
+    if(full_version.startsWith('3.3'))
+    {
+      width = 392;
+      height = 268;
+    }
+    else
+    {
+      width = thumbnail_data[0] + thumbnail_data[1] * 256;
+      height = thumbnail_data[4] + thumbnail_data[5] * 256;
+    }
+    if(!width || !height || width > 2048 || height > 2048)
+      return '';
+    const tmp = document.createElement('canvas');
+    tmp.width = width;
+    tmp.height = height;
+    const ctx = tmp.getContext('2d');
+    if(!ctx)
+      return '';
+    const imgData = ctx.createImageData(width, height);
+    const snapshot_data = new Uint8Array(
+      thumbnail_data.buffer,
+      thumbnail_data.byteOffset + 8,
+      thumbnail_data.byteLength - 8
+    );
+    imgData.data.set(snapshot_data.subarray(0, imgData.data.length), 0);
+    ctx.putImageData(imgData, 0, 0);
+    return tmp.toDataURL('image/png');
+  } catch (e) {
+    console.error('resume screenshot decode failed', e);
+    return '';
+  }
+}
+
+function capture_canvas_screenshot(): string
+{
+  try {
+    const canvas = document.getElementById('canvas') as HTMLCanvasElement | null;
+    if(!canvas || typeof canvas.toDataURL !== 'function')
+      return '';
+    const url = canvas.toDataURL('image/png');
+    if(!url || url === 'data:,')
+      return '';
+    return url;
+  } catch (_e) {
+    return '';
+  }
+}
+
+function capture_system_resume_snapshot(): Uint8Array | null
+{
+  if(!system_resume_machine_ready())
+    return null;
+  let was_running = false;
+  try {
+    was_running = typeof running !== 'undefined' ? !!running : false;
+  } catch (_e) {}
+  if(was_running)
+  {
+    try { wasm_halt(); } catch (e) { console.error(e); }
+  }
+  let bytes: Uint8Array | null = null;
+  try {
+    const snapshot_json = wasm_take_user_snapshot();
+    const snap_obj = JSON.parse(snapshot_json);
+    const snapshot_buffer = new Uint8Array(Module.HEAPU8.buffer, snap_obj.address, snap_obj.size);
+    bytes = snapshot_buffer.slice(0, snap_obj.size);
+  } catch (e) {
+    console.error('resume snapshot capture failed', e);
+  }
+  if(was_running)
+  {
+    try { wasm_run(); } catch (_e) {}
+    try { running = true; } catch (_e) {}
+  }
+  return bytes;
+}
+
+async function persist_system_resume_now(): Promise<void>
+{
+  if(system_resume_boot_restoring)
+    return;
+  if(!system_resume_machine_ready())
+    return;
+  const data = capture_system_resume_snapshot();
+  if(!data || data.length < 16)
+    return;
+  let screenshot = screenshot_png_from_snapshot(data);
+  if(!screenshot)
+    screenshot = capture_canvas_screenshot();
+  let media_names: unknown = null;
+  try {
+    if(typeof collect_device_media_names === 'function')
+      media_names = collect_device_media_names();
+  } catch (_e) {}
+  let app_title = '';
+  try {
+    if(typeof global_apptitle !== 'undefined' && global_apptitle)
+      app_title = String(global_apptitle);
+  } catch (_e) {}
+  try {
+    await save_system_resume({
+      data: data,
+      screenshot: screenshot,
+      created: Date.now(),
+      media_names: media_names,
+      app_title: app_title
+    });
+  } catch (e) {
+    console.error('resume snapshot save failed', e);
+  }
+}
+
+function request_system_resume_save(_reason?: string): void
+{
+  if(system_resume_boot_restoring)
+    return;
+  if(!system_resume_machine_ready())
+    return;
+  system_resume_save_queued = true;
+  if(system_resume_save_running)
+    return;
+  system_resume_save_running = true;
+  void (async () => {
+    try {
+      while(system_resume_save_queued)
+      {
+        system_resume_save_queued = false;
+        await persist_system_resume_now();
+      }
+    } finally {
+      system_resume_save_running = false;
+      if(system_resume_save_queued)
+        request_system_resume_save('queued');
+    }
+  })();
+}
+
+function show_system_resume_paused_ui(screenshot: string): void
+{
+  const group = document.getElementById('system_resume_group');
+  const img = document.getElementById('system_resume_screenshot') as HTMLImageElement | null;
+  if(img && screenshot)
+    img.src = screenshot;
+  if(group)
+    group.removeAttribute('hidden');
+  system_resume_boot_active = true;
+}
+
+function hide_system_resume_paused_ui(): void
+{
+  const group = document.getElementById('system_resume_group');
+  if(group)
+    group.setAttribute('hidden', '');
+  system_resume_boot_active = false;
+}
+
+function open_settings_on_system_panel(): void
+{
+  try {
+    if(typeof steamos_show_section === 'function')
+      steamos_show_section('system');
+  } catch (e) {
+    console.error(e);
+  }
+  try {
+    $('#navbar').collapse('show');
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function snapshot_version_ok(data: Uint8Array): boolean
+{
+  if(!data || data.length < 8)
+    return false;
+  const version = String(data[4]) + '.' + String(data[5]) + '.' + String(data[6]);
+  const compat = typeof snapshot_compat_version !== 'undefined'
+    ? String(snapshot_compat_version)
+    : '5.1.3';
+  return version.startsWith(compat);
+}
+
+async function try_restore_system_resume(): Promise<boolean>
+{
+  let record: SystemResumeRecord | null = null;
+  try {
+    record = (await load_system_resume()) as SystemResumeRecord | null;
+  } catch (e) {
+    console.error('resume snapshot load failed', e);
+    return false;
+  }
+  const data = snapshot_bytes_as_u8(record && record.data);
+  if(!record || !data || !snapshot_version_ok(data))
+    return false;
+
+  system_resume_boot_restoring = true;
+  try {
+    try {
+      if(typeof running !== 'undefined' && running)
+        wasm_halt();
+    } catch (_e) {}
+    try {
+      if(typeof arm_state_media_names === 'function')
+        arm_state_media_names(record.media_names);
+    } catch (_e) {}
+    wasm_loadfile('system-resume.vc64', data, data.length);
+    try {
+      if(typeof sync_ui_after_state_load === 'function')
+        sync_ui_after_state_load();
+    } catch (e) {
+      console.error(e);
+    }
+    try { wasm_halt(); } catch (_e) {}
+    try { running = false; } catch (_e) {}
+    if(record.app_title)
+    {
+      try { global_apptitle = record.app_title; } catch (_e) {}
+    }
+    let screenshot = record.screenshot ? String(record.screenshot) : '';
+    if(!screenshot)
+      screenshot = screenshot_png_from_snapshot(data);
+    show_system_resume_paused_ui(screenshot);
+    open_settings_on_system_panel();
+    return true;
+  } catch (e) {
+    console.error('resume snapshot restore failed', e);
+    return false;
+  } finally {
+    system_resume_boot_restoring = false;
+  }
+}
+
+async function handle_run_for_resume(): Promise<void>
+{
+  if(!system_resume_boot_checked)
+  {
+    system_resume_boot_checked = true;
+    const restored = await try_restore_system_resume();
+    if(restored)
+      return;
+  }
+  try {
+    if(typeof restore_device_mounts === 'function')
+      await restore_device_mounts();
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function bind_system_resume_pause_hide(): void
+{
+  if(system_resume_pause_hide_bound)
+    return;
+  system_resume_pause_hide_bound = true;
+  try {
+    $('#navbar').on('hide.bs.collapse.systemResume', function () {
+      if(system_resume_boot_active)
+        hide_system_resume_paused_ui();
+    });
+    $('#navbar').on('show.bs.collapse.systemResume', function () {
+      request_system_resume_save('pause');
+    });
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function init_system_resume(): void
+{
+  if(system_resume_listeners_bound)
+    return;
+  system_resume_listeners_bound = true;
+
+  const save_if_leaving = (reason: string) => {
+    request_system_resume_save(reason);
+  };
+
+  window.addEventListener('pagehide', () => { save_if_leaving('pagehide'); });
+  window.addEventListener('freeze', () => { save_if_leaving('freeze'); });
+  document.addEventListener('visibilitychange', () => {
+    if(document.visibilityState === 'hidden')
+      save_if_leaving('visibility');
+  });
+  window.addEventListener('blur', () => { save_if_leaving('blur'); });
+
+  bind_system_resume_pause_hide();
+}

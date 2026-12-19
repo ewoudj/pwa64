@@ -15,6 +15,7 @@ const APP_SCRIPT_ORDER = [
   "gamepad.ts",
   "ui.ts",
   "storage.ts",
+  "resume.ts",
   "settings_search.ts",
   "keyboard.ts",
   "action_script.ts",

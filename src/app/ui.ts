@@ -475,12 +475,21 @@ function message_handler_queue_worker(msg, data1, data2)
         required_roms_loaded=true;
         emulator_currently_runs=true;
         document.body.setAttribute('warpstate',Module._wasm_is_warping());
-        try { restore_device_mounts(); } catch (e: any) { console.error(e); }
+        try {
+            if(typeof handle_run_for_resume === 'function')
+                handle_run_for_resume();
+            else
+                restore_device_mounts();
+        } catch (e: any) { console.error(e); }
     }
     else if(msg == "MSG_PAUSE")
     {
         emulator_currently_runs=false;
         document.body.setAttribute('warpstate', 0);
+        try {
+            if(typeof request_system_resume_save === 'function')
+                request_system_resume_save('pause');
+        } catch (e: any) { console.error(e); }
     }
     else if(msg === "MSG_WARP")
     {
@@ -8386,10 +8395,11 @@ function scaleVMCanvas() {
     {
         return running;
     }
-        
-    
 
-
+    try {
+        if(typeof init_system_resume === 'function')
+            init_system_resume();
+    } catch (e: any) { console.error(e); }
 
 function emit_string(keys_to_emit_array: any, type_first_key_time: any=200, release_delay_in_ms: any=50)
 {  

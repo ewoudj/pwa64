@@ -49,7 +49,7 @@ async function db(){
 
 const APP_DB_NAME = 'db';
 const LEGACY_DB_NAME = 'vc64db';
-const APP_DB_VERSION = 6;
+const APP_DB_VERSION = 7;
 
 function ensure_app_db_schema(db: any, upgrade_tx: any, oldVersion: any) {
   switch (oldVersion) {
@@ -95,6 +95,11 @@ function ensure_app_db_schema(db: any, upgrade_tx: any, oldVersion: any) {
      {
         existing_media.createIndex("lastRun", "lastRun", { unique: false });
      }
+  }
+  // Hidden last-session snapshot for best-effort resume. Not part of the user snapshot list.
+  if(!db.objectStoreNames.contains('system_resume'))
+  {
+     db.createObjectStore('system_resume', {keyPath: 'id'});
   }
 }
 
@@ -349,6 +354,58 @@ function delete_snapshot_per_id(the_id: any)
         }
       }
     );
+  });
+}
+
+
+const SYSTEM_RESUME_ID = 'current';
+
+function system_resume_store_ready(database: any)
+{
+  return database && database.objectStoreNames && database.objectStoreNames.contains('system_resume');
+}
+
+async function save_system_resume(record: any)
+{
+  let database = await db();
+  if(!system_resume_store_ready(database))
+  {
+    console.error('system_resume store missing — reload after update');
+    return false;
+  }
+  let row = {
+    id: SYSTEM_RESUME_ID,
+    data: record && record.data,
+    screenshot: record && record.screenshot ? String(record.screenshot) : '',
+    created: record && record.created ? record.created : Date.now(),
+    media_names: record && record.media_names ? record.media_names : null,
+    app_title: record && record.app_title ? String(record.app_title) : ''
+  };
+  let tx = database.transaction('system_resume', 'readwrite');
+  let store = tx.objectStore('system_resume');
+  return await new Promise((resolve: any, reject: any) => {
+    let req = store.put(row);
+    req.onerror = function() {
+      console.error('could not write system resume:', req.error);
+      reject(req.error);
+    };
+    tx.oncomplete = function() { resolve(true); };
+    tx.onerror = function() { reject(tx.error); };
+    tx.onabort = function() { reject(tx.error); };
+  });
+}
+
+async function load_system_resume()
+{
+  let database = await db();
+  if(!system_resume_store_ready(database))
+    return null;
+  let transaction = database.transaction('system_resume');
+  let store = transaction.objectStore('system_resume');
+  let request = store.get(SYSTEM_RESUME_ID);
+  return await new Promise((resolve: any, reject: any) => {
+    request.onsuccess = function() { resolve(request.result || null); };
+    request.onerror = function() { reject(request.error); };
   });
 }
 
