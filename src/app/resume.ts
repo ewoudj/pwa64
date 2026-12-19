@@ -198,6 +198,45 @@ function request_system_resume_save(_reason?: string): void
   })();
 }
 
+function settings_panel_open(): boolean
+{
+  try {
+    if(document.body.classList.contains('menu-panel-open'))
+      return true;
+  } catch (_e) {}
+  try {
+    const navbar = document.getElementById('navbar');
+    return !!(navbar && navbar.classList.contains('show'));
+  } catch (_e) {
+    return false;
+  }
+}
+
+function machine_is_paused(): boolean
+{
+  try {
+    if(typeof running !== 'undefined')
+      return !running;
+  } catch (_e) {}
+  try {
+    if(typeof emulator_currently_runs !== 'undefined')
+      return !emulator_currently_runs;
+  } catch (_e) {}
+  return false;
+}
+
+function capture_paused_screenshot(): string
+{
+  const data = capture_system_resume_snapshot();
+  if(data && data.length >= 16)
+  {
+    const from_snap = screenshot_png_from_snapshot(data);
+    if(from_snap)
+      return from_snap;
+  }
+  return capture_canvas_screenshot();
+}
+
 function show_system_resume_paused_ui(screenshot: string): void
 {
   const group = document.getElementById('system_resume_group');
@@ -215,6 +254,21 @@ function hide_system_resume_paused_ui(): void
   if(group)
     group.setAttribute('hidden', '');
   system_resume_boot_active = false;
+}
+
+/** Show the System paused screenshot while Settings is open and the machine is paused. */
+function sync_paused_system_ui(): void
+{
+  if(system_resume_boot_restoring)
+    return;
+  if(settings_panel_open() && machine_is_paused() && system_resume_machine_ready())
+  {
+    const screenshot = capture_paused_screenshot();
+    show_system_resume_paused_ui(screenshot);
+    return;
+  }
+  if(!machine_is_paused() || !settings_panel_open())
+    hide_system_resume_paused_ui();
 }
 
 function open_settings_on_system_panel(): void
@@ -317,11 +371,14 @@ function bind_system_resume_pause_hide(): void
   system_resume_pause_hide_bound = true;
   try {
     $('#navbar').on('hide.bs.collapse.systemResume', function () {
-      if(system_resume_boot_active)
-        hide_system_resume_paused_ui();
+      hide_system_resume_paused_ui();
     });
     $('#navbar').on('show.bs.collapse.systemResume', function () {
       request_system_resume_save('pause');
+      try { sync_paused_system_ui(); } catch (e) { console.error(e); }
+    });
+    $('#navbar').on('shown.bs.collapse.systemResume', function () {
+      try { sync_paused_system_ui(); } catch (e) { console.error(e); }
     });
   } catch (e) {
     console.error(e);

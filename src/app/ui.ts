@@ -481,6 +481,10 @@ function message_handler_queue_worker(msg, data1, data2)
             else
                 restore_device_mounts();
         } catch (e: any) { console.error(e); }
+        try {
+            if(typeof sync_paused_system_ui === 'function')
+                sync_paused_system_ui();
+        } catch (e: any) { console.error(e); }
     }
     else if(msg == "MSG_PAUSE")
     {
@@ -489,6 +493,10 @@ function message_handler_queue_worker(msg, data1, data2)
         try {
             if(typeof request_system_resume_save === 'function')
                 request_system_resume_save('pause');
+        } catch (e: any) { console.error(e); }
+        try {
+            if(typeof sync_paused_system_ui === 'function')
+                sync_paused_system_ui();
         } catch (e: any) { console.error(e); }
     }
     else if(msg === "MSG_WARP")
