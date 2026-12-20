@@ -112,6 +112,39 @@ function capture_canvas_screenshot(): string
   }
 }
 
+function pixels_are_blank(pixels: Uint8ClampedArray): boolean
+{
+  let lit = 0;
+  for(let i = 0; i < pixels.length; i += 16)
+  {
+    if(pixels[i] > 8 || pixels[i + 1] > 8 || pixels[i + 2] > 8)
+    {
+      lit++;
+      if(lit > 8)
+        return false;
+    }
+  }
+  return true;
+}
+
+function canvas_frame_is_blank(canvas: HTMLCanvasElement): boolean
+{
+  try {
+    if(!canvas.width || !canvas.height)
+      return true;
+    const tmp = document.createElement('canvas');
+    tmp.width = canvas.width;
+    tmp.height = canvas.height;
+    const ctx = tmp.getContext('2d');
+    if(!ctx)
+      return false;
+    ctx.drawImage(canvas, 0, 0);
+    return pixels_are_blank(ctx.getImageData(0, 0, tmp.width, tmp.height).data);
+  } catch (_e) {
+    return false;
+  }
+}
+
 function screenshot_is_blank(url: string): boolean
 {
   if(!url || url === 'data:,')
@@ -130,20 +163,21 @@ function screenshot_is_blank(url: string): boolean
     if(!ctx)
       return false;
     ctx.drawImage(img, 0, 0);
-    const pixels = ctx.getImageData(0, 0, width, height).data;
-    let lit = 0;
-    for(let i = 0; i < pixels.length; i += 16)
-    {
-      if(pixels[i] > 8 || pixels[i + 1] > 8 || pixels[i + 2] > 8)
-      {
-        lit++;
-        if(lit > 8)
-          return false;
-      }
-    }
-    return true;
+    return pixels_are_blank(ctx.getImageData(0, 0, width, height).data);
   } catch (_e) {
     return false;
+  }
+}
+
+function capture_ready_canvas_screenshot(): string
+{
+  try {
+    const canvas = document.getElementById('canvas') as HTMLCanvasElement | null;
+    if(!canvas || canvas_frame_is_blank(canvas))
+      return '';
+    return capture_canvas_screenshot();
+  } catch (_e) {
+    return '';
   }
 }
 
@@ -435,11 +469,11 @@ async function archive_running_medium_before_run(): Promise<void>
   const data = capture_system_resume_snapshot();
   if(!data || data.length < 16)
     return;
-  let screenshot = usable_system_resume_screenshot(screenshot_png_from_snapshot(data));
+  let screenshot = capture_ready_canvas_screenshot();
+  if(!screenshot)
+    screenshot = usable_system_resume_screenshot(screenshot_png_from_snapshot(data));
   if(!screenshot)
     screenshot = usable_system_resume_screenshot(capture_canvas_screenshot());
-  if(!screenshot && system_resume_cached_screenshot)
-    screenshot = usable_system_resume_screenshot(system_resume_cached_screenshot);
   let media_names: unknown = null;
   try {
     if(typeof collect_device_media_names === 'function')
@@ -464,36 +498,119 @@ async function archive_running_medium_before_run(): Promise<void>
   }
 }
 
-function medium_run_carousel_step(): number
+var medium_run_carousel_index = 0;
+var medium_run_carousel_bound = false;
+var medium_run_carousel_drag: { pointerId: number, startX: number, startScroll: number, pointerType: string } | null = null;
+var medium_run_carousel_touch: { startX: number, startY: number, startScroll: number } | null = null;
+
+function medium_run_carousel_cards(): HTMLElement[]
 {
   const carousel = document.getElementById('system_resume_carousel');
   if(!carousel)
-    return 180;
-  const card = carousel.querySelector('.sd-resume-card') as HTMLElement | null;
-  if(!card)
-    return Math.max(120, Math.round(carousel.clientWidth * 0.8));
-  const styles = window.getComputedStyle(carousel);
-  const gap = parseFloat(styles.columnGap || styles.gap || '0') || 0;
-  return Math.max(80, Math.round(card.getBoundingClientRect().width + gap));
+    return [];
+  return Array.prototype.slice.call(carousel.querySelectorAll('.sd-resume-card'));
+}
+
+function medium_run_carousel_aspect(): number
+{
+  const img = document.getElementById('system_resume_screenshot') as HTMLImageElement | null;
+  if(img && img.naturalWidth && img.naturalHeight)
+    return img.naturalWidth / img.naturalHeight;
+  return 384 / 272;
+}
+
+function layout_medium_run_carousel(): void
+{
+  const carousel = document.getElementById('system_resume_carousel');
+  if(!carousel)
+    return;
+  const availW = carousel.clientWidth || carousel.getBoundingClientRect().width;
+  if(!availW)
+    return;
+  const aspect = medium_run_carousel_aspect();
+  const nameReserve = 36;
+  const top = carousel.getBoundingClientRect().top;
+  const availH = Math.max(120, window.innerHeight - top - nameReserve - 24);
+  let cardW = availW * 0.8;
+  const maxWFromH = availH * aspect;
+  if(cardW > maxWFromH)
+    cardW = maxWFromH;
+  carousel.style.setProperty('--sd-resume-card-w', Math.max(120, Math.round(cardW)) + 'px');
+}
+
+function medium_run_carousel_goto(index: number, smooth?: boolean): void
+{
+  const carousel = document.getElementById('system_resume_carousel');
+  const cards = medium_run_carousel_cards();
+  if(!carousel || !cards.length)
+    return;
+  if(index < 0)
+    index = 0;
+  if(index > cards.length - 1)
+    index = cards.length - 1;
+  medium_run_carousel_index = index;
+  const card = cards[index];
+  let left = 0;
+  if(index > 0)
+  {
+    const carouselRect = carousel.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    left = carousel.scrollLeft + (cardRect.left - carouselRect.left) - (carousel.clientWidth - cardRect.width) / 2;
+  }
+  if(left < 0)
+    left = 0;
+  carousel.scrollTo({ left: left, behavior: smooth === false ? 'auto' : 'smooth' });
+}
+
+function medium_run_carousel_nearest_index(): number
+{
+  const carousel = document.getElementById('system_resume_carousel');
+  const cards = medium_run_carousel_cards();
+  if(!carousel || !cards.length)
+    return 0;
+  const mid = carousel.scrollLeft + carousel.clientWidth / 2;
+  let best = 0;
+  let bestDist = Infinity;
+  for(let i = 0; i < cards.length; i++)
+  {
+    const card = cards[i];
+    const cardRect = card.getBoundingClientRect();
+    const carouselRect = carousel.getBoundingClientRect();
+    const cardMid = carousel.scrollLeft + (cardRect.left - carouselRect.left) + cardRect.width / 2;
+    const dist = Math.abs(cardMid - (i === 0 ? carousel.scrollLeft + cardRect.width / 2 : mid));
+    if(i === 0)
+    {
+      const startDist = Math.abs(carousel.scrollLeft);
+      if(startDist < bestDist)
+      {
+        bestDist = startDist;
+        best = 0;
+      }
+      continue;
+    }
+    if(dist < bestDist)
+    {
+      bestDist = dist;
+      best = i;
+    }
+  }
+  return best;
 }
 
 function medium_run_carousel_handle_key(key: string): boolean
 {
+  const group = document.getElementById('system_resume_group');
   const carousel = document.getElementById('system_resume_carousel');
-  if(!carousel || carousel.hasAttribute('hidden'))
+  if(!group || group.hasAttribute('hidden') || !carousel)
     return false;
   const active = document.activeElement;
   if(!active || (active !== carousel && !carousel.contains(active)))
     return false;
   if(key !== 'ArrowLeft' && key !== 'ArrowRight')
     return false;
-  const step = medium_run_carousel_step();
-  carousel.scrollBy({ left: key === 'ArrowRight' ? step : -step, behavior: 'smooth' });
+  medium_run_carousel_goto(medium_run_carousel_index + (key === 'ArrowRight' ? 1 : -1));
   return true;
 }
-
-var medium_run_carousel_bound = false;
-var medium_run_carousel_drag: { pointerId: number, startX: number, startScroll: number } | null = null;
 
 function bind_medium_run_carousel(): void
 {
@@ -503,6 +620,18 @@ function bind_medium_run_carousel(): void
   if(!carousel)
     return;
   medium_run_carousel_bound = true;
+  const img = document.getElementById('system_resume_screenshot') as HTMLImageElement | null;
+  if(img)
+  {
+    img.addEventListener('load', function () {
+      layout_medium_run_carousel();
+      medium_run_carousel_goto(medium_run_carousel_index, false);
+    });
+  }
+  window.addEventListener('resize', function () {
+    layout_medium_run_carousel();
+    medium_run_carousel_goto(medium_run_carousel_index, false);
+  });
   carousel.addEventListener('pointerdown', function (event: PointerEvent) {
     if(event.pointerType === 'touch')
       return;
@@ -511,10 +640,10 @@ function bind_medium_run_carousel(): void
     medium_run_carousel_drag = {
       pointerId: event.pointerId,
       startX: event.clientX,
-      startScroll: carousel.scrollLeft
+      startScroll: carousel.scrollLeft,
+      pointerType: event.pointerType
     };
     carousel.classList.add('is-dragging');
-    event.preventDefault();
   });
   window.addEventListener('pointermove', function (event: PointerEvent) {
     if(!medium_run_carousel_drag || medium_run_carousel_drag.pointerId !== event.pointerId)
@@ -525,21 +654,61 @@ function bind_medium_run_carousel(): void
   const end_drag = function (event: PointerEvent) {
     if(!medium_run_carousel_drag || medium_run_carousel_drag.pointerId !== event.pointerId)
       return;
+    const dx = event.clientX - medium_run_carousel_drag.startX;
     medium_run_carousel_drag = null;
     carousel.classList.remove('is-dragging');
+    if(Math.abs(dx) > 36)
+      medium_run_carousel_goto(medium_run_carousel_index + (dx < 0 ? 1 : -1));
+    else
+      medium_run_carousel_goto(medium_run_carousel_nearest_index());
   };
   window.addEventListener('pointerup', end_drag);
   window.addEventListener('pointercancel', end_drag);
-  carousel.addEventListener('wheel', function (event: WheelEvent) {
-    if(carousel.hasAttribute('hidden'))
+  carousel.addEventListener('touchstart', function (event: TouchEvent) {
+    if(!event.touches.length)
       return;
+    medium_run_carousel_touch = {
+      startX: event.touches[0].clientX,
+      startY: event.touches[0].clientY,
+      startScroll: carousel.scrollLeft
+    };
+    carousel.classList.add('is-dragging');
+  }, { passive: true });
+  carousel.addEventListener('touchmove', function (event: TouchEvent) {
+    if(!medium_run_carousel_touch || !event.touches.length)
+      return;
+    const dx = event.touches[0].clientX - medium_run_carousel_touch.startX;
+    const dy = event.touches[0].clientY - medium_run_carousel_touch.startY;
+    if(Math.abs(dx) > Math.abs(dy))
+    {
+      carousel.scrollLeft = medium_run_carousel_touch.startScroll - dx;
+      event.preventDefault();
+    }
+  }, { passive: false });
+  const end_touch = function (event: TouchEvent) {
+    if(!medium_run_carousel_touch)
+      return;
+    const touch = event.changedTouches && event.changedTouches[0];
+    const dx = touch ? touch.clientX - medium_run_carousel_touch.startX : 0;
+    medium_run_carousel_touch = null;
+    carousel.classList.remove('is-dragging');
+    if(Math.abs(dx) > 36)
+      medium_run_carousel_goto(medium_run_carousel_index + (dx < 0 ? 1 : -1));
+    else
+      medium_run_carousel_goto(medium_run_carousel_nearest_index());
+  };
+  carousel.addEventListener('touchend', end_touch);
+  carousel.addEventListener('touchcancel', end_touch);
+  carousel.addEventListener('wheel', function (event: WheelEvent) {
     const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
     if(!delta)
       return;
-    carousel.scrollLeft += delta;
     event.preventDefault();
+    medium_run_carousel_goto(medium_run_carousel_index + (delta > 0 ? 1 : -1));
   }, { passive: false });
 }
+
+var medium_run_carousel_refresh_id = 0;
 
 async function refresh_medium_run_carousel(): Promise<void>
 {
@@ -547,6 +716,7 @@ async function refresh_medium_run_carousel(): Promise<void>
   if(!carousel)
     return;
   bind_medium_run_carousel();
+  const refresh_id = ++medium_run_carousel_refresh_id;
   let rows: any[] = [];
   try {
     if(typeof list_medium_runs === 'function')
@@ -555,16 +725,15 @@ async function refresh_medium_run_carousel(): Promise<void>
     console.error('medium run list failed', e);
     rows = [];
   }
-  carousel.replaceChildren();
-  if(!rows.length)
-  {
-    carousel.setAttribute('hidden', '');
+  if(refresh_id !== medium_run_carousel_refresh_id)
     return;
-  }
+  carousel.querySelectorAll('.sd-resume-card-prev').forEach(function (card) {
+    card.remove();
+  });
   for(const row of rows)
   {
     const card = document.createElement('div');
-    card.className = 'sd-resume-card';
+    card.className = 'sd-resume-card sd-resume-card-prev';
     card.setAttribute('role', 'listitem');
     const img = document.createElement('img');
     img.className = 'sd-resume-card-shot';
@@ -579,7 +748,9 @@ async function refresh_medium_run_carousel(): Promise<void>
     card.appendChild(name);
     carousel.appendChild(card);
   }
-  carousel.removeAttribute('hidden');
+  layout_medium_run_carousel();
+  medium_run_carousel_index = 0;
+  medium_run_carousel_goto(0, false);
 }
 
 function show_system_resume_paused_ui(screenshot: string): void

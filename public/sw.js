@@ -1,8 +1,8 @@
 const url_root_path= self.location.pathname.replace("/sw.js","");
 const core_version  = '5.1.3'; //has to be the same as the version in Emulator/config.h
-const ui_version = 'v26.12.20.6'+url_root_path.replace("/","_");
-const ui_released_at = "2026-12-20T12:21:51.000Z";
-const ui_release_notes = "Keep hidden snapshots of previously run software and show them on Home.";
+const ui_version = 'v26.12.20.7'+url_root_path.replace("/","_");
+const ui_released_at = "2026-12-20T14:02:11.000Z";
+const ui_release_notes = "Size the Home carousel cards equally and keep the last real screenshot.";
 const needs_shared_array_buffer=false; //true when it runs in separat worker thread
 const cache_name = `${core_version}@${ui_version}`;
 const settings_cache = 'settings';

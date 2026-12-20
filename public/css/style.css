@@ -693,9 +693,8 @@ body.touch-joystick-on #div_canvas {
 }
 .sd-resume-paused {
     position: relative;
-    display: inline-block;
+    display: block;
     width: 100%;
-    max-width: 24rem;
     cursor: pointer;
     line-height: 0;
 }
@@ -703,6 +702,8 @@ body.touch-joystick-on #div_canvas {
     display: block;
     width: 100%;
     height: auto;
+    aspect-ratio: 384 / 272;
+    object-fit: fill;
     background: #000;
     image-rendering: pixelated;
 }
@@ -727,7 +728,6 @@ body.touch-joystick-on #div_canvas {
 }
 .sd-resume-medium {
     width: 100%;
-    max-width: 24rem;
     margin: 0.45rem 0 0;
     color: var(--sd-text);
     font-size: 0.95rem;
@@ -740,33 +740,20 @@ body.touch-joystick-on #div_canvas {
 .sd-resume-medium[hidden] {
     display: none;
 }
-.sd-resume-shelf {
+.sd-resume-carousel {
     display: flex;
     align-items: flex-start;
-    gap: 1rem;
-    min-width: 0;
-}
-.sd-resume-current {
-    flex: 0 0 auto;
-    width: min(24rem, 58%);
-    min-width: 12rem;
-}
-.sd-resume-carousel {
-    flex: 1 1 auto;
-    display: flex;
     gap: 0.75rem;
+    width: 100%;
     min-width: 0;
     overflow-x: auto;
     overflow-y: hidden;
-    scroll-snap-type: x mandatory;
+    scroll-snap-type: none;
     scroll-behavior: smooth;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-x;
-    padding-bottom: 0.25rem;
+    padding: 0 0 0.25rem;
     cursor: grab;
-}
-.sd-resume-carousel[hidden] {
-    display: none;
 }
 .sd-resume-carousel:focus {
     outline: 2px solid var(--sd-accent, #8ab4f8);
@@ -779,7 +766,7 @@ body.touch-joystick-on #div_canvas {
 }
 .sd-resume-card {
     flex: 0 0 auto;
-    width: min(16rem, 70%);
+    width: var(--sd-resume-card-w, 80%);
     scroll-snap-align: start;
     min-width: 0;
 }
@@ -787,10 +774,13 @@ body.touch-joystick-on #div_canvas {
     display: block;
     width: 100%;
     height: auto;
+    aspect-ratio: 384 / 272;
+    object-fit: fill;
     background: #000;
     image-rendering: pixelated;
 }
-.sd-resume-card-name {
+.sd-resume-card-name,
+.sd-resume-card .sd-resume-medium {
     margin: 0.45rem 0 0;
     color: var(--sd-text);
     font-size: 0.95rem;
