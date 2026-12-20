@@ -357,3 +357,5 @@ declare var snapshot_compat_version: any;
 declare function db(): Promise<IDBDatabase>;
 declare function save_system_resume(record: any): Promise<boolean>;
 declare function load_system_resume(): Promise<any>;
+declare function save_medium_run(record: any): Promise<any>;
+declare function list_medium_runs(): Promise<any[]>;

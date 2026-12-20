@@ -4814,6 +4814,14 @@ function InitWrappers() {
             sd_move_focus(key === 'ArrowDown' ? 1 : -1, zone);
             return true;
         }
+        if((key === 'ArrowLeft' || key === 'ArrowRight')
+            && typeof medium_run_carousel_handle_key === 'function'
+            && medium_run_carousel_handle_key(key))
+        {
+            e.preventDefault();
+            e.stopPropagation();
+            return true;
+        }
         if(key === 'ArrowLeft')
         {
             e.preventDefault();
@@ -4953,13 +4961,21 @@ function InitWrappers() {
                 }
                 if(sd_gamepad_edge(id, 'left', dir.x < 0, now, 180))
                 {
-                    if(sd_open_dropdown_menu()) sd_move_focus(-1, 'dropdown');
+                    if(typeof medium_run_carousel_handle_key === 'function' && medium_run_carousel_handle_key('ArrowLeft'))
+                    {
+                        /* carousel consumed the move */
+                    }
+                    else if(sd_open_dropdown_menu()) sd_move_focus(-1, 'dropdown');
                     else if(sd_zone_of(document.activeElement) === 'content') sd_jump_zone('sidebar');
                     else sd_move_focus(-1, 'sidebar');
                 }
                 if(sd_gamepad_edge(id, 'right', dir.x > 0, now, 180))
                 {
-                    if(sd_open_dropdown_menu()) sd_move_focus(1, 'dropdown');
+                    if(typeof medium_run_carousel_handle_key === 'function' && medium_run_carousel_handle_key('ArrowRight'))
+                    {
+                        /* carousel consumed the move */
+                    }
+                    else if(sd_open_dropdown_menu()) sd_move_focus(1, 'dropdown');
                     else if(sd_zone_of(document.activeElement) === 'sidebar') sd_jump_zone('content');
                     else sd_move_focus(1, 'content');
                 }
@@ -6163,6 +6179,7 @@ $('.layer').change( function(event: any) {
         reset_before_load = $("#auto_reset").prop('checked');
         force_run_file_autos = false;
 
+        const continue_insert_file = function() {
         $('#modal_file_slot').modal('hide');
 
         var execute_load = async function(drive: any){
@@ -6283,6 +6300,13 @@ $('.layer').change( function(event: any) {
                     app.button_run_click();
                 }    
             }
+            try {
+                if(typeof remember_active_running_medium === 'function'
+                    && (do_auto_run || String(file_slot_file_name || '').match(/[.](prg|t64|crt|vc64)$/i)))
+                {
+                    remember_active_running_medium(global_apptitle || file_slot_file_name);
+                }
+            } catch (e: any) { console.error(e); }
         };
 
         if(!is_running())
@@ -6338,6 +6362,14 @@ $('.layer').change( function(event: any) {
             }, 50);
         }
         selected_drive=0;//reset selected drive after load
+        };
+
+        if(typeof archive_running_medium_before_run === 'function')
+        {
+            void archive_running_medium_before_run().then(continue_insert_file, continue_insert_file);
+            return;
+        }
+        continue_insert_file();
     }
     
     document.querySelector("#button_insert_file").addEventListener("click",

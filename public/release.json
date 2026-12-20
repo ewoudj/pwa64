@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.20.5",
-  "released_at": "2026-12-20T12:08:57.000Z",
-  "notes": "Show a tidied medium name under the Home screenshot."
+  "ui_version": "v26.12.20.6",
+  "released_at": "2026-12-20T12:21:51.000Z",
+  "notes": "Keep hidden snapshots of previously run software and show them on Home."
 }

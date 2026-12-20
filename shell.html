@@ -163,13 +163,18 @@
     <section class="sd-panel active" id="sd-section-system" data-sd-section="system">
   <h2 class="sd-title">Home</h2>
   <div class="sd-group" id="system_resume_group" hidden>
-    <div class="sd-resume-paused" id="system_resume_hit" role="button" tabindex="0" aria-label="Resume">
-      <img id="system_resume_screenshot" class="sd-resume-screenshot" alt="Screenshot of the paused machine">
-      <span class="sd-resume-play" aria-hidden="true">
-        <svg viewBox="0 0 24 24" focusable="false"><path d="M8.34 5.8v12.4L19.2 12Z"/></svg>
-      </span>
+    <div class="sd-resume-shelf">
+      <div class="sd-resume-current">
+        <div class="sd-resume-paused" id="system_resume_hit" role="button" tabindex="0" aria-label="Resume">
+          <img id="system_resume_screenshot" class="sd-resume-screenshot" alt="Screenshot of the paused machine">
+          <span class="sd-resume-play" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false"><path d="M8.34 5.8v12.4L19.2 12Z"/></svg>
+          </span>
+        </div>
+        <div class="sd-resume-medium" id="system_resume_medium" hidden></div>
+      </div>
+      <div class="sd-resume-carousel" id="system_resume_carousel" hidden tabindex="0" role="list" aria-label="Previously run software"></div>
     </div>
-    <div class="sd-resume-medium" id="system_resume_medium" hidden></div>
   </div>
   <div class="sd-group"><div class="sd-group-title">MACHINE</div><div class="sd-row ">
   <div class="sd-row-text">

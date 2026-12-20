@@ -49,7 +49,7 @@ async function db(){
 
 const APP_DB_NAME = 'db';
 const LEGACY_DB_NAME = 'vc64db';
-const APP_DB_VERSION = 7;
+const APP_DB_VERSION = 8;
 
 function ensure_app_db_schema(db: any, upgrade_tx: any, oldVersion: any) {
   switch (oldVersion) {
@@ -100,6 +100,12 @@ function ensure_app_db_schema(db: any, upgrade_tx: any, oldVersion: any) {
   if(!db.objectStoreNames.contains('system_resume'))
   {
      db.createObjectStore('system_resume', {keyPath: 'id'});
+  }
+  // Hidden snapshots of previously run media. Not part of the user snapshot list.
+  if(!db.objectStoreNames.contains('medium_runs'))
+  {
+     var medium_runs_store = db.createObjectStore('medium_runs', {keyPath: 'id', autoIncrement: true});
+     medium_runs_store.createIndex('created', 'created', { unique: false });
   }
 }
 
@@ -406,6 +412,84 @@ async function load_system_resume()
   return await new Promise((resolve: any, reject: any) => {
     request.onsuccess = function() { resolve(request.result || null); };
     request.onerror = function() { reject(request.error); };
+  });
+}
+
+const MEDIUM_RUNS_KEEP = 16;
+
+function medium_runs_store_ready(database: any)
+{
+  return database && database.objectStoreNames && database.objectStoreNames.contains('medium_runs');
+}
+
+async function save_medium_run(record: any)
+{
+  let database = await db();
+  if(!medium_runs_store_ready(database))
+  {
+    console.error('medium_runs store missing — reload after update');
+    return false;
+  }
+  let row = {
+    data: record && record.data,
+    screenshot: record && record.screenshot ? String(record.screenshot) : '',
+    medium_name: record && record.medium_name ? String(record.medium_name) : '',
+    created: record && record.created ? record.created : Date.now(),
+    media_names: record && record.media_names ? record.media_names : null,
+    app_title: record && record.app_title ? String(record.app_title) : ''
+  };
+  let tx = database.transaction('medium_runs', 'readwrite');
+  let store = tx.objectStore('medium_runs');
+  let added_id = await new Promise((resolve: any, reject: any) => {
+    let req = store.add(row);
+    req.onerror = function() {
+      console.error('could not write medium run:', req.error);
+      reject(req.error);
+    };
+    req.onsuccess = function() { resolve(req.result); };
+  });
+  try { await prune_medium_runs(MEDIUM_RUNS_KEEP); } catch (e: any) { console.error(e); }
+  return added_id;
+}
+
+async function list_medium_runs()
+{
+  let database = await db();
+  if(!medium_runs_store_ready(database))
+    return [];
+  let transaction = database.transaction('medium_runs');
+  let store = transaction.objectStore('medium_runs');
+  let rows = await new Promise((resolve: any, reject: any) => {
+    let req = store.getAll();
+    req.onsuccess = function() { resolve(req.result || []); };
+    req.onerror = function() { reject(req.error); };
+  });
+  rows.sort(function(a: any, b: any) {
+    return Number(b.created || 0) - Number(a.created || 0);
+  });
+  return rows;
+}
+
+async function prune_medium_runs(keep: any)
+{
+  let database = await db();
+  if(!medium_runs_store_ready(database))
+    return;
+  let rows = await list_medium_runs();
+  let extra = rows.slice(Math.max(0, Number(keep) || 0));
+  if(!extra.length)
+    return;
+  let tx = database.transaction('medium_runs', 'readwrite');
+  let store = tx.objectStore('medium_runs');
+  for(let i = 0; i < extra.length; i++)
+  {
+    if(extra[i] && extra[i].id != null)
+      store.delete(extra[i].id);
+  }
+  await new Promise((resolve: any, reject: any) => {
+    tx.oncomplete = function() { resolve(true); };
+    tx.onerror = function() { reject(tx.error); };
+    tx.onabort = function() { reject(tx.error); };
   });
 }
 

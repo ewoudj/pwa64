@@ -17,6 +17,7 @@ var system_resume_boot_active = false;
 var system_resume_pause_hide_bound = false;
 var system_resume_cached_screenshot = '';
 var system_resume_keep_saved_screenshot = false;
+var active_running_medium_name = '';
 
 function system_resume_host_ready(): boolean
 {
@@ -399,6 +400,188 @@ function update_system_resume_medium_name(): void
   }
 }
 
+function remember_active_running_medium(name?: string): void
+{
+  const next = String(name || '').trim();
+  if(next)
+    active_running_medium_name = next;
+}
+
+function insert_file_will_run_medium(): boolean
+{
+  try {
+    if(typeof do_auto_run !== 'undefined' && do_auto_run)
+      return true;
+  } catch (_e) {}
+  try {
+    const name = typeof file_slot_file_name !== 'undefined' ? String(file_slot_file_name || '') : '';
+    if(name.match(/[.](prg|t64|crt|vc64)$/i))
+      return true;
+  } catch (_e) {}
+  return false;
+}
+
+async function archive_running_medium_before_run(): Promise<void>
+{
+  if(system_resume_boot_restoring)
+    return;
+  if(!insert_file_will_run_medium())
+    return;
+  const raw_name = String(active_running_medium_name || '').trim();
+  if(!raw_name)
+    return;
+  if(!system_resume_machine_ready())
+    return;
+  const data = capture_system_resume_snapshot();
+  if(!data || data.length < 16)
+    return;
+  let screenshot = usable_system_resume_screenshot(screenshot_png_from_snapshot(data));
+  if(!screenshot)
+    screenshot = usable_system_resume_screenshot(capture_canvas_screenshot());
+  if(!screenshot && system_resume_cached_screenshot)
+    screenshot = usable_system_resume_screenshot(system_resume_cached_screenshot);
+  let media_names: unknown = null;
+  try {
+    if(typeof collect_device_media_names === 'function')
+      media_names = collect_device_media_names();
+  } catch (_e) {}
+  let app_title = '';
+  try {
+    if(typeof global_apptitle !== 'undefined' && global_apptitle)
+      app_title = String(global_apptitle);
+  } catch (_e) {}
+  try {
+    await save_medium_run({
+      data: data,
+      screenshot: screenshot,
+      medium_name: raw_name,
+      created: Date.now(),
+      media_names: media_names,
+      app_title: app_title
+    });
+  } catch (e) {
+    console.error('medium run snapshot save failed', e);
+  }
+}
+
+function medium_run_carousel_step(): number
+{
+  const carousel = document.getElementById('system_resume_carousel');
+  if(!carousel)
+    return 180;
+  const card = carousel.querySelector('.sd-resume-card') as HTMLElement | null;
+  if(!card)
+    return Math.max(120, Math.round(carousel.clientWidth * 0.8));
+  const styles = window.getComputedStyle(carousel);
+  const gap = parseFloat(styles.columnGap || styles.gap || '0') || 0;
+  return Math.max(80, Math.round(card.getBoundingClientRect().width + gap));
+}
+
+function medium_run_carousel_handle_key(key: string): boolean
+{
+  const carousel = document.getElementById('system_resume_carousel');
+  if(!carousel || carousel.hasAttribute('hidden'))
+    return false;
+  const active = document.activeElement;
+  if(!active || (active !== carousel && !carousel.contains(active)))
+    return false;
+  if(key !== 'ArrowLeft' && key !== 'ArrowRight')
+    return false;
+  const step = medium_run_carousel_step();
+  carousel.scrollBy({ left: key === 'ArrowRight' ? step : -step, behavior: 'smooth' });
+  return true;
+}
+
+var medium_run_carousel_bound = false;
+var medium_run_carousel_drag: { pointerId: number, startX: number, startScroll: number } | null = null;
+
+function bind_medium_run_carousel(): void
+{
+  if(medium_run_carousel_bound)
+    return;
+  const carousel = document.getElementById('system_resume_carousel');
+  if(!carousel)
+    return;
+  medium_run_carousel_bound = true;
+  carousel.addEventListener('pointerdown', function (event: PointerEvent) {
+    if(event.pointerType === 'touch')
+      return;
+    if(event.button !== 0)
+      return;
+    medium_run_carousel_drag = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startScroll: carousel.scrollLeft
+    };
+    carousel.classList.add('is-dragging');
+    event.preventDefault();
+  });
+  window.addEventListener('pointermove', function (event: PointerEvent) {
+    if(!medium_run_carousel_drag || medium_run_carousel_drag.pointerId !== event.pointerId)
+      return;
+    const dx = event.clientX - medium_run_carousel_drag.startX;
+    carousel.scrollLeft = medium_run_carousel_drag.startScroll - dx;
+  });
+  const end_drag = function (event: PointerEvent) {
+    if(!medium_run_carousel_drag || medium_run_carousel_drag.pointerId !== event.pointerId)
+      return;
+    medium_run_carousel_drag = null;
+    carousel.classList.remove('is-dragging');
+  };
+  window.addEventListener('pointerup', end_drag);
+  window.addEventListener('pointercancel', end_drag);
+  carousel.addEventListener('wheel', function (event: WheelEvent) {
+    if(carousel.hasAttribute('hidden'))
+      return;
+    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    if(!delta)
+      return;
+    carousel.scrollLeft += delta;
+    event.preventDefault();
+  }, { passive: false });
+}
+
+async function refresh_medium_run_carousel(): Promise<void>
+{
+  const carousel = document.getElementById('system_resume_carousel');
+  if(!carousel)
+    return;
+  bind_medium_run_carousel();
+  let rows: any[] = [];
+  try {
+    if(typeof list_medium_runs === 'function')
+      rows = await list_medium_runs();
+  } catch (e) {
+    console.error('medium run list failed', e);
+    rows = [];
+  }
+  carousel.replaceChildren();
+  if(!rows.length)
+  {
+    carousel.setAttribute('hidden', '');
+    return;
+  }
+  for(const row of rows)
+  {
+    const card = document.createElement('div');
+    card.className = 'sd-resume-card';
+    card.setAttribute('role', 'listitem');
+    const img = document.createElement('img');
+    img.className = 'sd-resume-card-shot';
+    img.alt = '';
+    if(row && row.screenshot)
+      img.src = String(row.screenshot);
+    const name = document.createElement('div');
+    name.className = 'sd-resume-card-name';
+    const raw = row && row.medium_name ? String(row.medium_name) : (row && row.app_title ? String(row.app_title) : '');
+    name.textContent = display_running_medium_name(raw);
+    card.appendChild(img);
+    card.appendChild(name);
+    carousel.appendChild(card);
+  }
+  carousel.removeAttribute('hidden');
+}
+
 function show_system_resume_paused_ui(screenshot: string): void
 {
   const group = document.getElementById('system_resume_group');
@@ -409,9 +592,18 @@ function show_system_resume_paused_ui(screenshot: string): void
     img.src = screenshot;
   }
   update_system_resume_medium_name();
+  if(!active_running_medium_name)
+  {
+    try {
+      if(typeof global_apptitle !== 'undefined' && global_apptitle
+        && String(global_apptitle) !== 'c64 - start screen')
+        remember_active_running_medium(String(global_apptitle));
+    } catch (_e) {}
+  }
   if(group)
     group.removeAttribute('hidden');
   system_resume_boot_active = true;
+  void refresh_medium_run_carousel();
 }
 
 function hide_system_resume_paused_ui(): void
@@ -510,6 +702,9 @@ async function try_restore_system_resume(): Promise<boolean>
     if(!screenshot)
       screenshot = usable_system_resume_screenshot(screenshot_png_from_snapshot(data));
     system_resume_keep_saved_screenshot = !!screenshot;
+    try {
+      remember_active_running_medium(record.app_title || current_running_medium_name());
+    } catch (_e) {}
     show_system_resume_paused_ui(screenshot);
     open_settings_on_system_panel();
     return true;
@@ -606,4 +801,5 @@ function init_system_resume(): void
   window.addEventListener('blur', () => { save_if_leaving('blur'); });
 
   bind_system_resume_pause_hide();
+  bind_medium_run_carousel();
 }
