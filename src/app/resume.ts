@@ -308,6 +308,66 @@ function capture_paused_screenshot(): string
   return usable_system_resume_screenshot(capture_canvas_screenshot());
 }
 
+function current_running_medium_name(): string
+{
+  const names: string[] = [];
+  try {
+    if(typeof cart_device_name !== 'undefined' && cart_device_name)
+      names.push(String(cart_device_name));
+  } catch (_e) {}
+  try {
+    if(typeof drive_disk_names !== 'undefined' && drive_disk_names && drive_disk_names[8])
+      names.push(String(drive_disk_names[8]));
+  } catch (_e) {}
+  try {
+    if(typeof tape_device_name !== 'undefined' && tape_device_name)
+      names.push(String(tape_device_name));
+  } catch (_e) {}
+  try {
+    if(typeof drive_disk_names !== 'undefined' && drive_disk_names && drive_disk_names[9])
+      names.push(String(drive_disk_names[9]));
+  } catch (_e) {}
+  try {
+    if(typeof file_slot_file_name !== 'undefined' && file_slot_file_name)
+      names.push(String(file_slot_file_name));
+  } catch (_e) {}
+  try {
+    if(typeof global_apptitle !== 'undefined' && global_apptitle
+      && String(global_apptitle) !== 'c64 - start screen')
+      names.push(String(global_apptitle));
+  } catch (_e) {}
+  for(const raw of names)
+  {
+    let label = raw;
+    try {
+      if(typeof basename_media_label === 'function')
+        label = basename_media_label(raw) || raw;
+    } catch (_e) {}
+    label = String(label || '').trim();
+    if(label)
+      return label;
+  }
+  return '';
+}
+
+function update_system_resume_medium_name(): void
+{
+  const el = document.getElementById('system_resume_medium');
+  if(!el)
+    return;
+  const name = current_running_medium_name();
+  if(name)
+  {
+    el.textContent = name;
+    el.removeAttribute('hidden');
+  }
+  else
+  {
+    el.textContent = '';
+    el.setAttribute('hidden', '');
+  }
+}
+
 function show_system_resume_paused_ui(screenshot: string): void
 {
   const group = document.getElementById('system_resume_group');
@@ -317,6 +377,7 @@ function show_system_resume_paused_ui(screenshot: string): void
     remember_system_resume_screenshot(screenshot);
     img.src = screenshot;
   }
+  update_system_resume_medium_name();
   if(group)
     group.removeAttribute('hidden');
   system_resume_boot_active = true;

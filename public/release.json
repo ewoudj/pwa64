@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.20.3",
-  "released_at": "2026-12-20T11:44:12.000Z",
-  "notes": "Make the paused play triangle larger and centre it, and keep the saved screenshot after reload."
+  "ui_version": "v26.12.20.4",
+  "released_at": "2026-12-20T11:54:01.000Z",
+  "notes": "Centre the paused play triangle, show the medium name, and rename System to Home."
 }

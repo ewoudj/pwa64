@@ -1,8 +1,8 @@
 const url_root_path= self.location.pathname.replace("/sw.js","");
 const core_version  = '5.1.3'; //has to be the same as the version in Emulator/config.h
-const ui_version = 'v26.12.20.3'+url_root_path.replace("/","_");
-const ui_released_at = "2026-12-20T11:44:12.000Z";
-const ui_release_notes = "Make the paused play triangle larger and centre it, and keep the saved screenshot after reload.";
+const ui_version = 'v26.12.20.4'+url_root_path.replace("/","_");
+const ui_released_at = "2026-12-20T11:54:01.000Z";
+const ui_release_notes = "Centre the paused play triangle, show the medium name, and rename System to Home.";
 const needs_shared_array_buffer=false; //true when it runs in separat worker thread
 const cache_name = `${core_version}@${ui_version}`;
 const settings_cache = 'settings';

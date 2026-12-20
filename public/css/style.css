@@ -721,9 +721,24 @@ body.touch-joystick-on #div_canvas {
     pointer-events: none;
 }
 .sd-resume-play svg {
-    width: 78%;
-    height: 78%;
+    width: 68%;
+    height: 68%;
     fill: #fff;
+}
+.sd-resume-medium {
+    width: 100%;
+    max-width: 24rem;
+    margin: 0.45rem 0 0;
+    color: var(--sd-text);
+    font-size: 0.95rem;
+    font-weight: 500;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.sd-resume-medium[hidden] {
+    display: none;
 }
 .sd-group-title {
     font-size: 0.72rem;
