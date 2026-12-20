@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.20.1",
-  "released_at": "2026-12-20T01:57:58.000Z",
-  "notes": "Add a play overlay on the paused System screenshot; click it to resume."
+  "ui_version": "v26.12.20.2",
+  "released_at": "2026-12-20T11:32:39.000Z",
+  "notes": "Enlarge the paused play triangle and centre it in the circle."
 }
