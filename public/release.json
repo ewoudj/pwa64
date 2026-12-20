@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.20.8",
-  "released_at": "2026-12-20T14:11:07.000Z",
-  "notes": "Start a previously run game from the Home carousel."
+  "ui_version": "v26.12.20.9",
+  "released_at": "2026-12-20T14:26:39.000Z",
+  "notes": "Keep twenty previously run games on Home."
 }

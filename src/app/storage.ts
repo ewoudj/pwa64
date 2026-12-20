@@ -415,7 +415,7 @@ async function load_system_resume()
   });
 }
 
-const MEDIUM_RUNS_KEEP = 16;
+const MEDIUM_RUNS_KEEP = 20;
 
 function medium_runs_store_ready(database: any)
 {
