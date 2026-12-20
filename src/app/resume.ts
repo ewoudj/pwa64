@@ -376,6 +376,9 @@ function display_running_medium_name(raw: string): string
 
 function current_running_medium_name(): string
 {
+  const active = String(active_running_medium_name || '').trim();
+  if(active)
+    return active;
   const names: string[] = [];
   try {
     if(typeof cart_device_name !== 'undefined' && cart_device_name)
@@ -455,11 +458,9 @@ function insert_file_will_run_medium(): boolean
   return false;
 }
 
-async function archive_running_medium_before_run(): Promise<void>
+async function archive_running_medium_now(): Promise<void>
 {
   if(system_resume_boot_restoring)
-    return;
-  if(!insert_file_will_run_medium())
     return;
   const raw_name = String(active_running_medium_name || '').trim();
   if(!raw_name)
@@ -498,10 +499,44 @@ async function archive_running_medium_before_run(): Promise<void>
   }
 }
 
+async function archive_running_medium_before_run(): Promise<void>
+{
+  if(system_resume_boot_restoring)
+    return;
+  if(!insert_file_will_run_medium())
+    return;
+  await archive_running_medium_now();
+}
+
 var medium_run_carousel_index = 0;
 var medium_run_carousel_bound = false;
 var medium_run_carousel_drag: { pointerId: number, startX: number, startScroll: number, pointerType: string } | null = null;
 var medium_run_carousel_touch: { startX: number, startY: number, startScroll: number } | null = null;
+var medium_run_carousel_click_blocked = false;
+var medium_run_carousel_gesture_x = 0;
+var medium_run_carousel_gesture_scroll = 0;
+var medium_run_restore_running = false;
+const MEDIUM_RUN_CAROUSEL_CLICK_SLOP = 8;
+
+function medium_run_carousel_begin_gesture(clientX: number, scrollLeft: number): void
+{
+  medium_run_carousel_click_blocked = false;
+  medium_run_carousel_gesture_x = clientX;
+  medium_run_carousel_gesture_scroll = scrollLeft;
+}
+
+function medium_run_carousel_mark_moved(dx: number): void
+{
+  if(Math.abs(dx) > MEDIUM_RUN_CAROUSEL_CLICK_SLOP)
+    medium_run_carousel_click_blocked = true;
+}
+
+function medium_run_carousel_finish_gesture(clientX: number, scrollLeft: number): void
+{
+  medium_run_carousel_mark_moved(clientX - medium_run_carousel_gesture_x);
+  if(Math.abs(scrollLeft - medium_run_carousel_gesture_scroll) > MEDIUM_RUN_CAROUSEL_CLICK_SLOP)
+    medium_run_carousel_click_blocked = true;
+}
 
 function medium_run_carousel_cards(): HTMLElement[]
 {
@@ -637,6 +672,7 @@ function bind_medium_run_carousel(): void
       return;
     if(event.button !== 0)
       return;
+    medium_run_carousel_begin_gesture(event.clientX, carousel.scrollLeft);
     medium_run_carousel_drag = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -649,12 +685,14 @@ function bind_medium_run_carousel(): void
     if(!medium_run_carousel_drag || medium_run_carousel_drag.pointerId !== event.pointerId)
       return;
     const dx = event.clientX - medium_run_carousel_drag.startX;
+    medium_run_carousel_mark_moved(dx);
     carousel.scrollLeft = medium_run_carousel_drag.startScroll - dx;
   });
   const end_drag = function (event: PointerEvent) {
     if(!medium_run_carousel_drag || medium_run_carousel_drag.pointerId !== event.pointerId)
       return;
     const dx = event.clientX - medium_run_carousel_drag.startX;
+    medium_run_carousel_finish_gesture(event.clientX, carousel.scrollLeft);
     medium_run_carousel_drag = null;
     carousel.classList.remove('is-dragging');
     if(Math.abs(dx) > 36)
@@ -667,6 +705,7 @@ function bind_medium_run_carousel(): void
   carousel.addEventListener('touchstart', function (event: TouchEvent) {
     if(!event.touches.length)
       return;
+    medium_run_carousel_begin_gesture(event.touches[0].clientX, carousel.scrollLeft);
     medium_run_carousel_touch = {
       startX: event.touches[0].clientX,
       startY: event.touches[0].clientY,
@@ -679,6 +718,7 @@ function bind_medium_run_carousel(): void
       return;
     const dx = event.touches[0].clientX - medium_run_carousel_touch.startX;
     const dy = event.touches[0].clientY - medium_run_carousel_touch.startY;
+    medium_run_carousel_mark_moved(dx);
     if(Math.abs(dx) > Math.abs(dy))
     {
       carousel.scrollLeft = medium_run_carousel_touch.startScroll - dx;
@@ -690,6 +730,7 @@ function bind_medium_run_carousel(): void
       return;
     const touch = event.changedTouches && event.changedTouches[0];
     const dx = touch ? touch.clientX - medium_run_carousel_touch.startX : 0;
+    medium_run_carousel_finish_gesture(touch ? touch.clientX : medium_run_carousel_touch.startX, carousel.scrollLeft);
     medium_run_carousel_touch = null;
     carousel.classList.remove('is-dragging');
     if(Math.abs(dx) > 36)
@@ -706,6 +747,26 @@ function bind_medium_run_carousel(): void
     event.preventDefault();
     medium_run_carousel_goto(medium_run_carousel_index + (delta > 0 ? 1 : -1));
   }, { passive: false });
+  carousel.addEventListener('click', function (event: MouseEvent) {
+    medium_run_carousel_mark_moved(event.clientX - medium_run_carousel_gesture_x);
+    if(medium_run_carousel_click_blocked)
+    {
+      event.preventDefault();
+      event.stopPropagation();
+      medium_run_carousel_click_blocked = false;
+      return;
+    }
+    const target = event.target as HTMLElement | null;
+    const card = target && target.closest ? target.closest('.sd-resume-card-prev') as HTMLElement | null : null;
+    if(!card || !carousel.contains(card))
+      return;
+    const id = card.getAttribute('data-medium-run-id');
+    if(id == null || id === '')
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    void restore_medium_run_from_carousel(id);
+  });
 }
 
 var medium_run_carousel_refresh_id = 0;
@@ -734,23 +795,120 @@ async function refresh_medium_run_carousel(): Promise<void>
   {
     const card = document.createElement('div');
     card.className = 'sd-resume-card sd-resume-card-prev';
-    card.setAttribute('role', 'listitem');
+    card.setAttribute('role', 'button');
+    card.tabIndex = 0;
+    if(row && row.id != null)
+      card.setAttribute('data-medium-run-id', String(row.id));
+    const raw = row && row.medium_name ? String(row.medium_name) : (row && row.app_title ? String(row.app_title) : '');
+    const label = display_running_medium_name(raw);
+    card.setAttribute('aria-label', label ? ('Start ' + label) : 'Start previously run software');
     const img = document.createElement('img');
     img.className = 'sd-resume-card-shot';
     img.alt = '';
+    img.draggable = false;
     if(row && row.screenshot)
       img.src = String(row.screenshot);
     const name = document.createElement('div');
     name.className = 'sd-resume-card-name';
-    const raw = row && row.medium_name ? String(row.medium_name) : (row && row.app_title ? String(row.app_title) : '');
-    name.textContent = display_running_medium_name(raw);
+    name.textContent = label;
     card.appendChild(img);
     card.appendChild(name);
+    card.addEventListener('keydown', function (event: KeyboardEvent) {
+      if(event.key !== 'Enter' && event.key !== ' ')
+        return;
+      event.preventDefault();
+      const id = card.getAttribute('data-medium-run-id');
+      if(id == null || id === '')
+        return;
+      void restore_medium_run_from_carousel(id);
+    });
     carousel.appendChild(card);
   }
   layout_medium_run_carousel();
   medium_run_carousel_index = 0;
   medium_run_carousel_goto(0, false);
+}
+
+function medium_run_store_id(raw: string): number | string
+{
+  return /^\d+$/.test(raw) ? Number(raw) : raw;
+}
+
+async function restore_medium_run_from_carousel(raw_id: string): Promise<void>
+{
+  if(medium_run_restore_running || system_resume_boot_restoring)
+    return;
+  medium_run_restore_running = true;
+  try {
+    const id = medium_run_store_id(String(raw_id || ''));
+    let record: any = null;
+    try {
+      if(typeof load_medium_run === 'function')
+        record = await load_medium_run(id);
+    } catch (e) {
+      console.error('medium run load failed', e);
+      return;
+    }
+    const data = snapshot_bytes_as_u8(record && record.data);
+    if(!record || !data || !snapshot_version_ok(data))
+      return;
+    try {
+      await archive_running_medium_now();
+    } catch (e) {
+      console.error('medium run archive before restore failed', e);
+    }
+    system_resume_boot_restoring = true;
+    try {
+      try {
+        if(typeof running !== 'undefined' && running)
+          wasm_halt();
+      } catch (_e) {}
+      try {
+        if(typeof arm_state_media_names === 'function')
+          arm_state_media_names(record.media_names);
+      } catch (_e) {}
+      wasm_loadfile('medium-run.vc64', data, data.length);
+      try {
+        if(typeof sync_ui_after_state_load === 'function')
+          sync_ui_after_state_load();
+      } catch (e) {
+        console.error(e);
+      }
+      const restored_name = String(record.medium_name || record.app_title || '').trim();
+      if(record.app_title)
+      {
+        try { global_apptitle = record.app_title; } catch (_e) {}
+      }
+      else if(restored_name)
+      {
+        try { global_apptitle = restored_name; } catch (_e) {}
+      }
+      remember_active_running_medium(restored_name);
+      try {
+        if(typeof delete_medium_run === 'function')
+          await delete_medium_run(id);
+      } catch (e) {
+        console.error('medium run delete after restore failed', e);
+      }
+      let screenshot = record.screenshot ? String(record.screenshot) : '';
+      remember_system_resume_screenshot(screenshot);
+      screenshot = usable_system_resume_screenshot(screenshot);
+      if(!screenshot)
+        screenshot = usable_system_resume_screenshot(screenshot_png_from_snapshot(data));
+      system_resume_keep_saved_screenshot = !!screenshot;
+      show_system_resume_paused_ui(screenshot);
+      await refresh_medium_run_carousel();
+    } catch (e) {
+      console.error('medium run restore failed', e);
+      return;
+    } finally {
+      system_resume_boot_restoring = false;
+    }
+    resume_from_paused_screenshot();
+    request_system_resume_save('medium-run-restore');
+  } finally {
+    medium_run_restore_running = false;
+  }
 }
 
 function show_system_resume_paused_ui(screenshot: string): void

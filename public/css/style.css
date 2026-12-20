@@ -770,6 +770,13 @@ body.touch-joystick-on #div_canvas {
     scroll-snap-align: start;
     min-width: 0;
 }
+.sd-resume-card-prev {
+    cursor: pointer;
+}
+.sd-resume-card-prev:focus {
+    outline: 2px solid var(--sd-accent, #8ab4f8);
+    outline-offset: 2px;
+}
 .sd-resume-card-shot {
     display: block;
     width: 100%;

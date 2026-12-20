@@ -470,6 +470,36 @@ async function list_medium_runs()
   return rows;
 }
 
+async function load_medium_run(id: any)
+{
+  let database = await db();
+  if(!medium_runs_store_ready(database) || id == null)
+    return null;
+  let transaction = database.transaction('medium_runs');
+  let store = transaction.objectStore('medium_runs');
+  return new Promise((resolve: any, reject: any) => {
+    let req = store.get(id);
+    req.onsuccess = function() { resolve(req.result || null); };
+    req.onerror = function() { reject(req.error); };
+  });
+}
+
+async function delete_medium_run(id: any)
+{
+  let database = await db();
+  if(!medium_runs_store_ready(database) || id == null)
+    return false;
+  let tx = database.transaction('medium_runs', 'readwrite');
+  let store = tx.objectStore('medium_runs');
+  store.delete(id);
+  await new Promise((resolve: any, reject: any) => {
+    tx.oncomplete = function() { resolve(true); };
+    tx.onerror = function() { reject(tx.error); };
+    tx.onabort = function() { reject(tx.error); };
+  });
+  return true;
+}
+
 async function prune_medium_runs(keep: any)
 {
   let database = await db();

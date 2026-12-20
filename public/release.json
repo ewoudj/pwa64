@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.20.7",
-  "released_at": "2026-12-20T14:02:11.000Z",
-  "notes": "Size the Home carousel cards equally and keep the last real screenshot."
+  "ui_version": "v26.12.20.8",
+  "released_at": "2026-12-20T14:11:07.000Z",
+  "notes": "Start a previously run game from the Home carousel."
 }
