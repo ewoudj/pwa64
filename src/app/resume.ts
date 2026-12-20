@@ -364,11 +364,39 @@ async function handle_run_for_resume(): Promise<void>
   }
 }
 
+function resume_from_paused_screenshot(): void
+{
+  try {
+    $('#navbar').collapse('hide');
+  } catch (e) {
+    console.error(e);
+  }
+}
+
 function bind_system_resume_pause_hide(): void
 {
   if(system_resume_pause_hide_bound)
     return;
   system_resume_pause_hide_bound = true;
+  try {
+    const hit = document.getElementById('system_resume_hit');
+    if(hit)
+    {
+      hit.addEventListener('click', function (event: Event) {
+        event.preventDefault();
+        resume_from_paused_screenshot();
+      });
+      hit.addEventListener('keydown', function (event: KeyboardEvent) {
+        if(event.key === 'Enter' || event.key === ' ')
+        {
+          event.preventDefault();
+          resume_from_paused_screenshot();
+        }
+      });
+    }
+  } catch (e) {
+    console.error(e);
+  }
   try {
     $('#navbar').on('hide.bs.collapse.systemResume', function () {
       hide_system_resume_paused_ui();

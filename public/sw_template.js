@@ -1,8 +1,8 @@
 const url_root_path= self.location.pathname.replace("/sw.js","");
 const core_version  = '5.1.3'; //has to be the same as the version in Emulator/config.h
-const ui_version = 'v26.12.19.5'+url_root_path.replace("/","_");
-const ui_released_at = "2026-12-19T15:38:25.000Z";
-const ui_release_notes = "Show the paused machine screenshot on System during a normal pause.";
+const ui_version = 'v26.12.20.1'+url_root_path.replace("/","_");
+const ui_released_at = "2026-12-20T01:57:58.000Z";
+const ui_release_notes = "Add a play overlay on the paused System screenshot; click it to resume.";
 const needs_shared_array_buffer=false; //true when it runs in separat worker thread
 const cache_name = `${core_version}@${ui_version}`;
 const settings_cache = 'settings';

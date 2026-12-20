@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.19.5",
-  "released_at": "2026-12-19T15:38:25.000Z",
-  "notes": "Show the paused machine screenshot on System during a normal pause."
+  "ui_version": "v26.12.20.1",
+  "released_at": "2026-12-20T01:57:58.000Z",
+  "notes": "Add a play overlay on the paused System screenshot; click it to resume."
 }

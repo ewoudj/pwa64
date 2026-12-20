@@ -692,17 +692,39 @@ body.touch-joystick-on #div_canvas {
     margin-bottom: 1.5rem;
 }
 .sd-resume-paused {
-    display: flex;
-    flex-direction: column;
-    gap: 0.55rem;
+    position: relative;
+    display: inline-block;
+    width: 100%;
+    max-width: 24rem;
+    cursor: pointer;
+    line-height: 0;
 }
 .sd-resume-screenshot {
     display: block;
     width: 100%;
-    max-width: 24rem;
     height: auto;
     background: #000;
     image-rendering: pixelated;
+}
+.sd-resume-play {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    height: 33.333%;
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+.sd-resume-play svg {
+    width: 46%;
+    height: 46%;
+    fill: #fff;
+    margin-left: 8%;
 }
 .sd-group-title {
     font-size: 0.72rem;

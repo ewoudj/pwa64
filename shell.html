@@ -163,14 +163,11 @@
     <section class="sd-panel active" id="sd-section-system" data-sd-section="system">
   <h2 class="sd-title">System</h2>
   <div class="sd-group" id="system_resume_group" hidden>
-    <div class="sd-group-title">PAUSED</div>
-    <div class="sd-resume-paused">
+    <div class="sd-resume-paused" id="system_resume_hit" role="button" tabindex="0" aria-label="Resume">
       <img id="system_resume_screenshot" class="sd-resume-screenshot" alt="Screenshot of the paused machine">
-      <div class="sd-row">
-        <div class="sd-row-text">
-          <div class="sd-row-label">The machine is paused</div>
-        </div>
-      </div>
+      <span class="sd-resume-play" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false"><path d="M8.25 6.2v11.6c0 .7.75 1.13 1.35.78l9.2-5.8a.9.9 0 0 0 0-1.56l-9.2-5.8a.9.9 0 0 0-1.35.78Z"/></svg>
+      </span>
     </div>
   </div>
   <div class="sd-group"><div class="sd-group-title">MACHINE</div><div class="sd-row ">
