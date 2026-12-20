@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.20.4",
-  "released_at": "2026-12-20T11:54:01.000Z",
-  "notes": "Centre the paused play triangle, show the medium name, and rename System to Home."
+  "ui_version": "v26.12.20.5",
+  "released_at": "2026-12-20T12:08:57.000Z",
+  "notes": "Show a tidied medium name under the Home screenshot."
 }

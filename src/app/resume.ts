@@ -308,6 +308,37 @@ function capture_paused_screenshot(): string
   return usable_system_resume_screenshot(capture_canvas_screenshot());
 }
 
+const MEDIUM_FILE_EXTENSION = /\.(?:g64|d64|t64|crt|prg|tap|vc64|zip|p00|rom|bin)$/i;
+
+function display_running_medium_name(raw: string): string
+{
+  let label = String(raw || '').trim();
+  try {
+    if(typeof basename_media_label === 'function')
+      label = basename_media_label(label) || label;
+  } catch (_e) {}
+  label = String(label || '').trim();
+  label = label.replace(MEDIUM_FILE_EXTENSION, '');
+  label = label.replace(/_+/g, ' ');
+  label = label.replace(/\.(?!\d)/g, ' ');
+  label = label.replace(/-{2,}/g, '-');
+  label = label.replace(/[ \t]+/g, ' ').trim();
+  const letters = label.replace(/[^A-Za-z]/g, '');
+  if(letters && (letters === letters.toUpperCase() || letters === letters.toLowerCase()))
+  {
+    label = label.toLocaleLowerCase('en-GB');
+    label = label.replace(/\b(i{1,3}|iv|vi{0,3}|ix|xi{0,3})\b/g, function(token: string)
+    {
+      return token.toLocaleUpperCase('en-GB');
+    });
+    label = label.replace(/(^|[\s\-/])([a-z])/g, function(_m: string, sep: string, ch: string)
+    {
+      return sep + ch.toLocaleUpperCase('en-GB');
+    });
+  }
+  return label;
+}
+
 function current_running_medium_name(): string
 {
   const names: string[] = [];
@@ -355,7 +386,7 @@ function update_system_resume_medium_name(): void
   const el = document.getElementById('system_resume_medium');
   if(!el)
     return;
-  const name = current_running_medium_name();
+  const name = display_running_medium_name(current_running_medium_name());
   if(name)
   {
     el.textContent = name;
