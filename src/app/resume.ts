@@ -15,6 +15,8 @@ var system_resume_boot_checked = false;
 var system_resume_boot_restoring = false;
 var system_resume_boot_active = false;
 var system_resume_pause_hide_bound = false;
+var system_resume_cached_screenshot = '';
+var system_resume_keep_saved_screenshot = false;
 
 function system_resume_host_ready(): boolean
 {
@@ -109,6 +111,59 @@ function capture_canvas_screenshot(): string
   }
 }
 
+function screenshot_is_blank(url: string): boolean
+{
+  if(!url || url === 'data:,')
+    return true;
+  try {
+    const img = new Image();
+    img.src = url;
+    const width = img.naturalWidth || img.width;
+    const height = img.naturalHeight || img.height;
+    if(!width || !height)
+      return false;
+    const tmp = document.createElement('canvas');
+    tmp.width = width;
+    tmp.height = height;
+    const ctx = tmp.getContext('2d');
+    if(!ctx)
+      return false;
+    ctx.drawImage(img, 0, 0);
+    const pixels = ctx.getImageData(0, 0, width, height).data;
+    let lit = 0;
+    for(let i = 0; i < pixels.length; i += 16)
+    {
+      if(pixels[i] > 8 || pixels[i + 1] > 8 || pixels[i + 2] > 8)
+      {
+        lit++;
+        if(lit > 8)
+          return false;
+      }
+    }
+    return true;
+  } catch (_e) {
+    return false;
+  }
+}
+
+function remember_system_resume_screenshot(screenshot: string): void
+{
+  if(screenshot && !screenshot_is_blank(screenshot))
+    system_resume_cached_screenshot = screenshot;
+}
+
+function usable_system_resume_screenshot(screenshot: string): string
+{
+  if(screenshot && !screenshot_is_blank(screenshot))
+  {
+    remember_system_resume_screenshot(screenshot);
+    return screenshot;
+  }
+  if(system_resume_cached_screenshot && !screenshot_is_blank(system_resume_cached_screenshot))
+    return system_resume_cached_screenshot;
+  return '';
+}
+
 function capture_system_resume_snapshot(): Uint8Array | null
 {
   if(!system_resume_machine_ready())
@@ -147,9 +202,25 @@ async function persist_system_resume_now(): Promise<void>
   const data = capture_system_resume_snapshot();
   if(!data || data.length < 16)
     return;
-  let screenshot = screenshot_png_from_snapshot(data);
+  let screenshot = '';
+  if(system_resume_keep_saved_screenshot)
+    screenshot = usable_system_resume_screenshot(system_resume_cached_screenshot);
   if(!screenshot)
-    screenshot = capture_canvas_screenshot();
+    screenshot = usable_system_resume_screenshot(screenshot_png_from_snapshot(data));
+  if(!screenshot)
+    screenshot = usable_system_resume_screenshot(capture_canvas_screenshot());
+  if(!screenshot || system_resume_keep_saved_screenshot)
+  {
+    try {
+      const previous = await load_system_resume() as SystemResumeRecord | null;
+      if(previous && previous.screenshot)
+      {
+        const saved = usable_system_resume_screenshot(String(previous.screenshot));
+        if(saved && (system_resume_keep_saved_screenshot || !screenshot))
+          screenshot = saved;
+      }
+    } catch (_e) {}
+  }
   let media_names: unknown = null;
   try {
     if(typeof collect_device_media_names === 'function')
@@ -230,11 +301,11 @@ function capture_paused_screenshot(): string
   const data = capture_system_resume_snapshot();
   if(data && data.length >= 16)
   {
-    const from_snap = screenshot_png_from_snapshot(data);
+    const from_snap = usable_system_resume_screenshot(screenshot_png_from_snapshot(data));
     if(from_snap)
       return from_snap;
   }
-  return capture_canvas_screenshot();
+  return usable_system_resume_screenshot(capture_canvas_screenshot());
 }
 
 function show_system_resume_paused_ui(screenshot: string): void
@@ -242,7 +313,10 @@ function show_system_resume_paused_ui(screenshot: string): void
   const group = document.getElementById('system_resume_group');
   const img = document.getElementById('system_resume_screenshot') as HTMLImageElement | null;
   if(img && screenshot)
+  {
+    remember_system_resume_screenshot(screenshot);
     img.src = screenshot;
+  }
   if(group)
     group.removeAttribute('hidden');
   system_resume_boot_active = true;
@@ -254,6 +328,7 @@ function hide_system_resume_paused_ui(): void
   if(group)
     group.setAttribute('hidden', '');
   system_resume_boot_active = false;
+  system_resume_keep_saved_screenshot = false;
 }
 
 /** Show the System paused screenshot while Settings is open and the machine is paused. */
@@ -263,7 +338,11 @@ function sync_paused_system_ui(): void
     return;
   if(settings_panel_open() && machine_is_paused() && system_resume_machine_ready())
   {
-    const screenshot = capture_paused_screenshot();
+    let screenshot = '';
+    if(system_resume_keep_saved_screenshot)
+      screenshot = usable_system_resume_screenshot(system_resume_cached_screenshot);
+    if(!screenshot)
+      screenshot = capture_paused_screenshot();
     show_system_resume_paused_ui(screenshot);
     return;
   }
@@ -334,8 +413,11 @@ async function try_restore_system_resume(): Promise<boolean>
       try { global_apptitle = record.app_title; } catch (_e) {}
     }
     let screenshot = record.screenshot ? String(record.screenshot) : '';
+    remember_system_resume_screenshot(screenshot);
+    screenshot = usable_system_resume_screenshot(screenshot);
     if(!screenshot)
-      screenshot = screenshot_png_from_snapshot(data);
+      screenshot = usable_system_resume_screenshot(screenshot_png_from_snapshot(data));
+    system_resume_keep_saved_screenshot = !!screenshot;
     show_system_resume_paused_ui(screenshot);
     open_settings_on_system_panel();
     return true;

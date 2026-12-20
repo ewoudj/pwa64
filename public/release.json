@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.20.2",
-  "released_at": "2026-12-20T11:32:39.000Z",
-  "notes": "Enlarge the paused play triangle and centre it in the circle."
+  "ui_version": "v26.12.20.3",
+  "released_at": "2026-12-20T11:44:12.000Z",
+  "notes": "Make the paused play triangle larger and centre it, and keep the saved screenshot after reload."
 }
