@@ -528,14 +528,55 @@ var medium_run_carousel_touch: { startX: number, startY: number, startScroll: nu
 var medium_run_carousel_click_blocked = false;
 var medium_run_carousel_gesture_x = 0;
 var medium_run_carousel_gesture_scroll = 0;
+var medium_run_carousel_gesture_index = 0;
+var medium_run_carousel_wheel_delta = 0;
+var medium_run_carousel_snap_timer = 0;
 var medium_run_restore_running = false;
 const MEDIUM_RUN_CAROUSEL_CLICK_SLOP = 8;
+const MEDIUM_RUN_CAROUSEL_SNAP_PX = 28;
+const MEDIUM_RUN_CAROUSEL_WHEEL_IDLE_MS = 80;
+
+function medium_run_carousel_cancel_snap(): void
+{
+  if(medium_run_carousel_snap_timer)
+  {
+    clearTimeout(medium_run_carousel_snap_timer);
+    medium_run_carousel_snap_timer = 0;
+  }
+}
 
 function medium_run_carousel_begin_gesture(clientX: number, scrollLeft: number): void
 {
+  medium_run_carousel_cancel_snap();
+  medium_run_carousel_wheel_delta = 0;
   medium_run_carousel_click_blocked = false;
   medium_run_carousel_gesture_x = clientX;
   medium_run_carousel_gesture_scroll = scrollLeft;
+  medium_run_carousel_gesture_index = medium_run_carousel_index;
+}
+
+function medium_run_carousel_snap_from_delta(delta: number, startIndex: number): void
+{
+  medium_run_carousel_cancel_snap();
+  medium_run_carousel_wheel_delta = 0;
+  if(Math.abs(delta) < MEDIUM_RUN_CAROUSEL_SNAP_PX)
+  {
+    medium_run_carousel_goto(startIndex);
+    return;
+  }
+  medium_run_carousel_goto(startIndex + (delta > 0 ? 1 : -1));
+}
+
+function medium_run_carousel_schedule_wheel_snap(): void
+{
+  medium_run_carousel_cancel_snap();
+  medium_run_carousel_snap_timer = window.setTimeout(function () {
+    medium_run_carousel_snap_timer = 0;
+    const delta = medium_run_carousel_wheel_delta;
+    const startIndex = medium_run_carousel_gesture_index;
+    medium_run_carousel_wheel_delta = 0;
+    medium_run_carousel_snap_from_delta(delta, startIndex);
+  }, MEDIUM_RUN_CAROUSEL_WHEEL_IDLE_MS);
 }
 
 function medium_run_carousel_mark_moved(dx: number): void
@@ -778,11 +819,12 @@ function bind_medium_run_carousel(): void
   const end_drag = function (event: PointerEvent) {
     if(!medium_run_carousel_drag || medium_run_carousel_drag.pointerId !== event.pointerId)
       return;
+    const startScroll = medium_run_carousel_drag.startScroll;
+    const startIndex = medium_run_carousel_gesture_index;
     medium_run_carousel_finish_gesture(event.clientX, carousel.scrollLeft);
     medium_run_carousel_drag = null;
     carousel.classList.remove('is-dragging');
-    medium_run_carousel_pointer_scroll = true;
-    medium_run_carousel_sync_active_from_view();
+    medium_run_carousel_snap_from_delta(carousel.scrollLeft - startScroll, startIndex);
   };
   window.addEventListener('pointerup', end_drag);
   window.addEventListener('pointercancel', end_drag);
@@ -808,11 +850,12 @@ function bind_medium_run_carousel(): void
     if(!medium_run_carousel_touch)
       return;
     const touch = event.changedTouches && event.changedTouches[0];
+    const startScroll = medium_run_carousel_touch.startScroll;
+    const startIndex = medium_run_carousel_gesture_index;
     medium_run_carousel_finish_gesture(touch ? touch.clientX : medium_run_carousel_touch.startX, carousel.scrollLeft);
     medium_run_carousel_touch = null;
     carousel.classList.remove('is-dragging');
-    medium_run_carousel_pointer_scroll = true;
-    medium_run_carousel_sync_active_from_view();
+    medium_run_carousel_snap_from_delta(carousel.scrollLeft - startScroll, startIndex);
   };
   carousel.addEventListener('touchend', end_touch);
   carousel.addEventListener('touchcancel', end_touch);
@@ -821,19 +864,30 @@ function bind_medium_run_carousel(): void
     const deltaY = event.deltaY;
     if(!deltaX && !deltaY)
       return;
+    if(!medium_run_carousel_wheel_delta && !medium_run_carousel_snap_timer)
+      medium_run_carousel_gesture_index = medium_run_carousel_index;
     medium_run_carousel_pointer_scroll = true;
-    // Pixel trackpad pans: let the browser scroll natively so momentum stays.
+    let step = 0;
+    // Pixel trackpad pans: let the browser scroll natively during the gesture.
     if(event.deltaMode === 0 && Math.abs(deltaX) >= Math.abs(deltaY))
+    {
+      step = deltaX;
+      medium_run_carousel_wheel_delta += step;
+      medium_run_carousel_schedule_wheel_snap();
       return;
+    }
     const delta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
     let scale = 1;
     if(event.deltaMode === 1)
       scale = 16;
     else if(event.deltaMode === 2)
       scale = carousel.clientWidth || 1;
+    step = delta * scale;
     event.preventDefault();
-    carousel.scrollLeft += delta * scale;
+    carousel.scrollLeft += step;
+    medium_run_carousel_wheel_delta += step;
     medium_run_carousel_sync_active_from_view();
+    medium_run_carousel_schedule_wheel_snap();
   }, { passive: false });
   carousel.addEventListener('scroll', function () {
     medium_run_carousel_sync_active_from_view();

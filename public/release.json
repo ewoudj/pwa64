@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.21.3",
-  "released_at": "2026-12-21T21:46:06.000Z",
-  "notes": "Make Home carousel trackpad and touch scrolling follow the gesture."
+  "ui_version": "v26.12.21.4",
+  "released_at": "2026-12-21T22:24:32.000Z",
+  "notes": "Snap Home carousel swipes and trackpad flicks to the next game quickly."
 }
