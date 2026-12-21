@@ -11,6 +11,7 @@ type SystemResumeRecord = {
 var system_resume_listeners_bound = false;
 var system_resume_save_queued = false;
 var system_resume_save_running = false;
+var system_resume_capture_running = false;
 var system_resume_boot_checked = false;
 var system_resume_boot_restoring = false;
 var system_resume_boot_active = false;
@@ -203,29 +204,40 @@ function capture_system_resume_snapshot(): Uint8Array | null
 {
   if(!system_resume_machine_ready())
     return null;
-  let was_running = false;
+  // wasm_halt raises MSG_PAUSE on a later microtask. Ignore save requests
+  // until that pause message has been handled, so capture cannot nest.
+  system_resume_capture_running = true;
   try {
-    was_running = typeof running !== 'undefined' ? !!running : false;
-  } catch (_e) {}
-  if(was_running)
-  {
-    try { wasm_halt(); } catch (e) { console.error(e); }
+    let was_running = false;
+    try {
+      was_running = typeof running !== 'undefined' ? !!running : false;
+    } catch (_e) {}
+    if(was_running)
+    {
+      try { wasm_halt(); } catch (e) { console.error(e); }
+    }
+    let bytes: Uint8Array | null = null;
+    try {
+      const snapshot_json = wasm_take_user_snapshot();
+      const snap_obj = JSON.parse(snapshot_json);
+      const snapshot_buffer = new Uint8Array(Module.HEAPU8.buffer, snap_obj.address, snap_obj.size);
+      bytes = snapshot_buffer.slice(0, snap_obj.size);
+    } catch (e) {
+      console.error('resume snapshot capture failed', e);
+    }
+    if(was_running)
+    {
+      try { wasm_run(); } catch (_e) {}
+      try { running = true; } catch (_e) {}
+    }
+    return bytes;
+  } finally {
+    // MSG_PAUSE from the capture halt is queued as a microtask, so keep the
+    // guard until that message has had a chance to run.
+    queueMicrotask(function () {
+      system_resume_capture_running = false;
+    });
   }
-  let bytes: Uint8Array | null = null;
-  try {
-    const snapshot_json = wasm_take_user_snapshot();
-    const snap_obj = JSON.parse(snapshot_json);
-    const snapshot_buffer = new Uint8Array(Module.HEAPU8.buffer, snap_obj.address, snap_obj.size);
-    bytes = snapshot_buffer.slice(0, snap_obj.size);
-  } catch (e) {
-    console.error('resume snapshot capture failed', e);
-  }
-  if(was_running)
-  {
-    try { wasm_run(); } catch (_e) {}
-    try { running = true; } catch (_e) {}
-  }
-  return bytes;
 }
 
 async function persist_system_resume_now(): Promise<void>
@@ -281,7 +293,7 @@ async function persist_system_resume_now(): Promise<void>
 
 function request_system_resume_save(_reason?: string): void
 {
-  if(system_resume_boot_restoring)
+  if(system_resume_boot_restoring || system_resume_capture_running)
     return;
   if(!system_resume_machine_ready())
     return;

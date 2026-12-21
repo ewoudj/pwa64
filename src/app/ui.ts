@@ -491,7 +491,11 @@ function message_handler_queue_worker(msg, data1, data2)
         emulator_currently_runs=false;
         document.body.setAttribute('warpstate', 0);
         try {
-            if(typeof request_system_resume_save === 'function')
+            // Hidden snapshot capture halts the machine while the host still
+            // counts it as running. MSG_PAUSE is delivered later, so a save
+            // here would halt, snapshot and run a second time and silence audio.
+            const host_paused = typeof running === 'undefined' || !running;
+            if(host_paused && typeof request_system_resume_save === 'function')
                 request_system_resume_save('pause');
         } catch (e: any) { console.error(e); }
         try {
