@@ -765,6 +765,51 @@ body.touch-joystick-on #div_canvas {
 #system_resume_group {
     overflow: hidden;
 }
+.sd-resume-shelf {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+    width: 100%;
+}
+.sd-resume-shelf .sd-resume-carousel {
+    flex: 1 1 auto;
+}
+.sd-resume-nav {
+    appearance: none;
+    flex: 0 0 auto;
+    width: 2.4rem;
+    height: 2.4rem;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: var(--sd-control-idle);
+    color: var(--sd-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+.sd-resume-nav svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: currentColor;
+}
+.sd-resume-nav:hover,
+.sd-resume-nav:focus-visible {
+    background: var(--sd-text);
+    color: var(--sd-bg);
+    outline: none;
+}
+.sd-resume-nav:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+.sd-resume-nav:disabled:hover,
+.sd-resume-nav:disabled:focus-visible {
+    background: var(--sd-control-idle);
+    color: var(--sd-text);
+}
 .sd-resume-carousel:focus {
     outline: 2px solid var(--sd-accent, #8ab4f8);
     outline-offset: 2px;

@@ -523,60 +523,38 @@ async function archive_running_medium_before_run(): Promise<void>
 var medium_run_carousel_index = 0;
 var medium_run_carousel_bound = false;
 var medium_run_carousel_pointer_scroll = false;
-var medium_run_carousel_drag: { pointerId: number, startX: number, startScroll: number, pointerType: string } | null = null;
-var medium_run_carousel_touch: { startX: number, startY: number, startScroll: number } | null = null;
+var medium_run_carousel_drag: { pointerId: number, startX: number, startScroll: number, pointerType: string, startIndex: number } | null = null;
+var medium_run_carousel_touch: { startX: number, startY: number, startScroll: number, startIndex: number } | null = null;
 var medium_run_carousel_click_blocked = false;
 var medium_run_carousel_gesture_x = 0;
 var medium_run_carousel_gesture_scroll = 0;
-var medium_run_carousel_gesture_index = 0;
-var medium_run_carousel_wheel_delta = 0;
-var medium_run_carousel_snap_timer = 0;
+var medium_run_carousel_settle_timer = 0;
+var medium_run_carousel_settle_start_scroll: number | null = null;
+var medium_run_carousel_settle_start_index: number | null = null;
 var medium_run_restore_running = false;
 const MEDIUM_RUN_CAROUSEL_CLICK_SLOP = 8;
-const MEDIUM_RUN_CAROUSEL_SNAP_PX = 28;
-const MEDIUM_RUN_CAROUSEL_WHEEL_IDLE_MS = 80;
+const MEDIUM_RUN_CAROUSEL_SETTLE_MS = 140;
 
-function medium_run_carousel_cancel_snap(): void
+function medium_run_carousel_cancel_settle(clearGesture?: boolean): void
 {
-  if(medium_run_carousel_snap_timer)
+  if(medium_run_carousel_settle_timer)
   {
-    clearTimeout(medium_run_carousel_snap_timer);
-    medium_run_carousel_snap_timer = 0;
+    clearTimeout(medium_run_carousel_settle_timer);
+    medium_run_carousel_settle_timer = 0;
+  }
+  if(clearGesture)
+  {
+    medium_run_carousel_settle_start_scroll = null;
+    medium_run_carousel_settle_start_index = null;
   }
 }
 
 function medium_run_carousel_begin_gesture(clientX: number, scrollLeft: number): void
 {
-  medium_run_carousel_cancel_snap();
-  medium_run_carousel_wheel_delta = 0;
+  medium_run_carousel_cancel_settle(true);
   medium_run_carousel_click_blocked = false;
   medium_run_carousel_gesture_x = clientX;
   medium_run_carousel_gesture_scroll = scrollLeft;
-  medium_run_carousel_gesture_index = medium_run_carousel_index;
-}
-
-function medium_run_carousel_snap_from_delta(delta: number, startIndex: number): void
-{
-  medium_run_carousel_cancel_snap();
-  medium_run_carousel_wheel_delta = 0;
-  if(Math.abs(delta) < MEDIUM_RUN_CAROUSEL_SNAP_PX)
-  {
-    medium_run_carousel_goto(startIndex);
-    return;
-  }
-  medium_run_carousel_goto(startIndex + (delta > 0 ? 1 : -1));
-}
-
-function medium_run_carousel_schedule_wheel_snap(): void
-{
-  medium_run_carousel_cancel_snap();
-  medium_run_carousel_snap_timer = window.setTimeout(function () {
-    medium_run_carousel_snap_timer = 0;
-    const delta = medium_run_carousel_wheel_delta;
-    const startIndex = medium_run_carousel_gesture_index;
-    medium_run_carousel_wheel_delta = 0;
-    medium_run_carousel_snap_from_delta(delta, startIndex);
-  }, MEDIUM_RUN_CAROUSEL_WHEEL_IDLE_MS);
 }
 
 function medium_run_carousel_mark_moved(dx: number): void
@@ -627,6 +605,107 @@ function layout_medium_run_carousel(): void
   carousel.style.setProperty('--sd-resume-card-w', Math.max(120, Math.round(cardW)) + 'px');
 }
 
+function medium_run_carousel_target_scroll(index: number): number
+{
+  const carousel = document.getElementById('system_resume_carousel');
+  const cards = medium_run_carousel_cards();
+  if(!carousel || !cards.length)
+    return 0;
+  if(index <= 0)
+    return 0;
+  if(index > cards.length - 1)
+    index = cards.length - 1;
+  const card = cards[index];
+  const carouselRect = carousel.getBoundingClientRect();
+  const cardRect = card.getBoundingClientRect();
+  let left = carousel.scrollLeft + (cardRect.left - carouselRect.left) - (carousel.clientWidth - cardRect.width) / 2;
+  if(left < 0)
+    left = 0;
+  const max = Math.max(0, carousel.scrollWidth - carousel.clientWidth);
+  if(left > max)
+    left = max;
+  return left;
+}
+
+function medium_run_carousel_nearest_index(): number
+{
+  const carousel = document.getElementById('system_resume_carousel');
+  const cards = medium_run_carousel_cards();
+  if(!carousel || !cards.length)
+    return 0;
+  const scroll = carousel.scrollLeft;
+  let best = 0;
+  let bestDist = Infinity;
+  for(let i = 0; i < cards.length; i++)
+  {
+    const dist = Math.abs(medium_run_carousel_target_scroll(i) - scroll);
+    if(dist < bestDist)
+    {
+      bestDist = dist;
+      best = i;
+    }
+  }
+  return best;
+}
+
+function medium_run_carousel_update_nav(): void
+{
+  const prev = document.getElementById('system_resume_prev') as HTMLButtonElement | null;
+  const next = document.getElementById('system_resume_next') as HTMLButtonElement | null;
+  const cards = medium_run_carousel_cards();
+  const last = Math.max(0, cards.length - 1);
+  if(prev)
+    prev.disabled = medium_run_carousel_index <= 0 || !cards.length;
+  if(next)
+    next.disabled = medium_run_carousel_index >= last || !cards.length;
+}
+
+function medium_run_carousel_settle(): void
+{
+  const startScroll = medium_run_carousel_settle_start_scroll;
+  const startIndex = medium_run_carousel_settle_start_index;
+  medium_run_carousel_cancel_settle(true);
+  if(medium_run_carousel_drag || medium_run_carousel_touch)
+    return;
+  const carousel = document.getElementById('system_resume_carousel');
+  const cards = medium_run_carousel_cards();
+  if(!carousel || !cards.length)
+    return;
+  let index = medium_run_carousel_nearest_index();
+  if(startScroll != null && startIndex != null)
+  {
+    const delta = carousel.scrollLeft - startScroll;
+    if(Math.abs(delta) >= 36 && index === startIndex)
+      index = startIndex + (delta > 0 ? 1 : -1);
+  }
+  if(index < 0)
+    index = 0;
+  if(index > cards.length - 1)
+    index = cards.length - 1;
+  const target = medium_run_carousel_target_scroll(index);
+  if(Math.abs(carousel.scrollLeft - target) < 3)
+  {
+    medium_run_carousel_set_active(index);
+    return;
+  }
+  medium_run_carousel_goto(index);
+}
+
+function medium_run_carousel_schedule_settle(startScroll?: number, startIndex?: number): void
+{
+  if(startScroll != null && startIndex != null)
+  {
+    medium_run_carousel_settle_start_scroll = startScroll;
+    medium_run_carousel_settle_start_index = startIndex;
+  }
+  if(medium_run_carousel_settle_timer)
+    clearTimeout(medium_run_carousel_settle_timer);
+  medium_run_carousel_settle_timer = window.setTimeout(function () {
+    medium_run_carousel_settle_timer = 0;
+    medium_run_carousel_settle();
+  }, MEDIUM_RUN_CAROUSEL_SETTLE_MS);
+}
+
 function medium_run_carousel_set_active(index: number): void
 {
   const cards = medium_run_carousel_cards();
@@ -646,6 +725,7 @@ function medium_run_carousel_set_active(index: number): void
     else
       cards[i].removeAttribute('aria-current');
   }
+  medium_run_carousel_update_nav();
 }
 
 function medium_run_carousel_card_layout(card: HTMLElement): { left: number, right: number, width: number }
@@ -743,18 +823,10 @@ function medium_run_carousel_goto(index: number, smooth?: boolean): void
     index = 0;
   if(index > cards.length - 1)
     index = cards.length - 1;
+  medium_run_carousel_cancel_settle(true);
   medium_run_carousel_pointer_scroll = false;
   medium_run_carousel_set_active(index);
-  const card = cards[index];
-  let left = 0;
-  if(index > 0)
-  {
-    const carouselRect = carousel.getBoundingClientRect();
-    const cardRect = card.getBoundingClientRect();
-    left = carousel.scrollLeft + (cardRect.left - carouselRect.left) - (carousel.clientWidth - cardRect.width) / 2;
-  }
-  if(left < 0)
-    left = 0;
+  const left = medium_run_carousel_target_scroll(index);
   carousel.scrollTo({ left: left, behavior: smooth === false ? 'auto' : 'smooth' });
 }
 
@@ -803,7 +875,8 @@ function bind_medium_run_carousel(): void
       pointerId: event.pointerId,
       startX: event.clientX,
       startScroll: carousel.scrollLeft,
-      pointerType: event.pointerType
+      pointerType: event.pointerType,
+      startIndex: medium_run_carousel_index
     };
     carousel.classList.add('is-dragging');
     medium_run_carousel_pointer_scroll = true;
@@ -820,11 +893,13 @@ function bind_medium_run_carousel(): void
     if(!medium_run_carousel_drag || medium_run_carousel_drag.pointerId !== event.pointerId)
       return;
     const startScroll = medium_run_carousel_drag.startScroll;
-    const startIndex = medium_run_carousel_gesture_index;
+    const startIndex = medium_run_carousel_drag.startIndex;
     medium_run_carousel_finish_gesture(event.clientX, carousel.scrollLeft);
     medium_run_carousel_drag = null;
     carousel.classList.remove('is-dragging');
-    medium_run_carousel_snap_from_delta(carousel.scrollLeft - startScroll, startIndex);
+    medium_run_carousel_pointer_scroll = true;
+    medium_run_carousel_sync_active_from_view();
+    medium_run_carousel_schedule_settle(startScroll, startIndex);
   };
   window.addEventListener('pointerup', end_drag);
   window.addEventListener('pointercancel', end_drag);
@@ -835,7 +910,8 @@ function bind_medium_run_carousel(): void
     medium_run_carousel_touch = {
       startX: event.touches[0].clientX,
       startY: event.touches[0].clientY,
-      startScroll: carousel.scrollLeft
+      startScroll: carousel.scrollLeft,
+      startIndex: medium_run_carousel_index
     };
     carousel.classList.add('is-dragging');
     medium_run_carousel_pointer_scroll = true;
@@ -851,11 +927,13 @@ function bind_medium_run_carousel(): void
       return;
     const touch = event.changedTouches && event.changedTouches[0];
     const startScroll = medium_run_carousel_touch.startScroll;
-    const startIndex = medium_run_carousel_gesture_index;
+    const startIndex = medium_run_carousel_touch.startIndex;
     medium_run_carousel_finish_gesture(touch ? touch.clientX : medium_run_carousel_touch.startX, carousel.scrollLeft);
     medium_run_carousel_touch = null;
     carousel.classList.remove('is-dragging');
-    medium_run_carousel_snap_from_delta(carousel.scrollLeft - startScroll, startIndex);
+    medium_run_carousel_pointer_scroll = true;
+    medium_run_carousel_sync_active_from_view();
+    medium_run_carousel_schedule_settle(startScroll, startIndex);
   };
   carousel.addEventListener('touchend', end_touch);
   carousel.addEventListener('touchcancel', end_touch);
@@ -864,16 +942,13 @@ function bind_medium_run_carousel(): void
     const deltaY = event.deltaY;
     if(!deltaX && !deltaY)
       return;
-    if(!medium_run_carousel_wheel_delta && !medium_run_carousel_snap_timer)
-      medium_run_carousel_gesture_index = medium_run_carousel_index;
     medium_run_carousel_pointer_scroll = true;
-    let step = 0;
+    if(medium_run_carousel_settle_start_scroll == null)
+      medium_run_carousel_schedule_settle(carousel.scrollLeft, medium_run_carousel_index);
     // Pixel trackpad pans: let the browser scroll natively during the gesture.
     if(event.deltaMode === 0 && Math.abs(deltaX) >= Math.abs(deltaY))
     {
-      step = deltaX;
-      medium_run_carousel_wheel_delta += step;
-      medium_run_carousel_schedule_wheel_snap();
+      medium_run_carousel_schedule_settle();
       return;
     }
     const delta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
@@ -882,16 +957,39 @@ function bind_medium_run_carousel(): void
       scale = 16;
     else if(event.deltaMode === 2)
       scale = carousel.clientWidth || 1;
-    step = delta * scale;
     event.preventDefault();
-    carousel.scrollLeft += step;
-    medium_run_carousel_wheel_delta += step;
+    carousel.scrollLeft += delta * scale;
     medium_run_carousel_sync_active_from_view();
-    medium_run_carousel_schedule_wheel_snap();
+    medium_run_carousel_schedule_settle();
   }, { passive: false });
   carousel.addEventListener('scroll', function () {
     medium_run_carousel_sync_active_from_view();
+    if(medium_run_carousel_pointer_scroll && !medium_run_carousel_drag && !medium_run_carousel_touch)
+      medium_run_carousel_schedule_settle();
   });
+  const prev = document.getElementById('system_resume_prev');
+  const next = document.getElementById('system_resume_next');
+  if(prev && prev.dataset.bound !== '1')
+  {
+    prev.dataset.bound = '1';
+    prev.addEventListener('click', function (event: MouseEvent) {
+      event.preventDefault();
+      event.stopPropagation();
+      medium_run_carousel_cancel_settle(true);
+      medium_run_carousel_goto(medium_run_carousel_index - 1);
+    });
+  }
+  if(next && next.dataset.bound !== '1')
+  {
+    next.dataset.bound = '1';
+    next.addEventListener('click', function (event: MouseEvent) {
+      event.preventDefault();
+      event.stopPropagation();
+      medium_run_carousel_cancel_settle(true);
+      medium_run_carousel_goto(medium_run_carousel_index + 1);
+    });
+  }
+  medium_run_carousel_update_nav();
   carousel.addEventListener('click', function (event: MouseEvent) {
     medium_run_carousel_mark_moved(event.clientX - medium_run_carousel_gesture_x);
     if(medium_run_carousel_click_blocked)
