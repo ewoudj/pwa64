@@ -752,8 +752,18 @@ body.touch-joystick-on #div_canvas {
     scroll-behavior: smooth;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-x;
-    padding: 0 0 0.25rem;
+    padding: 1.15rem 2rem 0.55rem;
     cursor: grab;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+.sd-resume-carousel::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
+#system_resume_group {
+    overflow: hidden;
 }
 .sd-resume-carousel:focus {
     outline: 2px solid var(--sd-accent, #8ab4f8);
@@ -769,15 +779,21 @@ body.touch-joystick-on #div_canvas {
     width: var(--sd-resume-card-w, 80%);
     scroll-snap-align: start;
     min-width: 0;
+    transform: scale(1);
+    transform-origin: center center;
+}
+.sd-resume-card.is-active {
+    transform: scale(1.045);
+    z-index: 1;
 }
 .sd-resume-card-prev {
     cursor: pointer;
 }
 .sd-resume-card-prev:focus {
-    outline: 2px solid var(--sd-accent, #8ab4f8);
-    outline-offset: 2px;
+    outline: none;
 }
-.sd-resume-card-shot {
+.sd-resume-card-shot,
+.sd-resume-card .sd-resume-screenshot {
     display: block;
     width: 100%;
     height: auto;
@@ -785,9 +801,16 @@ body.touch-joystick-on #div_canvas {
     object-fit: fill;
     background: #000;
     image-rendering: pixelated;
+    border: 2px solid transparent;
+    box-sizing: border-box;
+}
+.sd-resume-card.is-active .sd-resume-card-shot,
+.sd-resume-card.is-active .sd-resume-screenshot {
+    border-color: rgba(255, 255, 255, 0.88);
 }
 .sd-resume-card-name,
 .sd-resume-card .sd-resume-medium {
+    display: none;
     margin: 0.45rem 0 0;
     color: var(--sd-text);
     font-size: 0.95rem;
@@ -796,6 +819,10 @@ body.touch-joystick-on #div_canvas {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+.sd-resume-card.is-active .sd-resume-card-name,
+.sd-resume-card.is-active .sd-resume-medium:not([hidden]) {
+    display: block;
 }
 .sd-group-title {
     font-size: 0.72rem;

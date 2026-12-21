@@ -522,6 +522,7 @@ async function archive_running_medium_before_run(): Promise<void>
 
 var medium_run_carousel_index = 0;
 var medium_run_carousel_bound = false;
+var medium_run_carousel_pointer_scroll = false;
 var medium_run_carousel_drag: { pointerId: number, startX: number, startScroll: number, pointerType: string } | null = null;
 var medium_run_carousel_touch: { startX: number, startY: number, startScroll: number } | null = null;
 var medium_run_carousel_click_blocked = false;
@@ -585,6 +586,112 @@ function layout_medium_run_carousel(): void
   carousel.style.setProperty('--sd-resume-card-w', Math.max(120, Math.round(cardW)) + 'px');
 }
 
+function medium_run_carousel_set_active(index: number): void
+{
+  const cards = medium_run_carousel_cards();
+  if(!cards.length)
+    return;
+  if(index < 0)
+    index = 0;
+  if(index > cards.length - 1)
+    index = cards.length - 1;
+  medium_run_carousel_index = index;
+  for(let i = 0; i < cards.length; i++)
+  {
+    const on = i === index;
+    cards[i].classList.toggle('is-active', on);
+    if(on)
+      cards[i].setAttribute('aria-current', 'true');
+    else
+      cards[i].removeAttribute('aria-current');
+  }
+}
+
+function medium_run_carousel_card_layout(card: HTMLElement): { left: number, right: number, width: number }
+{
+  const cardRect = card.getBoundingClientRect();
+  const width = card.offsetWidth || cardRect.width;
+  const centre = (cardRect.left + cardRect.right) / 2;
+  return { left: centre - width / 2, right: centre + width / 2, width: width };
+}
+
+function medium_run_carousel_card_fully_visible(card: HTMLElement, carousel: HTMLElement): boolean
+{
+  const layout = medium_run_carousel_card_layout(card);
+  const view = carousel.getBoundingClientRect();
+  return layout.left >= view.left - 1 && layout.right <= view.right + 1
+    && layout.width > 0;
+}
+
+function medium_run_carousel_card_visible(card: HTMLElement, carousel: HTMLElement): boolean
+{
+  const layout = medium_run_carousel_card_layout(card);
+  const view = carousel.getBoundingClientRect();
+  return layout.right > view.left + 1 && layout.left < view.right - 1;
+}
+
+function medium_run_carousel_rightmost_fully_visible(): number
+{
+  const carousel = document.getElementById('system_resume_carousel');
+  const cards = medium_run_carousel_cards();
+  if(!carousel || !cards.length)
+    return 0;
+  let best = -1;
+  let bestRight = -Infinity;
+  for(let i = 0; i < cards.length; i++)
+  {
+    if(!medium_run_carousel_card_fully_visible(cards[i], carousel))
+      continue;
+    const right = medium_run_carousel_card_layout(cards[i]).right;
+    if(right >= bestRight)
+    {
+      bestRight = right;
+      best = i;
+    }
+  }
+  if(best >= 0)
+    return best;
+  let fallback = medium_run_carousel_index;
+  let fallbackVisible = -1;
+  let fallbackRight = -Infinity;
+  const view = carousel.getBoundingClientRect();
+  for(let i = 0; i < cards.length; i++)
+  {
+    const layout = medium_run_carousel_card_layout(cards[i]);
+    const visible = Math.max(0, Math.min(layout.right, view.right) - Math.max(layout.left, view.left));
+    if(visible > fallbackVisible + 0.5 || (Math.abs(visible - fallbackVisible) <= 0.5 && layout.right >= fallbackRight))
+    {
+      fallbackVisible = visible;
+      fallbackRight = layout.right;
+      fallback = i;
+    }
+  }
+  return fallback;
+}
+
+function medium_run_carousel_sync_active_from_view(): void
+{
+  if(!medium_run_carousel_pointer_scroll)
+    return;
+  const carousel = document.getElementById('system_resume_carousel');
+  const cards = medium_run_carousel_cards();
+  if(!carousel || !cards.length)
+    return;
+  const active = cards[medium_run_carousel_index];
+  if(active && medium_run_carousel_card_fully_visible(active, carousel))
+    return;
+  const next = medium_run_carousel_rightmost_fully_visible();
+  const nextCard = cards[next];
+  if(nextCard && medium_run_carousel_card_fully_visible(nextCard, carousel))
+  {
+    medium_run_carousel_set_active(next);
+    return;
+  }
+  if(active && medium_run_carousel_card_visible(active, carousel))
+    return;
+  medium_run_carousel_set_active(next);
+}
+
 function medium_run_carousel_goto(index: number, smooth?: boolean): void
 {
   const carousel = document.getElementById('system_resume_carousel');
@@ -595,7 +702,8 @@ function medium_run_carousel_goto(index: number, smooth?: boolean): void
     index = 0;
   if(index > cards.length - 1)
     index = cards.length - 1;
-  medium_run_carousel_index = index;
+  medium_run_carousel_pointer_scroll = false;
+  medium_run_carousel_set_active(index);
   const card = cards[index];
   let left = 0;
   if(index > 0)
@@ -607,41 +715,6 @@ function medium_run_carousel_goto(index: number, smooth?: boolean): void
   if(left < 0)
     left = 0;
   carousel.scrollTo({ left: left, behavior: smooth === false ? 'auto' : 'smooth' });
-}
-
-function medium_run_carousel_nearest_index(): number
-{
-  const carousel = document.getElementById('system_resume_carousel');
-  const cards = medium_run_carousel_cards();
-  if(!carousel || !cards.length)
-    return 0;
-  const mid = carousel.scrollLeft + carousel.clientWidth / 2;
-  let best = 0;
-  let bestDist = Infinity;
-  for(let i = 0; i < cards.length; i++)
-  {
-    const card = cards[i];
-    const cardRect = card.getBoundingClientRect();
-    const carouselRect = carousel.getBoundingClientRect();
-    const cardMid = carousel.scrollLeft + (cardRect.left - carouselRect.left) + cardRect.width / 2;
-    const dist = Math.abs(cardMid - (i === 0 ? carousel.scrollLeft + cardRect.width / 2 : mid));
-    if(i === 0)
-    {
-      const startDist = Math.abs(carousel.scrollLeft);
-      if(startDist < bestDist)
-      {
-        bestDist = startDist;
-        best = 0;
-      }
-      continue;
-    }
-    if(dist < bestDist)
-    {
-      bestDist = dist;
-      best = i;
-    }
-  }
-  return best;
 }
 
 function medium_run_carousel_handle_key(key: string): boolean
@@ -692,6 +765,7 @@ function bind_medium_run_carousel(): void
       pointerType: event.pointerType
     };
     carousel.classList.add('is-dragging');
+    medium_run_carousel_pointer_scroll = true;
   });
   window.addEventListener('pointermove', function (event: PointerEvent) {
     if(!medium_run_carousel_drag || medium_run_carousel_drag.pointerId !== event.pointerId)
@@ -699,18 +773,16 @@ function bind_medium_run_carousel(): void
     const dx = event.clientX - medium_run_carousel_drag.startX;
     medium_run_carousel_mark_moved(dx);
     carousel.scrollLeft = medium_run_carousel_drag.startScroll - dx;
+    medium_run_carousel_sync_active_from_view();
   });
   const end_drag = function (event: PointerEvent) {
     if(!medium_run_carousel_drag || medium_run_carousel_drag.pointerId !== event.pointerId)
       return;
-    const dx = event.clientX - medium_run_carousel_drag.startX;
     medium_run_carousel_finish_gesture(event.clientX, carousel.scrollLeft);
     medium_run_carousel_drag = null;
     carousel.classList.remove('is-dragging');
-    if(Math.abs(dx) > 36)
-      medium_run_carousel_goto(medium_run_carousel_index + (dx < 0 ? 1 : -1));
-    else
-      medium_run_carousel_goto(medium_run_carousel_nearest_index());
+    medium_run_carousel_pointer_scroll = true;
+    medium_run_carousel_sync_active_from_view();
   };
   window.addEventListener('pointerup', end_drag);
   window.addEventListener('pointercancel', end_drag);
@@ -724,6 +796,7 @@ function bind_medium_run_carousel(): void
       startScroll: carousel.scrollLeft
     };
     carousel.classList.add('is-dragging');
+    medium_run_carousel_pointer_scroll = true;
   }, { passive: true });
   carousel.addEventListener('touchmove', function (event: TouchEvent) {
     if(!medium_run_carousel_touch || !event.touches.length)
@@ -735,20 +808,18 @@ function bind_medium_run_carousel(): void
     {
       carousel.scrollLeft = medium_run_carousel_touch.startScroll - dx;
       event.preventDefault();
+      medium_run_carousel_sync_active_from_view();
     }
   }, { passive: false });
   const end_touch = function (event: TouchEvent) {
     if(!medium_run_carousel_touch)
       return;
     const touch = event.changedTouches && event.changedTouches[0];
-    const dx = touch ? touch.clientX - medium_run_carousel_touch.startX : 0;
     medium_run_carousel_finish_gesture(touch ? touch.clientX : medium_run_carousel_touch.startX, carousel.scrollLeft);
     medium_run_carousel_touch = null;
     carousel.classList.remove('is-dragging');
-    if(Math.abs(dx) > 36)
-      medium_run_carousel_goto(medium_run_carousel_index + (dx < 0 ? 1 : -1));
-    else
-      medium_run_carousel_goto(medium_run_carousel_nearest_index());
+    medium_run_carousel_pointer_scroll = true;
+    medium_run_carousel_sync_active_from_view();
   };
   carousel.addEventListener('touchend', end_touch);
   carousel.addEventListener('touchcancel', end_touch);
@@ -757,8 +828,13 @@ function bind_medium_run_carousel(): void
     if(!delta)
       return;
     event.preventDefault();
-    medium_run_carousel_goto(medium_run_carousel_index + (delta > 0 ? 1 : -1));
+    medium_run_carousel_pointer_scroll = true;
+    carousel.scrollLeft += delta;
+    medium_run_carousel_sync_active_from_view();
   }, { passive: false });
+  carousel.addEventListener('scroll', function () {
+    medium_run_carousel_sync_active_from_view();
+  });
   carousel.addEventListener('click', function (event: MouseEvent) {
     medium_run_carousel_mark_moved(event.clientX - medium_run_carousel_gesture_x);
     if(medium_run_carousel_click_blocked)
@@ -1094,6 +1170,12 @@ function bind_system_resume_pause_hide(): void
     {
       hit.addEventListener('click', function (event: Event) {
         event.preventDefault();
+        if(medium_run_carousel_click_blocked)
+        {
+          event.stopPropagation();
+          medium_run_carousel_click_blocked = false;
+          return;
+        }
         resume_from_paused_screenshot();
       });
       hit.addEventListener('keydown', function (event: KeyboardEvent) {
