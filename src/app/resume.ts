@@ -802,15 +802,8 @@ function bind_medium_run_carousel(): void
     if(!medium_run_carousel_touch || !event.touches.length)
       return;
     const dx = event.touches[0].clientX - medium_run_carousel_touch.startX;
-    const dy = event.touches[0].clientY - medium_run_carousel_touch.startY;
     medium_run_carousel_mark_moved(dx);
-    if(Math.abs(dx) > Math.abs(dy))
-    {
-      carousel.scrollLeft = medium_run_carousel_touch.startScroll - dx;
-      event.preventDefault();
-      medium_run_carousel_sync_active_from_view();
-    }
-  }, { passive: false });
+  }, { passive: true });
   const end_touch = function (event: TouchEvent) {
     if(!medium_run_carousel_touch)
       return;
@@ -824,12 +817,22 @@ function bind_medium_run_carousel(): void
   carousel.addEventListener('touchend', end_touch);
   carousel.addEventListener('touchcancel', end_touch);
   carousel.addEventListener('wheel', function (event: WheelEvent) {
-    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-    if(!delta)
+    const deltaX = event.deltaX;
+    const deltaY = event.deltaY;
+    if(!deltaX && !deltaY)
       return;
-    event.preventDefault();
     medium_run_carousel_pointer_scroll = true;
-    carousel.scrollLeft += delta;
+    // Pixel trackpad pans: let the browser scroll natively so momentum stays.
+    if(event.deltaMode === 0 && Math.abs(deltaX) >= Math.abs(deltaY))
+      return;
+    const delta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
+    let scale = 1;
+    if(event.deltaMode === 1)
+      scale = 16;
+    else if(event.deltaMode === 2)
+      scale = carousel.clientWidth || 1;
+    event.preventDefault();
+    carousel.scrollLeft += delta * scale;
     medium_run_carousel_sync_active_from_view();
   }, { passive: false });
   carousel.addEventListener('scroll', function () {

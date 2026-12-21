@@ -566,7 +566,7 @@ body.touch-joystick-on #div_canvas {
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
-    touch-action: pan-y;
+    touch-action: pan-x pan-y;
     /* Top gap (former whitespace under search) scrolls with the panel.
        Right inset: landscape with notch/camera on the right (and rounded
        corners) — left is owned by .sd-sidebar / .sd-toolbar-resume.
@@ -749,7 +749,7 @@ body.touch-joystick-on #div_canvas {
     overflow-x: auto;
     overflow-y: hidden;
     scroll-snap-type: none;
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-x;
     padding: 1.15rem 2rem 0.55rem;
