@@ -1,8 +1,8 @@
 const url_root_path= self.location.pathname.replace("/sw.js","");
 const core_version  = '5.1.3'; //has to be the same as the version in Emulator/config.h
-const ui_version = 'v26.12.22.2'+url_root_path.replace("/","_");
-const ui_released_at = "2026-12-22T12:42:03.000Z";
-const ui_release_notes = "Float the Home carousel previous and next buttons over the screenshots.";
+const ui_version = 'v26.12.22.3'+url_root_path.replace("/","_");
+const ui_released_at = "2026-12-22T13:58:23.000Z";
+const ui_release_notes = "Restore warp during disk load after a snapshot restore.";
 const needs_shared_array_buffer=false; //true when it runs in separat worker thread
 const cache_name = `${core_version}@${ui_version}`;
 const settings_cache = 'settings';

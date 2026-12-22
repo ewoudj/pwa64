@@ -2210,6 +2210,29 @@ function sync_ui_after_state_load()
             sync_port_dropdown(2, port2);
         }
     } catch (e: any) { console.error(e); }
+
+    // Snapshots store C64 warpMode. Hidden resume and Home restores can put
+    // WARP_NEVER back while the Warp during disk load switch is still on.
+    // Keep Max speed (WARP_ALWAYS); otherwise follow the live host setting.
+    try {
+        if(typeof wasm_set_warp === 'function' && typeof wasm_get_config === 'function')
+        {
+            var warp_mode_now = wasm_get_config("OPT_C64_WARP_MODE");
+            if(warp_mode_now !== 2)
+            {
+                var use_warp_now = false;
+                try {
+                    if(typeof load_setting === 'function')
+                        use_warp_now = !!load_setting('use_warp', false);
+                    else if(typeof warp_switch !== 'undefined' && warp_switch)
+                        use_warp_now = !!warp_switch.prop('checked');
+                } catch (_warpPref: any) {}
+                wasm_set_warp(use_warp_now ? 1 : 0);
+            }
+            if(typeof sync_max_speed_switch === 'function')
+                sync_max_speed_switch();
+        }
+    } catch (e: any) { console.error(e); }
 }
 
 joystick_keydown_map = {
