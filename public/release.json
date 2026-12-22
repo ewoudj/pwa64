@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.22.3",
-  "released_at": "2026-12-22T13:58:23.000Z",
-  "notes": "Restore warp during disk load after a snapshot restore."
+  "ui_version": "v26.12.22.4",
+  "released_at": "2026-12-22T14:24:50.000Z",
+  "notes": "Persist Run ahead and Second SID, and re-apply host settings after a snapshot restore."
 }

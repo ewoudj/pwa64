@@ -2233,6 +2233,76 @@ function sync_ui_after_state_load()
                 sync_max_speed_switch();
         }
     } catch (e: any) { console.error(e); }
+
+    // Snapshots also store VIC, SID, run-ahead, expansion, and similar host
+    // preferences. Hidden resume on reload restores that blob after boot has
+    // already applied localStorage, which would otherwise put the old machine
+    // values back while the settings panel still showed the live choices.
+    try { reapply_live_host_settings(); } catch (e: any) { console.error(e); }
+}
+
+function expansion_cart_is_host_ram(crt: any): boolean
+{
+    var title = String(crt == null ? '' : crt);
+    if(!title || title === '(null)0' || title === '0')
+        return true;
+    if(title.indexOf('REU') === 0)
+        return true;
+    if(title.toLowerCase().indexOf('georam') === 0)
+        return true;
+    return false;
+}
+
+function reapply_live_host_settings()
+{
+    try {
+        if(typeof set_vic_rev === 'function' && typeof load_setting === 'function')
+            set_vic_rev(load_setting('vic_rev', 'PAL 50Hz 6569 R3'));
+    } catch (e: any) { console.error(e); }
+    try {
+        if(typeof set_sid_model === 'function' && typeof load_setting === 'function')
+            set_sid_model(load_setting('sid_model', '8580'));
+    } catch (e: any) { console.error(e); }
+    try {
+        if(typeof set_sid_engine === 'function' && typeof load_setting === 'function')
+            set_sid_engine(load_setting('sid_engine', 'ReSID fast'));
+    } catch (e: any) { console.error(e); }
+    try {
+        if(typeof set_2nd_sid === 'function' && typeof load_setting === 'function')
+            set_2nd_sid(load_setting('second_sid', 'disabled'));
+    } catch (e: any) { console.error(e); }
+    try {
+        if(typeof set_run_ahead === 'function' && typeof load_setting === 'function')
+            set_run_ahead(load_setting('run_ahead', '0 frame'));
+    } catch (e: any) { console.error(e); }
+    try {
+        if(typeof set_speed === 'function' && typeof load_setting === 'function')
+            set_speed(load_setting('frame_sync', '100%'));
+    } catch (e: any) { console.error(e); }
+    try {
+        if(typeof wasm_configure === 'function' && typeof load_setting === 'function')
+        {
+            wasm_configure('OPT_DRV_POWER_SAVE', load_setting('OPT_DRV_POWER_SAVE', true) ? 1 : 0);
+            wasm_configure('OPT_VIC_POWER_SAVE', load_setting('OPT_VIC_POWER_SAVE', true) ? 1 : 0);
+            wasm_configure('OPT_SID_POWER_SAVE', load_setting('OPT_SID_POWER_SAVE', true) ? 1 : 0);
+        }
+    } catch (e: any) { console.error(e); }
+    try {
+        if(typeof wasm_set_borderless === 'function' && typeof load_setting === 'function')
+            wasm_set_borderless(!!load_setting('borderless', false));
+    } catch (e: any) { console.error(e); }
+    try {
+        if(typeof set_expansion_ram === 'function' && typeof load_setting === 'function'
+            && typeof wasm_rom_info === 'function')
+        {
+            var crt = '';
+            try { crt = JSON.parse(wasm_rom_info()).crt; } catch (_crt: any) {}
+            // Leave a game cartridge from the snapshot alone. Host REU/GeoRAM
+            // (or an empty port) follows the live RAM expansion setting.
+            if(expansion_cart_is_host_ram(crt))
+                set_expansion_ram(load_setting('expansion_ram', 'none'));
+        }
+    } catch (e: any) { console.error(e); }
 }
 
 joystick_keydown_map = {
@@ -6067,6 +6137,9 @@ set_wake_lock = (use_wake_lock: any)=>{
 
 wake_lock_switch = $('#wake_lock_switch');
 use_wake_lock=load_setting('wake_lock', false);
+wake_lock_switch.prop('checked', !!use_wake_lock);
+if(use_wake_lock)
+    set_wake_lock(true);
 wake_lock_switch.change( function() {
     use_wake_lock  = this.checked;
     set_wake_lock(use_wake_lock);
@@ -6559,16 +6632,31 @@ This discrepancy can lead to stuttering or jumpy movement, depending on the cont
     });
     set_speed(load_setting("frame_sync","100%"));
 //--
-set_run_ahead = function (run_ahead: any) {
-    $("#button_run_ahead").text(run_ahead);
-    wasm_configure("OPT_EMU_RUN_AHEAD", 
-        run_ahead.toString().replace("frames","").replace("frame",""));
+function run_ahead_frames(value: any): number {
+    var raw = String(value == null ? '' : value).trim().toLowerCase();
+    var n = parseInt(raw.replace(/[^\d]/g, ''), 10);
+    if(!(n >= 0 && n <= 6))
+        n = 0;
+    return n;
 }
-set_run_ahead("0 frame");
+function run_ahead_label(value: any): string {
+    var n = run_ahead_frames(value);
+    if(n === 0) return '0 frame';
+    if(n === 1) return '1 frame';
+    return n + ' frames';
+}
+set_run_ahead = function (run_ahead: any) {
+    var frames = run_ahead_frames(run_ahead);
+    var label = run_ahead_label(frames);
+    $("#button_run_ahead").text(label);
+    wasm_configure("OPT_EMU_RUN_AHEAD", frames);
+}
+set_run_ahead(load_setting('run_ahead', '0 frame'));
 $('#choose_run_ahead a').click(function () 
 {
     var run_ahead=$(this).text();
     set_run_ahead(run_ahead);
+    save_setting('run_ahead', run_ahead_label(run_ahead));
     steamos_settings_focus();
 });
 //--- REU
@@ -6701,24 +6789,34 @@ $('#choose_vic_rev a').click(function ()
             wasm_set_2nd_sid(parseInt(sid_addr.replace("enabled at $",""),16));
         }
     }
+    set_2nd_sid(load_setting('second_sid', 'disabled'));
     $('#choose_2nd_sid_addr a').click(function () 
     {
         var sid_addr=$(this).attr('data-value') || $(this).text();
         set_2nd_sid(sid_addr);
+        save_setting('second_sid', normalize_2nd_sid(sid_addr));
         steamos_settings_focus();
     });
 
 
-    set_sid_engine(load_setting('sid_engine', 'ReSID - Fast'));
-    function set_sid_engine(sid_engine: any) {
-        $("#button_sid_engine").text(sid_engine);
-        wasm_set_sid_engine(sid_engine);
+    function sid_engine_key(value: any): string {
+        var raw = String(value == null ? '' : value).trim().toLowerCase();
+        raw = raw.replace(/\s*-\s*/g, ' ').replace(/\s+/g, ' ');
+        if(raw.indexOf('resample') >= 0) return 'ReSID resample';
+        if(raw.indexOf('interpolate') >= 0) return 'ReSID interpolate';
+        return 'ReSID fast';
     }
+    set_sid_engine = function (sid_engine: any) {
+        var key = sid_engine_key(sid_engine);
+        $("#button_sid_engine").text(key);
+        wasm_set_sid_engine(key);
+    }
+    set_sid_engine(load_setting('sid_engine', 'ReSID fast'));
     $('#choose_sid_engine a').click(function () 
     {
         var sid_engine=$(this).text();
         set_sid_engine(sid_engine);
-        save_setting('sid_engine',sid_engine);
+        save_setting('sid_engine', sid_engine_key(sid_engine));
         steamos_settings_focus();
     });
 
