@@ -1,8 +1,8 @@
 const url_root_path= self.location.pathname.replace("/sw.js","");
 const core_version  = '5.1.3'; //has to be the same as the version in Emulator/config.h
-const ui_version = 'v26.12.21.5'+url_root_path.replace("/","_");
-const ui_released_at = "2026-12-21T22:41:47.000Z";
-const ui_release_notes = "Calm Home carousel settling and add previous and next controls.";
+const ui_version = 'v26.12.22.1'+url_root_path.replace("/","_");
+const ui_released_at = "2026-12-22T11:06:24.000Z";
+const ui_release_notes = "Show the Home play overlay on the selected game and keep screenshots to about 30% of the Home height.";
 const needs_shared_array_buffer=false; //true when it runs in separat worker thread
 const cache_name = `${core_version}@${ui_version}`;
 const settings_cache = 'settings';

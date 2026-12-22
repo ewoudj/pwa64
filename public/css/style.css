@@ -716,10 +716,13 @@ body.touch-joystick-on #div_canvas {
     aspect-ratio: 1 / 1;
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.55);
-    display: flex;
+    display: none;
     align-items: center;
     justify-content: center;
     pointer-events: none;
+}
+.sd-resume-card.is-active .sd-resume-play {
+    display: flex;
 }
 .sd-resume-play svg {
     width: 68%;

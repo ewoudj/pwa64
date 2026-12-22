@@ -586,6 +586,14 @@ function medium_run_carousel_aspect(): number
   return 384 / 272;
 }
 
+function medium_run_home_content_height(): number
+{
+  const content = document.querySelector('.sd-content') as HTMLElement | null;
+  if(content && content.clientHeight)
+    return content.clientHeight;
+  return window.innerHeight || 0;
+}
+
 function layout_medium_run_carousel(): void
 {
   const carousel = document.getElementById('system_resume_carousel');
@@ -595,14 +603,15 @@ function layout_medium_run_carousel(): void
   if(!availW)
     return;
   const aspect = medium_run_carousel_aspect();
-  const nameReserve = 36;
-  const top = carousel.getBoundingClientRect().top;
-  const availH = Math.max(120, window.innerHeight - top - nameReserve - 24);
+  const homeH = medium_run_home_content_height();
+  const maxShotH = homeH * 0.3;
   let cardW = availW * 0.8;
-  const maxWFromH = availH * aspect;
-  if(cardW > maxWFromH)
+  const maxWFromH = maxShotH * aspect;
+  if(maxWFromH > 0 && cardW > maxWFromH)
     cardW = maxWFromH;
-  carousel.style.setProperty('--sd-resume-card-w', Math.max(120, Math.round(cardW)) + 'px');
+  if(cardW < 1)
+    return;
+  carousel.style.setProperty('--sd-resume-card-w', Math.round(cardW) + 'px');
 }
 
 function medium_run_carousel_target_scroll(index: number): number
@@ -1045,16 +1054,24 @@ async function refresh_medium_run_carousel(): Promise<void>
     const raw = row && row.medium_name ? String(row.medium_name) : (row && row.app_title ? String(row.app_title) : '');
     const label = display_running_medium_name(raw);
     card.setAttribute('aria-label', label ? ('Start ' + label) : 'Start previously run software');
+    const shot = document.createElement('div');
+    shot.className = 'sd-resume-paused';
     const img = document.createElement('img');
     img.className = 'sd-resume-card-shot';
     img.alt = '';
     img.draggable = false;
     if(row && row.screenshot)
       img.src = String(row.screenshot);
+    const play = document.createElement('span');
+    play.className = 'sd-resume-play';
+    play.setAttribute('aria-hidden', 'true');
+    play.innerHTML = '<svg viewBox="0 0 24 24" focusable="false"><path d="M8.34 5.8v12.4L19.2 12Z"/></svg>';
+    shot.appendChild(img);
+    shot.appendChild(play);
     const name = document.createElement('div');
     name.className = 'sd-resume-card-name';
     name.textContent = label;
-    card.appendChild(img);
+    card.appendChild(shot);
     card.appendChild(name);
     card.addEventListener('keydown', function (event: KeyboardEvent) {
       if(event.key !== 'Enter' && event.key !== ' ')
