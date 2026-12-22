@@ -611,7 +611,11 @@ function layout_medium_run_carousel(): void
     cardW = maxWFromH;
   if(cardW < 1)
     return;
-  carousel.style.setProperty('--sd-resume-card-w', Math.round(cardW) + 'px');
+  const cardWpx = Math.round(cardW) + 'px';
+  carousel.style.setProperty('--sd-resume-card-w', cardWpx);
+  const shelf = carousel.parentElement;
+  if(shelf)
+    shelf.style.setProperty('--sd-resume-card-w', cardWpx);
 }
 
 function medium_run_carousel_target_scroll(index: number): number
