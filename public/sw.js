@@ -1,8 +1,8 @@
 const url_root_path= self.location.pathname.replace("/sw.js","");
 const core_version  = '5.1.3'; //has to be the same as the version in Emulator/config.h
-const ui_version = 'v26.12.22.4'+url_root_path.replace("/","_");
-const ui_released_at = "2026-12-22T14:24:50.000Z";
-const ui_release_notes = "Persist Run ahead and Second SID, and re-apply host settings after a snapshot restore.";
+const ui_version = 'v26.12.22.5'+url_root_path.replace("/","_");
+const ui_released_at = "2026-12-22T14:39:50.000Z";
+const ui_release_notes = "Keep Connected drives and an installed 1541 ROM after reload.";
 const needs_shared_array_buffer=false; //true when it runs in separat worker thread
 const cache_name = `${core_version}@${ui_version}`;
 const settings_cache = 'settings';

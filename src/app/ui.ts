@@ -2188,11 +2188,6 @@ function sync_ui_after_state_load()
     persist_device_mount('tape', null);
     persist_device_mount('cart', null);
 
-    // Drive 9 connect is serialized in the snapshot — sync Drives UI + pref.
-    try {
-        var drv9 = wasm_get_config("DRIVE_CONNECT", 9) == 1;
-        save_setting('floppy_drive_count', drv9 ? 2 : 1);
-    } catch (e: any) {}
     try {
         if(typeof show_drive_config === 'function') show_drive_config();
     } catch (e: any) {}
@@ -2234,10 +2229,11 @@ function sync_ui_after_state_load()
         }
     } catch (e: any) { console.error(e); }
 
-    // Snapshots also store VIC, SID, run-ahead, expansion, and similar host
-    // preferences. Hidden resume on reload restores that blob after boot has
-    // already applied localStorage, which would otherwise put the old machine
-    // values back while the settings panel still showed the live choices.
+    // Snapshots also store VIC, SID, run-ahead, expansion, firmware, drive
+    // connect, and similar host preferences. Hidden resume on reload restores
+    // that blob after boot has already applied localStorage, which would
+    // otherwise put the old machine values back while the settings panel still
+    // showed the live choices.
     try { reapply_live_host_settings(); } catch (e: any) { console.error(e); }
 }
 
@@ -2302,6 +2298,17 @@ function reapply_live_host_settings()
             if(expansion_cart_is_host_ram(crt))
                 set_expansion_ram(load_setting('expansion_ram', 'none'));
         }
+    } catch (e: any) { console.error(e); }
+    // Hidden resume can restore a snapshot taken before the 1541 ROM was
+    // installed or before Connected drives was set to Two. Put the stored
+    // firmware back into the core, then follow the live drive-count pref.
+    try {
+        if(typeof load_roms === 'function')
+            load_roms(true);
+    } catch (e: any) { console.error(e); }
+    try {
+        if(typeof set_floppy_drive_count === 'function' && typeof load_setting === 'function')
+            set_floppy_drive_count(load_setting('floppy_drive_count', '1'));
     } catch (e: any) { console.error(e); }
 }
 
