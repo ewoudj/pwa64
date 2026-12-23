@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.23.2",
-  "released_at": "2026-12-23T10:11:06.000Z",
-  "notes": "Thin the focused Home screenshot outline and soften its glow."
+  "ui_version": "v26.12.23.3",
+  "released_at": "2026-12-23T10:40:15.000Z",
+  "notes": "Use the active Home screenshot as the window background."
 }

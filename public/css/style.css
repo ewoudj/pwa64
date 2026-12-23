@@ -297,6 +297,58 @@ color: #aaa !important;
 #navbar.collapse.show {
     height: 100% !important;
 }
+.sd-home-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background: var(--sd-bg);
+}
+.sd-home-bg-layer {
+    position: absolute;
+    inset: 0;
+    background-repeat: no-repeat;
+    background-position: center center;
+    background-size: cover;
+    opacity: 0;
+    transition: opacity 0.45s ease;
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.16) 100%);
+    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.16) 100%);
+}
+.sd-home-bg-layer.is-front {
+    opacity: 1;
+}
+#navbar.sd-home-bg-on,
+[data-theme="dark"] #navbar.sd-home-bg-on {
+    background-color: transparent;
+}
+#navbar.sd-home-bg-on .sd-settings,
+#navbar.sd-home-bg-on .sd-toolbar,
+#navbar.sd-home-bg-on .sd-body,
+#navbar.sd-home-bg-on .sd-content {
+    position: relative;
+    z-index: 1;
+}
+#navbar.sd-home-bg-on .sd-content {
+    background: transparent;
+}
+#navbar.sd-home-bg-on .sd-sidebar,
+#navbar.sd-home-bg-on .sd-toolbar-resume,
+#navbar.sd-home-bg-on .sd-nav-item.sd-nav-resume,
+#navbar.sd-home-bg-on #button_resume.sd-nav-resume:is(:hover, :focus, :focus-visible, :active) {
+    background: rgba(22, 27, 34, 0.72) !important;
+}
+#navbar.sd-home-bg-on .sd-title,
+#navbar.sd-home-bg-on .sd-resume-card-name,
+#navbar.sd-home-bg-on .sd-resume-medium {
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+@media (prefers-reduced-motion: reduce) {
+    .sd-home-bg-layer {
+        transition: none;
+    }
+}
 
 #button_show_menu {
     position: fixed;

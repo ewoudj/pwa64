@@ -739,6 +739,133 @@ function medium_run_carousel_set_active(index: number): void
       cards[i].removeAttribute('aria-current');
   }
   medium_run_carousel_update_nav();
+  sync_home_window_background();
+}
+
+var home_window_bg_front = 0;
+var home_window_bg_src = '';
+var home_window_bg_timer = 0;
+
+function home_window_background_root(): HTMLElement | null
+{
+  const navbar = document.getElementById('navbar');
+  if(!navbar)
+    return null;
+  let root = document.getElementById('sd_home_bg');
+  if(root)
+    return root;
+  root = document.createElement('div');
+  root.id = 'sd_home_bg';
+  root.className = 'sd-home-bg';
+  root.setAttribute('aria-hidden', 'true');
+  root.hidden = true;
+  for(let i = 0; i < 2; i++)
+  {
+    const layer = document.createElement('div');
+    layer.className = 'sd-home-bg-layer';
+    root.appendChild(layer);
+  }
+  navbar.insertBefore(root, navbar.firstChild);
+  return root;
+}
+
+function home_window_background_layers(root: HTMLElement): HTMLElement[]
+{
+  return Array.prototype.slice.call(root.querySelectorAll('.sd-home-bg-layer'));
+}
+
+function medium_run_carousel_active_screenshot(): string
+{
+  const cards = medium_run_carousel_cards();
+  const card = cards[medium_run_carousel_index];
+  if(!card)
+    return '';
+  const img = card.querySelector('img') as HTMLImageElement | null;
+  if(!img)
+    return '';
+  return String(img.currentSrc || img.src || '');
+}
+
+function hide_home_window_background(): void
+{
+  const navbar = document.getElementById('navbar');
+  const root = document.getElementById('sd_home_bg');
+  if(home_window_bg_timer)
+  {
+    clearTimeout(home_window_bg_timer);
+    home_window_bg_timer = 0;
+  }
+  home_window_bg_src = '';
+  home_window_bg_front = 0;
+  if(navbar)
+    navbar.classList.remove('sd-home-bg-on');
+  if(!root)
+    return;
+  root.hidden = true;
+  const layers = home_window_background_layers(root);
+  for(let i = 0; i < layers.length; i++)
+  {
+    layers[i].classList.remove('is-front');
+    layers[i].style.backgroundImage = '';
+  }
+}
+
+function set_home_window_background(src: string): void
+{
+  const navbar = document.getElementById('navbar');
+  const root = home_window_background_root();
+  if(!navbar || !root)
+    return;
+  if(!src)
+  {
+    hide_home_window_background();
+    return;
+  }
+  root.hidden = false;
+  navbar.classList.add('sd-home-bg-on');
+  if(src === home_window_bg_src)
+    return;
+  const layers = home_window_background_layers(root);
+  if(layers.length < 2)
+    return;
+  const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const next = home_window_bg_src ? 1 - home_window_bg_front : home_window_bg_front;
+  const incoming = layers[next];
+  const outgoing = layers[home_window_bg_front];
+  incoming.style.backgroundImage = 'url(' + JSON.stringify(src) + ')';
+  if(!home_window_bg_src || reduce || incoming === outgoing)
+  {
+    incoming.classList.add('is-front');
+    if(outgoing !== incoming)
+    {
+      outgoing.classList.remove('is-front');
+      outgoing.style.backgroundImage = '';
+    }
+    home_window_bg_front = next;
+    home_window_bg_src = src;
+    return;
+  }
+  incoming.classList.add('is-front');
+  outgoing.classList.remove('is-front');
+  home_window_bg_front = next;
+  home_window_bg_src = src;
+  if(home_window_bg_timer)
+    clearTimeout(home_window_bg_timer);
+  home_window_bg_timer = window.setTimeout(function () {
+    home_window_bg_timer = 0;
+    outgoing.style.backgroundImage = '';
+  }, 500);
+}
+
+function sync_home_window_background(): void
+{
+  const group = document.getElementById('system_resume_group');
+  if(!group || group.hasAttribute('hidden'))
+  {
+    hide_home_window_background();
+    return;
+  }
+  set_home_window_background(medium_run_carousel_active_screenshot());
 }
 
 function medium_run_carousel_card_layout(card: HTMLElement): { left: number, right: number, width: number }
@@ -872,6 +999,7 @@ function bind_medium_run_carousel(): void
     img.addEventListener('load', function () {
       layout_medium_run_carousel();
       medium_run_carousel_goto(medium_run_carousel_index, false);
+      sync_home_window_background();
     });
   }
   window.addEventListener('resize', function () {
@@ -1206,6 +1334,7 @@ function hide_system_resume_paused_ui(): void
     group.setAttribute('hidden', '');
   system_resume_boot_active = false;
   system_resume_keep_saved_screenshot = false;
+  hide_home_window_background();
 }
 
 /** Show the System paused screenshot while Settings is open and the machine is paused. */
