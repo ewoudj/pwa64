@@ -258,8 +258,12 @@ color: #aaa !important;
     --sd-sidebar-active: #2a3340;
     --sd-row: #232a33;
     --sd-row-hover: #2c3540;
+    /* Setting boxes: fill only, so the Home background can show through.
+       Text, controls, and buttons keep their own opaque colours. */
+    --sd-row-box: rgba(35, 42, 51, 0.74);
+    --sd-row-box-hover: rgba(44, 53, 64, 0.78);
     /* Focus reuses mouse-over row fill — do not introduce a separate focus color. */
-    --sd-row-focus: var(--sd-row-hover);
+    --sd-row-focus: var(--sd-row-box-hover);
     --sd-text: #f5f6f8;
     --sd-muted: #9aa3ad;
     --sd-accent: #1a9fff;
@@ -743,7 +747,7 @@ body.touch-joystick-on #div_canvas {
 }
 @keyframes sd-search-flash {
     0% { background: #3a4a5c; }
-    100% { background: var(--sd-row); }
+    100% { background: var(--sd-row-box); }
 }
 
 .sd-group {
@@ -1073,13 +1077,13 @@ body.touch-joystick-on #div_canvas {
     padding: 0.7rem 0.95rem;
     border-radius: 0;
     margin: 0 0 0.55rem 0;
-    background: var(--sd-row);
+    background: var(--sd-row-box);
     box-sizing: border-box;
 }
 .sd-row:hover,
 .sd-row:focus-within,
 .sd-row:focus {
-    background: var(--sd-row-hover);
+    background: var(--sd-row-box-hover);
     outline: none;
     box-shadow: none;
 }
