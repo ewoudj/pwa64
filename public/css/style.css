@@ -884,13 +884,13 @@ body.touch-joystick-on #div_canvas {
     object-fit: fill;
     background: #000;
     image-rendering: pixelated;
-    border: 2px solid transparent;
+    border: 1px solid transparent;
     box-sizing: border-box;
     transition: border-color 0.16s ease;
 }
 .sd-resume-card.is-active .sd-resume-card-shot,
 .sd-resume-card.is-active .sd-resume-screenshot {
-    border-color: rgba(255, 255, 255, 0.92);
+    border-color: rgba(186, 214, 255, 0.82);
 }
 .sd-resume-card .sd-resume-paused::before,
 .sd-resume-card .sd-resume-paused::after {
@@ -901,25 +901,24 @@ body.touch-joystick-on #div_canvas {
     transition: opacity 0.16s ease;
 }
 .sd-resume-card .sd-resume-paused::before {
-    inset: -5px;
-    border-radius: 3px;
+    inset: -3px;
+    border-radius: 2px;
     box-shadow:
-        0 0 0 1px rgba(255, 255, 255, 0.55),
-        0 0 10px 3px rgba(255, 255, 255, 0.55),
-        0 0 24px 8px rgba(255, 255, 255, 0.28);
+        0 0 6px 1px rgba(26, 159, 255, 0.28),
+        0 0 14px 3px rgba(132, 118, 255, 0.16);
 }
 .sd-resume-card .sd-resume-paused::after {
-    inset: -4px;
-    padding: 4px;
-    border-radius: 3px;
+    inset: -2px;
+    padding: 2px;
+    border-radius: 2px;
     background: conic-gradient(
         from var(--sd-resume-glow-angle),
-        rgba(255, 255, 255, 0) 0deg,
-        rgba(255, 255, 255, 0.2) 28deg,
-        rgba(255, 255, 255, 1) 70deg,
-        rgba(255, 255, 255, 0.2) 112deg,
-        rgba(255, 255, 255, 0) 160deg,
-        rgba(255, 255, 255, 0) 360deg
+        rgba(26, 159, 255, 0) 0deg,
+        rgba(26, 159, 255, 0.18) 36deg,
+        rgba(168, 214, 255, 0.72) 72deg,
+        rgba(156, 132, 255, 0.28) 110deg,
+        rgba(26, 159, 255, 0) 150deg,
+        rgba(26, 159, 255, 0) 360deg
     );
     -webkit-mask:
         linear-gradient(#fff 0 0) content-box,
@@ -930,18 +929,18 @@ body.touch-joystick-on #div_canvas {
         linear-gradient(#fff 0 0);
     mask-composite: exclude;
     filter:
-        drop-shadow(0 0 5px rgba(255, 255, 255, 0.95))
-        drop-shadow(0 0 14px rgba(255, 255, 255, 0.55));
+        drop-shadow(0 0 3px rgba(26, 159, 255, 0.45))
+        drop-shadow(0 0 8px rgba(140, 124, 255, 0.22));
 }
 .sd-resume-card.is-active .sd-resume-paused::before,
 .sd-resume-card.is-active .sd-resume-paused::after {
     opacity: 1;
 }
 .sd-resume-card.is-active .sd-resume-paused::before {
-    animation: sd-resume-glow-pulse 1.35s ease-in-out infinite;
+    animation: sd-resume-glow-pulse 1.8s ease-in-out infinite;
 }
 .sd-resume-card.is-active .sd-resume-paused::after {
-    animation: sd-resume-glow-spin 1.5s linear infinite;
+    animation: sd-resume-glow-spin 2.2s linear infinite;
 }
 @keyframes sd-resume-glow-spin {
     to {
@@ -951,15 +950,13 @@ body.touch-joystick-on #div_canvas {
 @keyframes sd-resume-glow-pulse {
     0%, 100% {
         box-shadow:
-            0 0 0 1px rgba(255, 255, 255, 0.4),
-            0 0 8px 2px rgba(255, 255, 255, 0.38),
-            0 0 18px 6px rgba(255, 255, 255, 0.18);
+            0 0 5px 1px rgba(26, 159, 255, 0.2),
+            0 0 12px 2px rgba(132, 118, 255, 0.12);
     }
     50% {
         box-shadow:
-            0 0 0 2px rgba(255, 255, 255, 0.85),
-            0 0 16px 5px rgba(255, 255, 255, 0.72),
-            0 0 32px 12px rgba(255, 255, 255, 0.34);
+            0 0 8px 2px rgba(26, 159, 255, 0.34),
+            0 0 16px 4px rgba(148, 128, 255, 0.18);
     }
 }
 .sd-resume-card-name,
@@ -987,7 +984,7 @@ body.touch-joystick-on #div_canvas {
         -webkit-mask: none;
         mask: none;
         padding: 0;
-        inset: -5px;
+        inset: -3px;
         animation: none;
     }
     .sd-resume-card.is-active .sd-resume-paused::before,
@@ -996,9 +993,8 @@ body.touch-joystick-on #div_canvas {
     }
     .sd-resume-card.is-active .sd-resume-paused::before {
         box-shadow:
-            0 0 0 1px rgba(255, 255, 255, 0.7),
-            0 0 14px 4px rgba(255, 255, 255, 0.55),
-            0 0 26px 8px rgba(255, 255, 255, 0.24);
+            0 0 7px 1px rgba(26, 159, 255, 0.28),
+            0 0 14px 3px rgba(132, 118, 255, 0.16);
     }
 }
 .sd-group-title {
