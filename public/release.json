@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.23.6",
-  "released_at": "2026-12-23T21:02:34.000Z",
-  "notes": "Use a filled house for Home and a 2 by 2 grid of tiles for Library in the settings sidebar."
+  "ui_version": "v26.12.23.7",
+  "released_at": "2026-12-23T21:05:58.000Z",
+  "notes": "Keep the About text centred under the logo and no wider than twice the logo."
 }

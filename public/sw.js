@@ -1,8 +1,8 @@
 const url_root_path= self.location.pathname.replace("/sw.js","");
 const core_version  = '5.1.3'; //has to be the same as the version in Emulator/config.h
-const ui_version = 'v26.12.23.6'+url_root_path.replace("/","_");
-const ui_released_at = "2026-12-23T21:02:34.000Z";
-const ui_release_notes = "Use a filled house for Home and a 2 by 2 grid of tiles for Library in the settings sidebar.";
+const ui_version = 'v26.12.23.7'+url_root_path.replace("/","_");
+const ui_released_at = "2026-12-23T21:05:58.000Z";
+const ui_release_notes = "Keep the About text centred under the logo and no wider than twice the logo.";
 const needs_shared_array_buffer=false; //true when it runs in separat worker thread
 const cache_name = `${core_version}@${ui_version}`;
 const settings_cache = 'settings';

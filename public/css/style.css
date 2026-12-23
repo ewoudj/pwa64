@@ -1699,17 +1699,19 @@ body.sd-dropdown-open #sd-dropdown-shim,
 }
 
 .sd-about {
+    /* Used by the logo box and by the copy cap (never wider than 2× the logo). */
+    --sd-about-logo-size: min(16rem, 100%);
     display: flex;
     flex-direction: column;
-    align-items: stretch;
-    text-align: left;
+    align-items: center;
+    text-align: center;
     gap: 1.25rem;
     padding: 0.75rem 0.85rem 1.5rem;
 }
 .sd-about-logo {
     align-self: center;
     height: 16rem;
-    width: 16rem;
+    width: var(--sd-about-logo-size);
     max-width: 100%;
     object-fit: contain;
     flex-shrink: 0;
@@ -1719,7 +1721,10 @@ body.sd-dropdown-open #sd-dropdown-shim,
 }
 .sd-about-copy {
     margin: 0;
-    max-width: 36rem;
+    box-sizing: border-box;
+    width: min(100%, calc(2 * var(--sd-about-logo-size)));
+    max-width: calc(2 * var(--sd-about-logo-size));
+    text-align: center;
     /* Match .sd-inline-help / settings explanation copy. */
     color: var(--sd-muted);
     font-size: 0.82rem;
@@ -1728,7 +1733,7 @@ body.sd-dropdown-open #sd-dropdown-shim,
 .sd-about-links {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     gap: 0.5rem;
 }
 .sd-about-links a {
