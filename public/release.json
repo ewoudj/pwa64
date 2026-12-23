@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.23.8",
-  "released_at": "2026-12-23T21:13:42.000Z",
-  "notes": "Keep the About text block centred under the logo and no wider than twice the logo, with the copy left-aligned."
+  "ui_version": "v26.12.23.9",
+  "released_at": "2026-12-23T21:28:00.000Z",
+  "notes": "Credit VirtualC64 and Dirk W. Hoffman on About, and link to VirtualC64 on GitHub."
 }
