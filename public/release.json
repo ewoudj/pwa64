@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.23.9",
-  "released_at": "2026-12-23T21:28:00.000Z",
-  "notes": "Credit VirtualC64 and Dirk W. Hoffman on About, and link to VirtualC64 on GitHub."
+  "ui_version": "v26.12.23.10",
+  "released_at": "2026-12-23T21:31:38.000Z",
+  "notes": "Rename the About VC64web GitHub link and order the About links as PWA64, VC64web, then VirtualC64."
 }
