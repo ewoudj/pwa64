@@ -1724,7 +1724,7 @@ body.sd-dropdown-open #sd-dropdown-shim,
     box-sizing: border-box;
     width: min(100%, calc(2 * var(--sd-about-logo-size)));
     max-width: calc(2 * var(--sd-about-logo-size));
-    text-align: center;
+    text-align: left;
     /* Match .sd-inline-help / settings explanation copy. */
     color: var(--sd-muted);
     font-size: 0.82rem;
