@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.22.5",
-  "released_at": "2026-12-22T14:39:50.000Z",
-  "notes": "Keep Connected drives and an installed 1541 ROM after reload."
+  "ui_version": "v26.12.23.1",
+  "released_at": "2026-12-23T10:01:06.000Z",
+  "notes": "Fade and glow the focused Home screenshot."
 }
