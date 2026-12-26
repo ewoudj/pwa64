@@ -98,7 +98,7 @@
     <div class="sd-toolbar-resume">
       <button type="button" id="button_resume" class="sd-nav-item sd-nav-resume" aria-label="Resume">
   <svg class="sd-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.25 6.2v11.6c0 .7.75 1.13 1.35.78l9.2-5.8a.9.9 0 0 0 0-1.56l-9.2-5.8a.9.9 0 0 0-1.35.78Z"/></svg>
-  <span class="sd-nav-label">Resume</span>
+  <span class="sd-nav-label" id="resume_button_label">Resume</span>
 </button>
     </div>
     <div class="sd-search" role="search">
@@ -114,7 +114,10 @@
   </div>
   <div class="sd-body">
     <nav class="sd-sidebar" aria-label="Settings sections">
-    <button type="button" class="sd-nav-item active" data-sd-section="system" aria-label="Home">
+    <button type="button" class="sd-nav-item active" data-sd-section="running" aria-label="Game" id="running_nav_item">
+  <svg class="sd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M8 12.2 10.4 14l4.6-4.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <span class="sd-nav-label" id="running_nav_label">Game</span>
+</button><button type="button" class="sd-nav-item" data-sd-section="system" aria-label="Home">
   <svg class="sd-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 3.2 3.7 10.85v9.55h16.6v-9.55L12 3.2ZM10.45 14.45v5.95h3.1v-5.95h-3.1Z"/></svg>
   <span class="sd-nav-label">Home</span>
 </button><button type="button" class="sd-nav-item" data-sd-section="media" aria-label="Library">
@@ -160,7 +163,32 @@
       <h2 class="sd-title">Search</h2>
       <div id="sd_search_results" class="sd-search-results"></div>
     </section>
-    <section class="sd-panel active" id="sd-section-system" data-sd-section="system">
+    <section class="sd-panel active" id="sd-section-running" data-sd-section="running">
+  <h2 class="sd-title" id="running_section_title">Game</h2>
+  <div class="sd-group" id="running_screenshot_group" hidden>
+    <div class="sd-resume-paused sd-running-shot" id="running_screenshot_hit" role="button" tabindex="0" aria-label="Resume">
+      <img id="running_screenshot" class="sd-resume-screenshot" alt="Screenshot of the last saved instance">
+      <span class="sd-resume-play" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false"><path d="M8.34 5.8v12.4L19.2 12Z"/></svg>
+      </span>
+    </div>
+  </div>
+  <div class="sd-group" id="running_snapshot_group" hidden>
+    <div class="sd-group-title">SNAPSHOT</div>
+    <div id="running_snapshot_list" class="sd-state-list">
+      <div class="sd-row sd-snap-row" id="running_snapshot_hit" role="button" tabindex="0" aria-label="Load snapshot">
+        <div class="sd-snap-thumb-wrap">
+          <img id="running_snapshot_thumb" class="sd-snap-thumb" alt="">
+        </div>
+        <div class="sd-row-text">
+          <div class="sd-row-label" id="running_snapshot_label"></div>
+          <div class="sd-row-desc" id="running_snapshot_time"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+    <section class="sd-panel" id="sd-section-system" data-sd-section="system" hidden>
   <h2 class="sd-title">Home</h2>
   <div class="sd-group" id="system_resume_group" hidden>
     <div class="sd-resume-shelf">

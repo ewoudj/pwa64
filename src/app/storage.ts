@@ -385,7 +385,8 @@ async function save_system_resume(record: any)
     screenshot: record && record.screenshot ? String(record.screenshot) : '',
     created: record && record.created ? record.created : Date.now(),
     media_names: record && record.media_names ? record.media_names : null,
-    app_title: record && record.app_title ? String(record.app_title) : ''
+    app_title: record && record.app_title ? String(record.app_title) : '',
+    medium_name: record && record.medium_name ? String(record.medium_name) : ''
   };
   let tx = database.transaction('system_resume', 'readwrite');
   let store = tx.objectStore('system_resume');

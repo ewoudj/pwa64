@@ -36,7 +36,7 @@ type SdSearchSnapshotHit = {
 
 type SdSearchHit = SdSearchSettingHit | SdSearchMediaHit | SdSearchSnapshotHit;
 
-var steamos_search_prev_section = 'system';
+var steamos_search_prev_section = 'running';
 var steamos_search_active = false;
 var steamos_search_render_ctx = 0;
 
@@ -403,8 +403,8 @@ function steamos_show_search_panel() {
 
 function steamos_exit_search_panel(restoreSection: any) {
   steamos_search_active = false;
-  var target = restoreSection || steamos_search_prev_section || 'system';
-  if (target === 'search') target = 'system';
+  var target = restoreSection || steamos_search_prev_section || 'running';
+  if (target === 'search') target = 'running';
   steamos_show_section(target);
 }
 

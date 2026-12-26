@@ -1,8 +1,8 @@
 const url_root_path= self.location.pathname.replace("/sw.js","");
 const core_version  = '5.1.3'; //has to be the same as the version in Emulator/config.h
-const ui_version = 'v26.12.23.10'+url_root_path.replace("/","_");
-const ui_released_at = "2026-12-23T21:31:38.000Z";
-const ui_release_notes = "Rename the About VC64web GitHub link and order the About links as PWA64, VC64web, then VirtualC64.";
+const ui_version = 'v26.12.26.1'+url_root_path.replace("/","_");
+const ui_released_at = "2026-12-26T00:26:10.000Z";
+const ui_release_notes = "Show the running title on pause and open a Game section with the last saved screenshot and snapshot.";
 const needs_shared_array_buffer=false; //true when it runs in separat worker thread
 const cache_name = `${core_version}@${ui_version}`;
 const settings_cache = 'settings';

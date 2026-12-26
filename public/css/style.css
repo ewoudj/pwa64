@@ -619,6 +619,19 @@ body.touch-joystick-on #div_canvas {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+#button_resume .sd-nav-label,
+#running_nav_item .sd-nav-label {
+    min-width: 0;
+}
+.sd-running-shot {
+    max-width: min(100%, 28rem);
+}
+.sd-running-shot .sd-resume-play {
+    display: flex;
+}
+#running_snapshot_hit {
+    cursor: pointer;
+}
 
 .sd-content {
     flex: 1 1 auto;

@@ -4342,7 +4342,7 @@ function InitWrappers() {
     };
 
     // SteamOS settings: left section nav (global — settings search reads/writes it)
-    steamos_active_section = 'system';
+    steamos_active_section = 'running';
 
     $('#navbar').on('hide.bs.collapse', function () {
         if(steamos_active_section === 'state' && is_running())
@@ -4388,6 +4388,10 @@ function InitWrappers() {
         if(steamos_active_section === 'system')
         {
             try { refresh_disk_drive_rows(); } catch (e: any) { console.error(e); }
+        }
+        if(steamos_active_section === 'running')
+        {
+            try { refresh_running_section(); } catch (e: any) { console.error(e); }
         }
         try { sd_start_gamepad_nav(); } catch (e: any) {}
         try { steamos_settings_focus(); } catch (e: any) {}
@@ -4449,6 +4453,10 @@ function InitWrappers() {
             try { refresh_disk_drive_rows(); } catch (e: any) { console.error(e); }
             try { show_browser_storage_info(); } catch (e: any) { console.error(e); }
             try { sync_gamepad_port_menus(); } catch (e: any) {}
+        }
+        if(sectionId === 'running')
+        {
+            try { refresh_running_section(); } catch (e: any) { console.error(e); }
         }
         if(sectionId === 'drives' || sectionId === 'performance')
             refresh_steamos_settings_panel();
