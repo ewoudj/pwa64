@@ -4489,7 +4489,15 @@ function InitWrappers() {
 
     document.querySelectorAll('.sd-nav-item[data-sd-section]').forEach((btn: any) => {
         btn.addEventListener('click', function() {
-            steamos_show_section(this.getAttribute('data-sd-section'));
+            var section = this.getAttribute('data-sd-section');
+            if(section === 'running')
+            {
+                try {
+                    if(typeof clear_library_item_view === 'function')
+                        clear_library_item_view();
+                } catch (e: any) {}
+            }
+            steamos_show_section(section);
         });
     });
 

@@ -1557,9 +1557,24 @@ function resume_button_label(): string
   return running_medium_title() || 'Resume';
 }
 
+function running_page_medium_name(): string
+{
+  try {
+    if(typeof library_item_page_medium_name === 'function')
+    {
+      const viewed = String(library_item_page_medium_name() || '').trim();
+      if(viewed)
+        return viewed;
+    }
+  } catch (_e) {}
+  return current_running_medium_name();
+}
+
 function refresh_running_chrome(): void
 {
   const title = running_section_label();
+  const page_name = display_running_medium_name(running_page_medium_name());
+  const section_label = page_name || title;
   const resume = resume_button_label();
   const nav = document.getElementById('running_nav_item');
   const nav_label = document.getElementById('running_nav_label');
@@ -1569,7 +1584,7 @@ function refresh_running_chrome(): void
   if(nav_label)
     nav_label.textContent = title;
   if(section_title)
-    section_title.textContent = title;
+    section_title.textContent = section_label;
   if(nav)
     nav.setAttribute('aria-label', title);
   if(resume_label)
@@ -1633,15 +1648,17 @@ function instance_screenshot(record: { screenshot?: unknown, data?: unknown } | 
 
 async function find_last_saved_instance_for_running_game(): Promise<RunningSavedInstance | null>
 {
-  const game_key = running_identity_key(current_running_medium_name());
+  const page_name = running_page_medium_name();
+  const game_key = running_identity_key(page_name);
   if(!game_key)
     return null;
+  const viewing_other = running_identity_key(page_name) !== running_identity_key(current_running_medium_name());
   const candidates: RunningSavedInstance[] = [];
   try {
     const system = await load_system_resume() as SystemResumeRecord | null;
     const data = snapshot_bytes_as_u8(system && system.data);
     const system_keys = collect_record_identity_keys(system);
-    if(system && data && (record_matches_running_game(system, game_key) || !system_keys.length))
+    if(system && data && (record_matches_running_game(system, game_key) || (!viewing_other && !system_keys.length)))
     {
       candidates.push({
         kind: 'system',

@@ -225,88 +225,213 @@ function sd_row_id_stem(base: any, id: any, id_ns: any)
     return String(base) + ns + String(id);
 }
 
-/** HTML for one Recent-files row (More menu only). */
+function media_item_identity_key(name: any)
+{
+    var raw = String(name || '');
+    try {
+        if(typeof running_identity_key === 'function')
+            return running_identity_key(raw);
+    } catch (e: any) {}
+    return raw.trim().toLowerCase();
+}
+
+function snapshot_matches_media_item(snap: any, item: any)
+{
+    var key = media_item_identity_key(item && item.name);
+    if(!snap || !key)
+        return false;
+    var keys: string[] = [];
+    var add = function(raw: any) {
+        var next = media_item_identity_key(raw);
+        if(next && keys.indexOf(next) < 0)
+            keys.push(next);
+    };
+    add(snap.title);
+    var media = snap.media_names;
+    if(media && typeof media === 'object')
+    {
+        if(Array.isArray(media))
+        {
+            for(var i=0; i<media.length; i++)
+                add(media[i]);
+        }
+        else
+        {
+            for(var name of Object.keys(media))
+                add(media[name]);
+        }
+    }
+    return keys.indexOf(key) >= 0;
+}
+
+function media_screenshot_usable(screenshot: any)
+{
+    var shot = screenshot ? String(screenshot) : '';
+    if(!shot)
+        return '';
+    try {
+        if(typeof screenshot_is_blank === 'function' && screenshot_is_blank(shot))
+            return '';
+    } catch (e: any) {}
+    return shot;
+}
+
+function media_record_screenshot(record: any)
+{
+    if(!record)
+        return '';
+    var screenshot = media_screenshot_usable(record.screenshot);
+    if(screenshot)
+        return screenshot;
+    var data = record.data;
+    try {
+        if(data && typeof screenshot_png_from_snapshot === 'function')
+        {
+            var bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+            screenshot = media_screenshot_usable(screenshot_png_from_snapshot(bytes));
+        }
+    } catch (e: any) {}
+    return screenshot || '';
+}
+
+function media_run_matches_item(record: any, item: any)
+{
+    var key = media_item_identity_key(item && item.name);
+    if(!record || !key)
+        return false;
+    try {
+        if(typeof record_matches_running_game === 'function')
+            return record_matches_running_game(record, key);
+    } catch (e: any) {}
+    return media_item_identity_key(record.medium_name) === key
+        || media_item_identity_key(record.app_title) === key;
+}
+
+/** Newest usable screenshot for a library file: user snapshots, last run, hidden resume. */
+async function last_screenshot_for_media_item(item: any)
+{
+    var best_created = -1;
+    var best_shot = '';
+    var consider = function(created: any, screenshot: any) {
+        var when = Number(created || 0);
+        var shot = String(screenshot || '');
+        if(!shot)
+            return;
+        if(when >= best_created)
+        {
+            best_created = when;
+            best_shot = shot;
+        }
+    };
+    try {
+        if(typeof list_all_snapshots === 'function')
+        {
+            var snaps: any[] = await list_all_snapshots();
+            for(var s=0; s<snaps.length; s++)
+            {
+                if(!snapshot_matches_media_item(snaps[s], item))
+                    continue;
+                consider(snaps[s] && snaps[s].created, media_record_screenshot(snaps[s]));
+            }
+        }
+    } catch (e: any) {
+        console.error(e);
+    }
+    try {
+        if(typeof list_medium_runs === 'function')
+        {
+            var runs: any[] = await list_medium_runs();
+            for(var r=0; r<runs.length; r++)
+            {
+                if(!media_run_matches_item(runs[r], item))
+                    continue;
+                consider(runs[r] && runs[r].created, media_record_screenshot(runs[r]));
+            }
+        }
+    } catch (e: any) {
+        console.error(e);
+    }
+    try {
+        if(typeof load_system_resume === 'function')
+        {
+            var system: any = await load_system_resume();
+            if(system && media_run_matches_item(system, item))
+                consider(system.created, media_record_screenshot(system));
+        }
+    } catch (e: any) {
+        console.error(e);
+    }
+    return best_shot;
+}
+
+async function fill_media_tile_screenshot(item: any, id_ns: any = '')
+{
+    var stem = sd_row_id_stem('media_', item.id, id_ns);
+    var img = document.getElementById('shot_' + stem) as HTMLImageElement | null;
+    if(!img)
+        return;
+    var shot = '';
+    try {
+        shot = await last_screenshot_for_media_item(item);
+    } catch (e: any) {
+        console.error(e);
+    }
+    if(!img.isConnected)
+        return;
+    if(shot)
+    {
+        img.src = shot;
+        img.removeAttribute('hidden');
+        img.parentElement && img.parentElement.classList.remove('sd-media-tile-shot-empty');
+    }
+    else
+    {
+        img.removeAttribute('src');
+        img.setAttribute('hidden', '');
+        img.parentElement && img.parentElement.classList.add('sd-media-tile-shot-empty');
+    }
+}
+
+/** HTML for one Recent-files tile. File actions live on the library item page. */
 function render_media_row_html(item: any, id_ns: any = '')
 {
     var stem = sd_row_id_stem('media_', item.id, id_ns);
     var safe_label = $('<span>').text(item.name || 'File').html();
     var desc = format_media_row_desc(item);
     var safe_desc = $('<span>').text(desc).html();
-    var middle = media_middle_menu_items(item.name);
-    var menu_items =
-        `<a class="dropdown-item" href="#" data-media-action="run">Run</a>`;
-    for(var m=0; m<middle.length; m++)
-    {
-        menu_items +=
-            `<a class="dropdown-item" href="#" data-media-action="${middle[m].action}">`
-            + $('<span>').text(middle[m].label).html()
-            + `</a>`;
-    }
-    menu_items +=
-        `<a class="dropdown-item" href="#" data-media-action="download">Download</a>`
-        +`<a class="dropdown-item" href="#" data-media-action="delete">Delete</a>`;
     // Keep return + template on one statement — bare `return\n` ASI yields undefined.
     return (
-        `<div id="card_${stem}" class="sd-row sd-media-row" data-media-id="${item.id}">`
-        +`<div class="sd-row-text">`
-            +`<div class="sd-row-label">${safe_label}</div>`
-            +(desc ? `<div class="sd-row-desc">${safe_desc}</div>` : '')
+        `<div id="card_${stem}" class="sd-media-tile sd-media-row" data-media-id="${item.id}">`
+        +`<div class="sd-media-tile-shot sd-media-tile-shot-empty">`
+            +`<img id="shot_${stem}" class="sd-media-tile-screenshot" alt="" hidden>`
         +`</div>`
-        +`<div class="sd-row-control sd-media-control">`
-            +`<div class="sd-media-actions">`
-                +`<div class="dropdown">`
-                    +`<button id="more_${stem}" type="button" class="btn btn-sm icon sd-icon-btn sd-dropdown dropdown-toggle sd-media-action sd-media-more" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false" aria-label="More">${sd_row_more_icon_svg}</button>`
-                    +`<div class="dropdown-menu dropdown-menu-right" aria-labelledby="more_${stem}">`
-                        + menu_items
-                    +`</div>`
-                +`</div>`
-            +`</div>`
+        +`<div class="sd-media-tile-body">`
+            +`<button id="title_${stem}" type="button" class="sd-media-tile-title">${safe_label}</button>`
+            +(desc ? `<div class="sd-row-desc">${safe_desc}</div>` : '')
         +`</div>`
         +`</div>`
     );
 }
 
-/** Bind More-menu actions on a media row already in the DOM. */
+/** Bind title click and fill the last screenshot on a media tile already in the DOM. */
 function bind_media_row(item: any, id_ns: any = '')
 {
     var stem = sd_row_id_stem('media_', item.id, id_ns);
-    var more_btn = document.getElementById('more_' + stem);
-    var menu = more_btn && more_btn.parentElement
-        ? more_btn.parentElement.querySelector('.dropdown-menu')
-        : null;
-    if(!menu) return;
-    menu.querySelectorAll('a.dropdown-item[data-media-action]').forEach(function(link: any){
-        link.onclick = function(ev: any){
+    var title = document.getElementById('title_' + stem);
+    if(title)
+    {
+        title.onclick = function(ev: any){
             ev.preventDefault();
             ev.stopPropagation();
-            var action = link.getAttribute('data-media-action');
-            try { hide_open_sd_dropdowns(); } catch (e: any) {}
-            if(action === 'run')
-            {
-                load_media_file_by_id(item.id);
-            }
-            else if(action === 'insert-disk-8')
-            {
-                insert_media_file_by_id(item.id, 8);
-            }
-            else if(action === 'insert-disk-9')
-            {
-                insert_media_file_by_id(item.id, 9);
-            }
-            else if(action === 'insert-tape' || action === 'insert-cart')
-            {
-                insert_media_file_by_id(item.id, 0);
-            }
-            else if(action === 'download')
-            {
-                download_media_file_by_id(item.id);
-            }
-            else if(action === 'delete')
-            {
-                delete_media_row_by_id(item.id);
+            try {
+                if(typeof open_library_item_page_for_media === 'function')
+                    open_library_item_page_for_media(item);
+            } catch (e: any) {
+                console.error(e);
             }
         };
-    });
+    }
+    void fill_media_tile_screenshot(item, id_ns);
 }
 
 var latest_media_load_context = 0;

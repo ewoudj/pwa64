@@ -50,18 +50,66 @@ var library_item_play_started = 0;
 var library_item_refresh_id = 0;
 var library_item_note_chain: Promise<void> = Promise.resolve();
 var library_item_global_snapshot: Record<string, string | null> | null = null;
+var library_item_view_media_id: number | string | null = null;
+var library_item_view_name = '';
 
-function library_item_id_for_running(): string
+function library_item_identity_key(raw: string): string
 {
-  const raw = typeof current_running_medium_name === 'function' ? current_running_medium_name() : '';
   if(typeof running_identity_key === 'function')
     return running_identity_key(raw);
   return String(raw || '').trim().toLocaleLowerCase('en-GB');
 }
 
+function library_item_id_for_running(): string
+{
+  const raw = typeof current_running_medium_name === 'function' ? current_running_medium_name() : '';
+  return library_item_identity_key(raw);
+}
+
 function library_item_medium_name(): string
 {
   return typeof current_running_medium_name === 'function' ? current_running_medium_name() : '';
+}
+
+function library_item_page_medium_name(): string
+{
+  if(library_item_view_name)
+    return library_item_view_name;
+  return library_item_medium_name();
+}
+
+function library_item_page_id(): string
+{
+  return library_item_identity_key(library_item_page_medium_name());
+}
+
+function library_item_page_is_running(): boolean
+{
+  const page_id = library_item_page_id();
+  const running_id = library_item_id_for_running();
+  return !!page_id && page_id === running_id;
+}
+
+function clear_library_item_view(): void
+{
+  library_item_view_media_id = null;
+  library_item_view_name = '';
+}
+
+function open_library_item_page_for_media(item: { id?: unknown, name?: unknown } | null): void
+{
+  if(!item || item.id == null)
+    return;
+  library_item_view_media_id = item.id as number | string;
+  library_item_view_name = String(item.name || '');
+  try {
+    if(typeof steamos_show_section === 'function')
+      steamos_show_section('running');
+    else if(typeof refresh_library_item_page === 'function')
+      void refresh_library_item_page();
+  } catch (e) {
+    console.error(e);
+  }
 }
 
 function empty_library_item(id: string, medium_name: string): LibraryItemRecord
@@ -213,6 +261,30 @@ function apply_library_setting_value(def: LibraryItemSettingDef, value: string |
     click_menu_value(def.sourceMenu, String(value));
 }
 
+function library_setting_label_for_value(def: LibraryItemSettingDef, value: string | boolean | number): string
+{
+  const want = String(value == null ? '' : value).trim();
+  const menus = [def.runningMenu, def.sourceMenu];
+  for(const menu_id of menus)
+  {
+    if(!menu_id)
+      continue;
+    const menu = document.getElementById(menu_id);
+    if(!menu)
+      continue;
+    const items = menu.querySelectorAll('a.dropdown-item');
+    for(let i = 0; i < items.length; i++)
+    {
+      const item = items[i] as HTMLElement;
+      const data = String(item.getAttribute('data-value') || '').trim();
+      const text = String(item.textContent || '').trim();
+      if(data.toLowerCase() === want.toLowerCase() || text.toLowerCase() === want.toLowerCase())
+        return text || want;
+    }
+  }
+  return want;
+}
+
 function sync_running_setting_controls(): void
 {
   for(const def of LIBRARY_ITEM_SETTINGS)
@@ -240,12 +312,57 @@ function sync_running_setting_controls(): void
   }
 }
 
-async function persist_library_item_settings_from_live(): Promise<void>
+function sync_library_item_page_setting_controls(record: LibraryItemRecord): void
 {
-  const id = library_item_id_for_running();
+  if(library_item_page_is_running())
+  {
+    sync_running_setting_controls();
+    return;
+  }
+  for(const def of LIBRARY_ITEM_SETTINGS)
+  {
+    const stored = record.settings && Object.prototype.hasOwnProperty.call(record.settings, def.key)
+      ? record.settings[def.key]
+      : def.globalDefault;
+    if(def.kind === 'switch' && def.runningSwitch)
+    {
+      const el = document.getElementById(def.runningSwitch) as HTMLInputElement | null;
+      if(el)
+        el.checked = !!stored;
+      continue;
+    }
+    if(def.runningButton)
+    {
+      const dst = document.getElementById(def.runningButton);
+      if(dst)
+      {
+        dst.textContent = library_setting_label_for_value(def, stored);
+        dst.setAttribute('data-value', String(stored));
+      }
+    }
+  }
+}
+
+async function persist_library_item_setting_value(key: string, value: string | boolean | number): Promise<void>
+{
+  const id = library_item_page_id();
   if(!id)
     return;
-  const record = await load_or_create_library_item(id, library_item_medium_name());
+  const record = await load_or_create_library_item(id, library_item_page_medium_name());
+  record.settings[key] = value;
+  try {
+    await save_library_item(record);
+  } catch (e) {
+    console.error('library item settings save failed', e);
+  }
+}
+
+async function persist_library_item_settings_from_live(): Promise<void>
+{
+  const id = library_item_page_id();
+  if(!id)
+    return;
+  const record = await load_or_create_library_item(id, library_item_page_medium_name());
   for(const def of LIBRARY_ITEM_SETTINGS)
     record.settings[def.key] = read_live_library_setting(def);
   try {
@@ -399,7 +516,15 @@ function set_row_value(id: string, text: string): void
 
 async function find_running_media_file(): Promise<any>
 {
-  const name = library_item_medium_name();
+  if(library_item_view_media_id != null && typeof get_media_file_per_id === 'function')
+  {
+    try {
+      const viewed = await get_media_file_per_id(library_item_view_media_id);
+      if(viewed)
+        return viewed;
+    } catch (_e) {}
+  }
+  const name = library_item_page_medium_name();
   if(!name)
     return null;
   try {
@@ -499,8 +624,12 @@ function render_library_item_snapshots(rows: any[]): void
 
 async function take_library_item_snapshot(): Promise<void>
 {
-  const title = (typeof running_medium_title === 'function' && running_medium_title())
-    || library_item_medium_name()
+  if(!library_item_page_is_running())
+    return;
+  const title = (typeof display_running_medium_name === 'function'
+      ? display_running_medium_name(library_item_page_medium_name())
+      : '')
+    || library_item_page_medium_name()
     || (typeof global_apptitle !== 'undefined' ? String(global_apptitle) : 'Snapshot');
   try {
     if(typeof wasm_halt === 'function')
@@ -584,11 +713,86 @@ async function restart_library_item(): Promise<void>
   }
 }
 
+function library_item_file_menu_html(name: string): string
+{
+  const middle = typeof media_middle_menu_items === 'function' ? media_middle_menu_items(name) : [];
+  let html = '<a class="dropdown-item" href="#" data-media-action="run">Run</a>';
+  for(let i = 0; i < middle.length; i++)
+  {
+    const label = String(middle[i].label || '');
+    const action = String(middle[i].action || '');
+    html += '<a class="dropdown-item" href="#" data-media-action="' + action + '">'
+      + label.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      + '</a>';
+  }
+  html += '<a class="dropdown-item" href="#" data-media-action="download">Download</a>'
+    + '<a class="dropdown-item" href="#" data-media-action="delete">Delete</a>';
+  return html;
+}
+
+async function handle_library_item_file_action(action: string, media_id: number | string): Promise<void>
+{
+  if(action === 'run' && typeof load_media_file_by_id === 'function')
+  {
+    await load_media_file_by_id(media_id);
+    return;
+  }
+  if(action === 'insert-disk-8' && typeof insert_media_file_by_id === 'function')
+  {
+    await insert_media_file_by_id(media_id, 8);
+    return;
+  }
+  if(action === 'insert-disk-9' && typeof insert_media_file_by_id === 'function')
+  {
+    await insert_media_file_by_id(media_id, 9);
+    return;
+  }
+  if((action === 'insert-tape' || action === 'insert-cart') && typeof insert_media_file_by_id === 'function')
+  {
+    await insert_media_file_by_id(media_id, 0);
+    return;
+  }
+  if(action === 'download' && typeof download_media_file_by_id === 'function')
+  {
+    await download_media_file_by_id(media_id);
+    return;
+  }
+  if(action === 'delete' && typeof delete_media_row_by_id === 'function')
+  {
+    await delete_media_row_by_id(media_id);
+    clear_library_item_view();
+    try {
+      if(typeof steamos_show_section === 'function')
+        steamos_show_section('media');
+    } catch (e) {
+      console.error(e);
+    }
+  }
+}
+
+function render_library_item_file_menu(media: { id?: unknown, name?: unknown } | null): void
+{
+  const wrap = document.getElementById('running_file_menu_wrap');
+  const menu = document.getElementById('running_file_menu');
+  if(!wrap || !menu)
+    return;
+  if(!media || media.id == null)
+  {
+    wrap.setAttribute('hidden', '');
+    menu.innerHTML = '';
+    wrap.removeAttribute('data-media-id');
+    return;
+  }
+  wrap.removeAttribute('hidden');
+  wrap.setAttribute('data-media-id', String(media.id));
+  menu.innerHTML = library_item_file_menu_html(String(media.name || ''));
+}
+
 async function refresh_library_item_page(): Promise<void>
 {
   const refresh_id = ++library_item_refresh_id;
-  const id = library_item_id_for_running();
-  const medium = library_item_medium_name();
+  const id = library_item_page_id();
+  const medium = library_item_page_medium_name();
   const record = id ? await load_or_create_library_item(id, medium) : empty_library_item('', '');
   if(refresh_id !== library_item_refresh_id)
     return;
@@ -598,7 +802,7 @@ async function refresh_library_item_page(): Promise<void>
     return;
 
   let file_name = media && media.name ? String(media.name) : '';
-  if(!file_name)
+  if(!file_name && library_item_page_is_running())
   {
     try {
       if(typeof file_slot_file_name !== 'undefined' && file_slot_file_name)
@@ -611,7 +815,7 @@ async function refresh_library_item_page(): Promise<void>
   const ext = file_name.indexOf('.') >= 0 ? file_name.slice(file_name.lastIndexOf('.') + 1).toUpperCase() : '';
   set_row_value('running_detail_type', ext);
   let size = media && (media.size != null ? media.size : (media.data && media.data.byteLength)) || 0;
-  if(!size)
+  if(!size && library_item_page_is_running())
   {
     try {
       if(typeof file_slot_file !== 'undefined' && file_slot_file)
@@ -623,24 +827,28 @@ async function refresh_library_item_page(): Promise<void>
   set_row_value('running_detail_last_run', media && media.lastRun ? format_library_when(Number(media.lastRun)) : '');
 
   let mounted = '';
-  try {
-    if(typeof collect_device_media_names === 'function')
-    {
-      const names = collect_device_media_names();
-      const parts: string[] = [];
-      if(names)
+  if(library_item_page_is_running())
+  {
+    try {
+      if(typeof collect_device_media_names === 'function')
       {
-        for(const key of Object.keys(names))
+        const names = collect_device_media_names();
+        const parts: string[] = [];
+        if(names)
         {
-          const value = String((names as Record<string, unknown>)[key] || '').trim();
-          if(value)
-            parts.push(value);
+          for(const key of Object.keys(names))
+          {
+            const value = String((names as Record<string, unknown>)[key] || '').trim();
+            if(value)
+              parts.push(value);
+          }
         }
+        mounted = parts.join(', ');
       }
-      mounted = parts.join(', ');
-    }
-  } catch (_e) {}
+    } catch (_e) {}
+  }
   set_row_value('running_detail_mounted', mounted || file_name);
+  render_library_item_file_menu(media);
 
   let play_ms = Number(record.play_time_ms || 0);
   if(library_item_play_started && library_item_active_id === id)
@@ -652,7 +860,11 @@ async function refresh_library_item_page(): Promise<void>
   if(restart_btn)
     restart_btn.disabled = !id;
 
-  sync_running_setting_controls();
+  const take_btn = document.getElementById('running_take_snapshot_button') as HTMLButtonElement | null;
+  if(take_btn)
+    take_btn.disabled = !library_item_page_is_running();
+
+  sync_library_item_page_setting_controls(record);
   const snaps = id ? await list_snapshots_for_library_item(id) : [];
   if(refresh_id !== library_item_refresh_id)
     return;
@@ -693,6 +905,11 @@ function bind_library_item_page(): void
       sw.addEventListener('change', function () {
         if(library_item_applying)
           return;
+        if(!library_item_page_is_running())
+        {
+          void persist_library_item_setting_value(def.key, !!sw.checked);
+          return;
+        }
         const globals = snapshot_global_library_settings();
         set_switch_checked(def.sourceSwitch as string, !!sw.checked);
         void persist_library_item_settings_from_live().then(function () {
@@ -716,6 +933,20 @@ function bind_library_item_page(): void
       if(library_item_applying)
         return;
       const value = item.getAttribute('data-value') || String(item.textContent || '').trim();
+      if(!library_item_page_is_running())
+      {
+        if(def.runningButton)
+        {
+          const dst = document.getElementById(def.runningButton);
+          if(dst)
+          {
+            dst.textContent = String(item.textContent || value).trim();
+            dst.setAttribute('data-value', value);
+          }
+        }
+        void persist_library_item_setting_value(def.key, value);
+        return;
+      }
       const globals = snapshot_global_library_settings();
       if(def.sourceMenu)
         click_menu_value(def.sourceMenu, value);
@@ -723,6 +954,25 @@ function bind_library_item_page(): void
         restore_global_library_settings(globals);
         sync_running_setting_controls();
       });
+    });
+  }
+
+  const file_menu = document.getElementById('running_file_menu');
+  if(file_menu)
+  {
+    file_menu.addEventListener('click', function (event: Event) {
+      const target = event.target as HTMLElement | null;
+      const item = target && target.closest ? target.closest('a.dropdown-item') as HTMLElement | null : null;
+      if(!item || !file_menu.contains(item))
+        return;
+      event.preventDefault();
+      const action = item.getAttribute('data-media-action') || '';
+      const wrap = document.getElementById('running_file_menu_wrap');
+      const media_id = wrap ? wrap.getAttribute('data-media-id') : '';
+      try { hide_open_sd_dropdowns(); } catch (_e) {}
+      if(!action || !media_id)
+        return;
+      void handle_library_item_file_action(action, media_id);
     });
   }
 

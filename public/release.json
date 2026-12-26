@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.26.2",
-  "released_at": "2026-12-26T10:55:17.000Z",
-  "notes": "Add restart, snapshots, per-item settings, medium details, and play statistics to the Game page."
+  "ui_version": "v26.12.26.3",
+  "released_at": "2026-12-26T11:21:48.000Z",
+  "notes": "Show Library recent files as screenshot tiles and move the file menu to the item page."
 }
