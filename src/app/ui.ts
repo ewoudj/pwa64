@@ -8577,8 +8577,18 @@ function scaleVMCanvas() {
     }
 
     try {
-        if(typeof init_system_resume === 'function')
-            init_system_resume();
+        const start_system_resume = function() {
+            try {
+                if(typeof init_system_resume === 'function')
+                    init_system_resume();
+            } catch (e: any) { console.error(e); }
+        };
+        // vc64.js is async and can reach postRun before later classic scripts
+        // in this bundle have initialised their const bindings.
+        if(document.readyState === 'loading')
+            document.addEventListener('DOMContentLoaded', start_system_resume);
+        else
+            start_system_resume();
     } catch (e: any) { console.error(e); }
 
 function emit_string(keys_to_emit_array: any, type_first_key_time: any=200, release_delay_in_ms: any=50)

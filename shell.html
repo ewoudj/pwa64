@@ -173,19 +173,236 @@
       </span>
     </div>
   </div>
-  <div class="sd-group" id="running_snapshot_group" hidden>
-    <div class="sd-group-title">SNAPSHOT</div>
-    <div id="running_snapshot_list" class="sd-state-list">
-      <div class="sd-row sd-snap-row" id="running_snapshot_hit" role="button" tabindex="0" aria-label="Load snapshot">
-        <div class="sd-snap-thumb-wrap">
-          <img id="running_snapshot_thumb" class="sd-snap-thumb" alt="">
-        </div>
-        <div class="sd-row-text">
-          <div class="sd-row-label" id="running_snapshot_label"></div>
-          <div class="sd-row-desc" id="running_snapshot_time"></div>
-        </div>
-      </div>
+  <div class="sd-group">
+    <div class="sd-group-title">PLAY</div>
+    <div class="sd-row">
+      <div class="sd-row-text"><div class="sd-row-label">Restart</div></div>
+      <div class="sd-row-control"><button type="button" id="running_restart_button" class="sd-btn sd-btn-accent">Restart</button></div>
     </div>
+  </div>
+  <div class="sd-group">
+    <div class="sd-group-title">SNAPSHOTS</div>
+    <div class="sd-row">
+      <div class="sd-row-text"><div class="sd-row-label">Take snapshot</div></div>
+      <div class="sd-row-control"><button type="button" id="running_take_snapshot_button" class="sd-btn sd-btn-accent">Take snapshot</button></div>
+    </div>
+    <div id="running_item_snapshot_list" class="sd-state-list"></div>
+  </div>
+  <div class="sd-group">
+    <div class="sd-group-title">SETTINGS</div>
+    <div class="sd-row">
+      <div class="sd-row-text"><div class="sd-row-label">Port 1</div></div>
+      <div class="sd-row-control"><div class="dropdown">
+        <button id="running_button_port1" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false">None</button>
+        <div id="running_choose_port1" class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" href="#" data-value="none">None</a>
+          <a class="dropdown-item" href="#" data-value="keys">Arrow keys, space</a>
+          <a class="dropdown-item" href="#" data-value="wasd">WASD keys, space</a>
+          <a class="dropdown-item" href="#" data-value="touch">Touch joystick</a>
+          <a class="dropdown-item" href="#" data-value="mouse touchpad">Touch mouse</a>
+          <a class="dropdown-item" href="#" data-value="mouse">Mouse</a>
+        </div>
+      </div></div>
+    </div>
+    <div class="sd-row">
+      <div class="sd-row-text"><div class="sd-row-label">Port 2</div></div>
+      <div class="sd-row-control"><div class="dropdown">
+        <button id="running_button_port2" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false">None</button>
+        <div id="running_choose_port2" class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" href="#" data-value="none">None</a>
+          <a class="dropdown-item" href="#" data-value="keys">Arrow keys, space</a>
+          <a class="dropdown-item" href="#" data-value="wasd">WASD keys, space</a>
+          <a class="dropdown-item" href="#" data-value="touch">Touch joystick</a>
+          <a class="dropdown-item" href="#" data-value="mouse touchpad">Touch mouse</a>
+          <a class="dropdown-item" href="#" data-value="mouse">Mouse</a>
+        </div>
+      </div></div>
+    </div>
+    <div class="sd-row">
+      <div class="sd-row-text"><div class="sd-row-label">Max speed</div></div>
+      <div class="sd-row-control"><div class="custom-control custom-switch sd-switch">
+        <input type="checkbox" class="custom-control-input" id="running_max_speed_switch" />
+        <label class="custom-control-label" for="running_max_speed_switch"></label>
+      </div></div>
+    </div>
+    <div class="sd-row">
+      <div class="sd-row-text"><div class="sd-row-label">Reduce frame rate in warp</div></div>
+      <div class="sd-row-control"><div class="custom-control custom-switch sd-switch">
+        <input type="checkbox" class="custom-control-input" id="running_vic_power_save_switch" />
+        <label class="custom-control-label" for="running_vic_power_save_switch"></label>
+      </div></div>
+    </div>
+    <div class="sd-row">
+      <div class="sd-row-text"><div class="sd-row-label">Swap move and buttons side</div></div>
+      <div class="sd-row-control"><div class="custom-control custom-switch sd-switch">
+        <input type="checkbox" class="custom-control-input" id="running_touch_swap_move_button" />
+        <label class="custom-control-label" for="running_touch_swap_move_button"></label>
+      </div></div>
+    </div>
+    <div class="sd-row">
+      <div class="sd-row-text"><div class="sd-row-label">Joystick positioning</div></div>
+      <div class="sd-row-control"><div class="dropdown">
+        <button id="running_button_vjoy_touch" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false">Base moves</button>
+        <div id="running_choose_vjoy_touch" class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" href="#" data-value="base moves">Base moves</a>
+          <a class="dropdown-item" href="#" data-value="base fixed on first touch">Base fixed on first touch</a>
+          <a class="dropdown-item" href="#" data-value="stationary middle">Stationary middle</a>
+          <a class="dropdown-item" href="#" data-value="stationary bottom">Stationary bottom</a>
+        </div>
+      </div></div>
+    </div>
+    <div class="sd-row">
+      <div class="sd-row-text"><div class="sd-row-label">Dead zone</div></div>
+      <div class="sd-row-control"><div class="dropdown">
+        <button id="running_button_vjoy_dead_zone" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false">14</button>
+        <div id="running_choose_vjoy_dead_zone" class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" href="#">0</a>
+          <a class="dropdown-item" href="#">4</a>
+          <a class="dropdown-item" href="#">8</a>
+          <a class="dropdown-item" href="#">12</a>
+          <a class="dropdown-item" href="#">14</a>
+          <a class="dropdown-item" href="#">16</a>
+          <a class="dropdown-item" href="#">20</a>
+          <a class="dropdown-item" href="#">24</a>
+        </div>
+      </div></div>
+    </div>
+    <div class="sd-row">
+      <div class="sd-row-text"><div class="sd-row-label">Action buttons</div></div>
+      <div class="sd-row-control"><button id="running_action_buttons" class="btn btn-sm icon sd-icon-btn" type="button" aria-label="Action buttons">
+        <svg width="1.6em" height="auto" viewBox="0 0 16 16" class="bi bi-plus" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+          <path fill-rule="evenodd" d="M8 3.5a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-.5.5H4a.5.5 0 0 1 0-1h3.5V4a.5.5 0 0 1 .5-.5z"/>
+          <path fill-rule="evenodd" d="M7.5 8a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 0 1H8.5V12a.5.5 0 0 1-1 0V8z"/>
+        </svg>
+      </button></div>
+    </div>
+    <div class="sd-row">
+      <div class="sd-row-text"><div class="sd-row-label">Movable action buttons</div></div>
+      <div class="sd-row-control"><div class="custom-control custom-switch sd-switch">
+        <input type="checkbox" class="custom-control-input" id="running_movable_action_buttons_switch" />
+        <label class="custom-control-label" for="running_movable_action_buttons_switch"></label>
+      </div></div>
+    </div>
+    <div class="sd-row">
+      <div class="sd-row-text"><div class="sd-row-label">VIC-II model</div></div>
+      <div class="sd-row-control"><div class="dropdown">
+        <button id="running_button_vic_rev" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false">PAL 50Hz 6569 R3</button>
+        <div id="running_choose_vic_rev" class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" href="#">PAL 50Hz 6569</a>
+          <a class="dropdown-item" href="#">PAL 50Hz 6569 R3</a>
+          <a class="dropdown-item" href="#">PAL 50Hz 8565</a>
+          <a class="dropdown-item" href="#">NTSC 60Hz 6567 R56A</a>
+          <a class="dropdown-item" href="#">NTSC 60Hz 6567</a>
+          <a class="dropdown-item" href="#">NTSC 60Hz 8562</a>
+        </div>
+      </div></div>
+    </div>
+    <div class="sd-row">
+      <div class="sd-row-text"><div class="sd-row-label">SID model</div></div>
+      <div class="sd-row-control"><div class="dropdown">
+        <button id="running_button_sid_model" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false">8580</button>
+        <div id="running_choose_sid_model" class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" href="#">6581</a>
+          <a class="dropdown-item" href="#">8580</a>
+        </div>
+      </div></div>
+    </div>
+    <div class="sd-row">
+      <div class="sd-row-text"><div class="sd-row-label">Second SID</div></div>
+      <div class="sd-row-control"><div class="dropdown">
+        <button id="running_button_2nd_sid" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false" data-value="disabled">Disabled</button>
+        <div id="running_choose_2nd_sid_addr" class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" href="#" data-value="disabled">Disabled</a>
+          <a class="dropdown-item" href="#" data-value="enabled at $d420">Enabled at $d420</a>
+          <a class="dropdown-item" href="#" data-value="enabled at $d440">Enabled at $d440</a>
+          <a class="dropdown-item" href="#" data-value="enabled at $d460">Enabled at $d460</a>
+          <a class="dropdown-item" href="#" data-value="enabled at $d500">Enabled at $d500</a>
+        </div>
+      </div></div>
+    </div>
+    <div class="sd-row">
+      <div class="sd-row-text"><div class="sd-row-label">Connected drives</div></div>
+      <div class="sd-row-control"><div class="dropdown">
+        <button id="running_button_floppy_drive_count" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false" data-value="one">One</button>
+        <div id="running_choose_floppy_drive_count" class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" href="#" data-value="one">One</a>
+          <a class="dropdown-item" href="#" data-value="two">Two</a>
+        </div>
+      </div></div>
+    </div>
+    <div class="sd-row">
+      <div class="sd-row-text"><div class="sd-row-label">Sleep idle drives</div></div>
+      <div class="sd-row-control"><div class="custom-control custom-switch sd-switch">
+        <input type="checkbox" class="custom-control-input" id="running_drv_power_save_switch" />
+        <label class="custom-control-label" for="running_drv_power_save_switch"></label>
+      </div></div>
+    </div>
+    <div class="sd-row">
+      <div class="sd-row-text"><div class="sd-row-label">Speed &amp; frame sync</div></div>
+      <div class="sd-row-control"><div class="dropdown">
+        <button id="running_button_speed" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false" data-value="100%">100%</button>
+        <div id="running_choose_speed" class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" href="#" data-value="every 2nd vsync">Every 2nd vsync</a>
+          <a class="dropdown-item" href="#" data-value="vsync">Vsync</a>
+          <a class="dropdown-item" href="#" data-value="2 frames on vsync">2 frames on vsync</a>
+          <a class="dropdown-item" href="#" data-value="50%">50%</a>
+          <a class="dropdown-item" href="#" data-value="75%">75%</a>
+          <a class="dropdown-item" href="#" data-value="100%">100%</a>
+          <a class="dropdown-item" href="#" data-value="120%">120%</a>
+          <a class="dropdown-item" href="#" data-value="160%">160%</a>
+          <a class="dropdown-item" href="#" data-value="200%">200%</a>
+        </div>
+      </div></div>
+    </div>
+    <div class="sd-row">
+      <div class="sd-row-text"><div class="sd-row-label">Run ahead</div></div>
+      <div class="sd-row-control"><div class="dropdown">
+        <button id="running_button_run_ahead" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false">0 frame</button>
+        <div id="running_choose_run_ahead" class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" href="#">0 frame</a>
+          <a class="dropdown-item" href="#">1 frame</a>
+          <a class="dropdown-item" href="#">2 frames</a>
+          <a class="dropdown-item" href="#">3 frames</a>
+          <a class="dropdown-item" href="#">4 frames</a>
+          <a class="dropdown-item" href="#">5 frames</a>
+          <a class="dropdown-item" href="#">6 frames</a>
+        </div>
+      </div></div>
+    </div>
+    <div class="sd-row">
+      <div class="sd-row-text"><div class="sd-row-label">RAM expansion</div></div>
+      <div class="sd-row-control"><div class="dropdown">
+        <button id="running_button_expansion_ram" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false" data-value="none">None</button>
+        <div id="running_choose_expansion_ram" class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" href="#" data-value="none">None</a>
+          <a class="dropdown-item" href="#" data-value="REU 128 KB">REU 128 KB</a>
+          <a class="dropdown-item" href="#" data-value="REU 256 KB">REU 256 KB</a>
+          <a class="dropdown-item" href="#" data-value="REU 512 KB">REU 512 KB</a>
+          <a class="dropdown-item" href="#" data-value="REU  2 MB">REU  2 MB</a>
+          <a class="dropdown-item" href="#" data-value="REU  4 MB">REU  4 MB</a>
+          <a class="dropdown-item" href="#" data-value="REU  8 MB">REU  8 MB</a>
+          <a class="dropdown-item" href="#" data-value="REU  16 MB">REU  16 MB</a>
+          <a class="dropdown-item" href="#" data-value="GeoRAM 512 KB">GeoRAM 512 KB</a>
+          <a class="dropdown-item" href="#" data-value="GeoRAM   1 MB">GeoRAM   1 MB</a>
+          <a class="dropdown-item" href="#" data-value="GeoRAM   2 MB">GeoRAM   2 MB</a>
+          <a class="dropdown-item" href="#" data-value="GeoRAM   4 MB">GeoRAM   4 MB</a>
+        </div>
+      </div></div>
+    </div>
+  </div>
+  <div class="sd-group">
+    <div class="sd-group-title">MEDIUM</div>
+    <div class="sd-row"><div class="sd-row-text"><div class="sd-row-label">File name</div></div><div class="sd-row-control"><span id="running_detail_name" class="sd-row-value">—</span></div></div>
+    <div class="sd-row"><div class="sd-row-text"><div class="sd-row-label">Mounted files</div></div><div class="sd-row-control"><span id="running_detail_mounted" class="sd-row-value">—</span></div></div>
+    <div class="sd-row"><div class="sd-row-text"><div class="sd-row-label">Type</div></div><div class="sd-row-control"><span id="running_detail_type" class="sd-row-value">—</span></div></div>
+    <div class="sd-row"><div class="sd-row-text"><div class="sd-row-label">Size</div></div><div class="sd-row-control"><span id="running_detail_size" class="sd-row-value">—</span></div></div>
+    <div class="sd-row"><div class="sd-row-text"><div class="sd-row-label">Added</div></div><div class="sd-row-control"><span id="running_detail_uploaded" class="sd-row-value">—</span></div></div>
+    <div class="sd-row"><div class="sd-row-text"><div class="sd-row-label">Last run</div></div><div class="sd-row-control"><span id="running_detail_last_run" class="sd-row-value">—</span></div></div>
+  </div>
+  <div class="sd-group">
+    <div class="sd-group-title">STATISTICS</div>
+    <div class="sd-row"><div class="sd-row-text"><div class="sd-row-label">Plays</div></div><div class="sd-row-control"><span id="running_stat_plays" class="sd-row-value">0</span></div></div>
+    <div class="sd-row"><div class="sd-row-text"><div class="sd-row-label">Play time</div></div><div class="sd-row-control"><span id="running_stat_play_time" class="sd-row-value">0 s</span></div></div>
   </div>
 </section>
     <section class="sd-panel" id="sd-section-system" data-sd-section="system" hidden>

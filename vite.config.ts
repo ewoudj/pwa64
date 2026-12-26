@@ -16,6 +16,7 @@ const APP_SCRIPT_ORDER = [
   "ui.ts",
   "storage.ts",
   "resume.ts",
+  "library_item.ts",
   "settings_search.ts",
   "keyboard.ts",
   "action_script.ts",

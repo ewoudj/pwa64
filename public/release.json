@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.26.1",
-  "released_at": "2026-12-26T00:26:10.000Z",
-  "notes": "Show the running title on pause and open a Game section with the last saved screenshot and snapshot."
+  "ui_version": "v26.12.26.2",
+  "released_at": "2026-12-26T10:55:17.000Z",
+  "notes": "Add restart, snapshots, per-item settings, medium details, and play statistics to the Game page."
 }

@@ -632,6 +632,14 @@ body.touch-joystick-on #div_canvas {
 #running_snapshot_hit {
     cursor: pointer;
 }
+#sd-section-running .sd-row-value {
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+#running_item_snapshot_list {
+    padding-top: 0.15rem;
+}
 
 .sd-content {
     flex: 1 1 auto;

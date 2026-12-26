@@ -370,8 +370,6 @@ function capture_paused_screenshot(): string
   return usable_system_resume_screenshot(capture_canvas_screenshot());
 }
 
-const MEDIUM_FILE_EXTENSION = /\.(?:g64|d64|t64|crt|prg|tap|vc64|zip|p00|rom|bin)$/i;
-
 function display_running_medium_name(raw: string): string
 {
   let label = String(raw || '').trim();
@@ -380,7 +378,7 @@ function display_running_medium_name(raw: string): string
       label = basename_media_label(label) || label;
   } catch (_e) {}
   label = String(label || '').trim();
-  label = label.replace(MEDIUM_FILE_EXTENSION, '');
+  label = label.replace(/\.(?:g64|d64|t64|crt|prg|tap|vc64|zip|p00|rom|bin)$/i, '');
   label = label.replace(/_+/g, ' ');
   label = label.replace(/\.(?!\d)/g, ' ');
   label = label.replace(/-{2,}/g, '-');
@@ -465,12 +463,18 @@ function update_system_resume_medium_name(): void
   refresh_running_chrome();
 }
 
-function remember_active_running_medium(name?: string): void
+function remember_active_running_medium(name?: string, count_play: boolean = true): void
 {
   const next = String(name || '').trim();
   if(next)
     active_running_medium_name = next;
   refresh_running_chrome();
+  try {
+    if(typeof note_library_item_run === 'function')
+      void note_library_item_run(count_play);
+  } catch (e) {
+    console.error(e);
+  }
 }
 
 function insert_file_will_run_medium(): boolean
@@ -1292,7 +1296,7 @@ async function restore_medium_run_from_carousel(raw_id: string): Promise<void>
       {
         try { global_apptitle = restored_name; } catch (_e) {}
       }
-      remember_active_running_medium(restored_name);
+      remember_active_running_medium(restored_name, false);
       try {
         if(typeof delete_medium_run === 'function')
           await delete_medium_run(id);
@@ -1335,7 +1339,7 @@ function show_system_resume_paused_ui(screenshot: string): void
     try {
       if(typeof global_apptitle !== 'undefined' && global_apptitle
         && String(global_apptitle) !== 'c64 - start screen')
-        remember_active_running_medium(String(global_apptitle));
+        remember_active_running_medium(String(global_apptitle), false);
     } catch (_e) {}
   }
   if(group)
@@ -1443,7 +1447,7 @@ async function try_restore_system_resume(): Promise<boolean>
       screenshot = usable_system_resume_screenshot(screenshot_png_from_snapshot(data));
     system_resume_keep_saved_screenshot = !!screenshot;
     try {
-      remember_active_running_medium(record.app_title || current_running_medium_name());
+      remember_active_running_medium(record.app_title || current_running_medium_name(), false);
     } catch (_e) {}
     show_system_resume_paused_ui(screenshot);
     open_settings_on_running_panel();
@@ -1534,8 +1538,6 @@ function bind_system_resume_pause_hide(): void
   }
 }
 
-const RUNNING_SECTION_FALLBACK = 'Game';
-const RESUME_BUTTON_FALLBACK = 'Resume';
 var running_section_bound = false;
 var running_section_refresh_id = 0;
 var running_saved_instance: RunningSavedInstance | null = null;
@@ -1547,12 +1549,12 @@ function running_medium_title(): string
 
 function running_section_label(): string
 {
-  return running_medium_title() || RUNNING_SECTION_FALLBACK;
+  return running_medium_title() || 'Game';
 }
 
 function resume_button_label(): string
 {
-  return running_medium_title() || RESUME_BUTTON_FALLBACK;
+  return running_medium_title() || 'Resume';
 }
 
 function refresh_running_chrome(): void
@@ -1768,9 +1770,17 @@ async function refresh_running_section(): Promise<void>
   if(!instance)
   {
     hide_running_saved_ui();
-    return;
   }
-  show_running_saved_ui(instance);
+  else
+  {
+    show_running_saved_ui(instance);
+  }
+  try {
+    if(typeof refresh_library_item_page === 'function')
+      await refresh_library_item_page();
+  } catch (e) {
+    console.error(e);
+  }
 }
 
 async function restore_running_saved_instance(): Promise<void>
@@ -1816,7 +1826,7 @@ async function restore_running_saved_instance(): Promise<void>
   {
     try { global_apptitle = instance.app_title; } catch (_e) {}
   }
-  remember_active_running_medium(instance.medium_name || instance.app_title);
+  remember_active_running_medium(instance.medium_name || instance.app_title, false);
   resume_from_paused_screenshot();
 }
 
@@ -1871,4 +1881,10 @@ function init_system_resume(): void
   bind_medium_run_carousel();
   bind_running_section();
   refresh_running_chrome();
+  try {
+    if(typeof init_library_item_page === 'function')
+      init_library_item_page();
+  } catch (e) {
+    console.error(e);
+  }
 }

@@ -49,7 +49,7 @@ async function db(){
 
 const APP_DB_NAME = 'db';
 const LEGACY_DB_NAME = 'vc64db';
-const APP_DB_VERSION = 8;
+const APP_DB_VERSION = 9;
 
 function ensure_app_db_schema(db: any, upgrade_tx: any, oldVersion: any) {
   switch (oldVersion) {
@@ -106,6 +106,11 @@ function ensure_app_db_schema(db: any, upgrade_tx: any, oldVersion: any) {
   {
      var medium_runs_store = db.createObjectStore('medium_runs', {keyPath: 'id', autoIncrement: true});
      medium_runs_store.createIndex('created', 'created', { unique: false });
+  }
+  // Per library-item settings, play counts, and play time.
+  if(!db.objectStoreNames.contains('library_items'))
+  {
+     db.createObjectStore('library_items', {keyPath: 'id'});
   }
 }
 
@@ -521,6 +526,57 @@ async function prune_medium_runs(keep: any)
     tx.oncomplete = function() { resolve(true); };
     tx.onerror = function() { reject(tx.error); };
     tx.onabort = function() { reject(tx.error); };
+  });
+}
+
+function library_items_store_ready(database: any)
+{
+  return database && database.objectStoreNames && database.objectStoreNames.contains('library_items');
+}
+
+async function load_library_item(id: any)
+{
+  let database = await db();
+  if(!library_items_store_ready(database) || !id)
+    return null;
+  let transaction = database.transaction('library_items');
+  let store = transaction.objectStore('library_items');
+  let request = store.get(String(id));
+  return await new Promise((resolve: any, reject: any) => {
+    request.onsuccess = function() { resolve(request.result || null); };
+    request.onerror = function() { reject(request.error); };
+  });
+}
+
+async function save_library_item(record: any)
+{
+  let database = await db();
+  if(!library_items_store_ready(database) || !record || !record.id)
+  {
+    console.error('library_items store missing — reload after update');
+    return false;
+  }
+  let tx = database.transaction('library_items', 'readwrite');
+  let store = tx.objectStore('library_items');
+  store.put(record);
+  return await new Promise((resolve: any, reject: any) => {
+    tx.oncomplete = function() { resolve(true); };
+    tx.onerror = function() { reject(tx.error); };
+    tx.onabort = function() { reject(tx.error); };
+  });
+}
+
+async function list_all_snapshots()
+{
+  let database = await db();
+  if(!database.objectStoreNames.contains('snapshots'))
+    return [];
+  let transaction = database.transaction('snapshots');
+  let store = transaction.objectStore('snapshots');
+  let request = store.getAll();
+  return await new Promise((resolve: any, reject: any) => {
+    request.onsuccess = function() { resolve(request.result || []); };
+    request.onerror = function() { reject(request.error); };
   });
 }
 
