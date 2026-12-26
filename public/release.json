@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.26.3",
-  "released_at": "2026-12-26T11:21:48.000Z",
-  "notes": "Show Library recent files as screenshot tiles and move the file menu to the item page."
+  "ui_version": "v26.12.26.4",
+  "released_at": "2026-12-26T12:58:28.000Z",
+  "notes": "Group library item settings to match the normal settings sections."
 }

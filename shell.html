@@ -189,7 +189,17 @@
     <div id="running_item_snapshot_list" class="sd-state-list"></div>
   </div>
   <div class="sd-group">
-    <div class="sd-group-title">SETTINGS</div>
+    <div class="sd-group-title">Home - Machine</div>
+    <div class="sd-row">
+      <div class="sd-row-text"><div class="sd-row-label">Max speed</div></div>
+      <div class="sd-row-control"><div class="custom-control custom-switch sd-switch">
+        <input type="checkbox" class="custom-control-input" id="running_max_speed_switch" />
+        <label class="custom-control-label" for="running_max_speed_switch"></label>
+      </div></div>
+    </div>
+  </div>
+  <div class="sd-group">
+    <div class="sd-group-title">Home - Game Ports</div>
     <div class="sd-row">
       <div class="sd-row-text"><div class="sd-row-label">Port 1</div></div>
       <div class="sd-row-control"><div class="dropdown">
@@ -218,20 +228,52 @@
         </div>
       </div></div>
     </div>
+  </div>
+  <div class="sd-group">
+    <div class="sd-group-title">Display - Video Chip</div>
     <div class="sd-row">
-      <div class="sd-row-text"><div class="sd-row-label">Max speed</div></div>
-      <div class="sd-row-control"><div class="custom-control custom-switch sd-switch">
-        <input type="checkbox" class="custom-control-input" id="running_max_speed_switch" />
-        <label class="custom-control-label" for="running_max_speed_switch"></label>
+      <div class="sd-row-text"><div class="sd-row-label">VIC-II model</div></div>
+      <div class="sd-row-control"><div class="dropdown">
+        <button id="running_button_vic_rev" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false">PAL 50Hz 6569 R3</button>
+        <div id="running_choose_vic_rev" class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" href="#">PAL 50Hz 6569</a>
+          <a class="dropdown-item" href="#">PAL 50Hz 6569 R3</a>
+          <a class="dropdown-item" href="#">PAL 50Hz 8565</a>
+          <a class="dropdown-item" href="#">NTSC 60Hz 6567 R56A</a>
+          <a class="dropdown-item" href="#">NTSC 60Hz 6567</a>
+          <a class="dropdown-item" href="#">NTSC 60Hz 8562</a>
+        </div>
+      </div></div>
+    </div>
+  </div>
+  <div class="sd-group">
+    <div class="sd-group-title">Audio - SID</div>
+    <div class="sd-row">
+      <div class="sd-row-text"><div class="sd-row-label">SID model</div></div>
+      <div class="sd-row-control"><div class="dropdown">
+        <button id="running_button_sid_model" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false">8580</button>
+        <div id="running_choose_sid_model" class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" href="#">6581</a>
+          <a class="dropdown-item" href="#">8580</a>
+        </div>
       </div></div>
     </div>
     <div class="sd-row">
-      <div class="sd-row-text"><div class="sd-row-label">Reduce frame rate in warp</div></div>
-      <div class="sd-row-control"><div class="custom-control custom-switch sd-switch">
-        <input type="checkbox" class="custom-control-input" id="running_vic_power_save_switch" />
-        <label class="custom-control-label" for="running_vic_power_save_switch"></label>
+      <div class="sd-row-text"><div class="sd-row-label">Second SID</div></div>
+      <div class="sd-row-control"><div class="dropdown">
+        <button id="running_button_2nd_sid" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false" data-value="disabled">Disabled</button>
+        <div id="running_choose_2nd_sid_addr" class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" href="#" data-value="disabled">Disabled</a>
+          <a class="dropdown-item" href="#" data-value="enabled at $d420">Enabled at $d420</a>
+          <a class="dropdown-item" href="#" data-value="enabled at $d440">Enabled at $d440</a>
+          <a class="dropdown-item" href="#" data-value="enabled at $d460">Enabled at $d460</a>
+          <a class="dropdown-item" href="#" data-value="enabled at $d500">Enabled at $d500</a>
+        </div>
       </div></div>
     </div>
+  </div>
+  <div class="sd-group">
+    <div class="sd-group-title">Controllers - Touch Layout</div>
     <div class="sd-row">
       <div class="sd-row-text"><div class="sd-row-label">Swap move and buttons side</div></div>
       <div class="sd-row-control"><div class="custom-control custom-switch sd-switch">
@@ -239,6 +281,9 @@
         <label class="custom-control-label" for="running_touch_swap_move_button"></label>
       </div></div>
     </div>
+  </div>
+  <div class="sd-group">
+    <div class="sd-group-title">Controllers - Virtual Joystick</div>
     <div class="sd-row">
       <div class="sd-row-text"><div class="sd-row-label">Joystick positioning</div></div>
       <div class="sd-row-control"><div class="dropdown">
@@ -267,6 +312,9 @@
         </div>
       </div></div>
     </div>
+  </div>
+  <div class="sd-group">
+    <div class="sd-group-title">Controllers - Action Buttons</div>
     <div class="sd-row">
       <div class="sd-row-text"><div class="sd-row-label">Action buttons</div></div>
       <div class="sd-row-control"><button id="running_action_buttons" class="btn btn-sm icon sd-icon-btn" type="button" aria-label="Action buttons">
@@ -283,43 +331,9 @@
         <label class="custom-control-label" for="running_movable_action_buttons_switch"></label>
       </div></div>
     </div>
-    <div class="sd-row">
-      <div class="sd-row-text"><div class="sd-row-label">VIC-II model</div></div>
-      <div class="sd-row-control"><div class="dropdown">
-        <button id="running_button_vic_rev" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false">PAL 50Hz 6569 R3</button>
-        <div id="running_choose_vic_rev" class="dropdown-menu dropdown-menu-right">
-          <a class="dropdown-item" href="#">PAL 50Hz 6569</a>
-          <a class="dropdown-item" href="#">PAL 50Hz 6569 R3</a>
-          <a class="dropdown-item" href="#">PAL 50Hz 8565</a>
-          <a class="dropdown-item" href="#">NTSC 60Hz 6567 R56A</a>
-          <a class="dropdown-item" href="#">NTSC 60Hz 6567</a>
-          <a class="dropdown-item" href="#">NTSC 60Hz 8562</a>
-        </div>
-      </div></div>
-    </div>
-    <div class="sd-row">
-      <div class="sd-row-text"><div class="sd-row-label">SID model</div></div>
-      <div class="sd-row-control"><div class="dropdown">
-        <button id="running_button_sid_model" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false">8580</button>
-        <div id="running_choose_sid_model" class="dropdown-menu dropdown-menu-right">
-          <a class="dropdown-item" href="#">6581</a>
-          <a class="dropdown-item" href="#">8580</a>
-        </div>
-      </div></div>
-    </div>
-    <div class="sd-row">
-      <div class="sd-row-text"><div class="sd-row-label">Second SID</div></div>
-      <div class="sd-row-control"><div class="dropdown">
-        <button id="running_button_2nd_sid" class="btn btn-primary dropdown-toggle text-right sd-dropdown" type="button" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false" data-value="disabled">Disabled</button>
-        <div id="running_choose_2nd_sid_addr" class="dropdown-menu dropdown-menu-right">
-          <a class="dropdown-item" href="#" data-value="disabled">Disabled</a>
-          <a class="dropdown-item" href="#" data-value="enabled at $d420">Enabled at $d420</a>
-          <a class="dropdown-item" href="#" data-value="enabled at $d440">Enabled at $d440</a>
-          <a class="dropdown-item" href="#" data-value="enabled at $d460">Enabled at $d460</a>
-          <a class="dropdown-item" href="#" data-value="enabled at $d500">Enabled at $d500</a>
-        </div>
-      </div></div>
-    </div>
+  </div>
+  <div class="sd-group">
+    <div class="sd-group-title">Drives - Floppy Drives</div>
     <div class="sd-row">
       <div class="sd-row-text"><div class="sd-row-label">Connected drives</div></div>
       <div class="sd-row-control"><div class="dropdown">
@@ -337,6 +351,9 @@
         <label class="custom-control-label" for="running_drv_power_save_switch"></label>
       </div></div>
     </div>
+  </div>
+  <div class="sd-group">
+    <div class="sd-group-title">Performance - Speed</div>
     <div class="sd-row">
       <div class="sd-row-text"><div class="sd-row-label">Speed &amp; frame sync</div></div>
       <div class="sd-row-control"><div class="dropdown">
@@ -387,6 +404,16 @@
           <a class="dropdown-item" href="#" data-value="GeoRAM   2 MB">GeoRAM   2 MB</a>
           <a class="dropdown-item" href="#" data-value="GeoRAM   4 MB">GeoRAM   4 MB</a>
         </div>
+      </div></div>
+    </div>
+  </div>
+  <div class="sd-group">
+    <div class="sd-group-title">Performance - Power Saving</div>
+    <div class="sd-row">
+      <div class="sd-row-text"><div class="sd-row-label">Reduce frame rate in warp</div></div>
+      <div class="sd-row-control"><div class="custom-control custom-switch sd-switch">
+        <input type="checkbox" class="custom-control-input" id="running_vic_power_save_switch" />
+        <label class="custom-control-label" for="running_vic_power_save_switch"></label>
       </div></div>
     </div>
   </div>

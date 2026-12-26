@@ -24,22 +24,22 @@ type LibraryItemSettingDef = {
 };
 
 const LIBRARY_ITEM_SETTINGS: LibraryItemSettingDef[] = [
+  { key: 'max_speed', kind: 'switch', sourceSwitch: 'max_speed_switch', runningMenu: '', runningSwitch: 'running_max_speed_switch', globalDefault: false },
   { key: 'port1', kind: 'port', sourceMenu: 'choose_port1', sourceButton: 'button_port1', runningMenu: 'running_choose_port1', runningButton: 'running_button_port1', globalDefault: 'none' },
   { key: 'port2', kind: 'port', sourceMenu: 'choose_port2', sourceButton: 'button_port2', runningMenu: 'running_choose_port2', runningButton: 'running_button_port2', globalDefault: 'none' },
-  { key: 'max_speed', kind: 'switch', sourceSwitch: 'max_speed_switch', runningMenu: '', runningSwitch: 'running_max_speed_switch', globalDefault: false },
+  { key: 'vic_rev', kind: 'dropdown', sourceMenu: 'choose_vic_rev', sourceButton: 'button_vic_rev', runningMenu: 'running_choose_vic_rev', runningButton: 'running_button_vic_rev', globalDefault: 'PAL 50Hz 6569 R3' },
+  { key: 'sid_model', kind: 'dropdown', sourceMenu: 'choose_sid_model', sourceButton: 'button_sid_model', runningMenu: 'running_choose_sid_model', runningButton: 'running_button_sid_model', globalDefault: '8580' },
+  { key: 'second_sid', kind: 'dropdown', sourceMenu: 'choose_2nd_sid_addr', sourceButton: 'button_2nd_sid', runningMenu: 'running_choose_2nd_sid_addr', runningButton: 'running_button_2nd_sid', globalDefault: 'disabled' },
   { key: 'touch_swap_move_button', kind: 'switch', sourceSwitch: 'touch_swap_move_button', runningMenu: '', runningSwitch: 'running_touch_swap_move_button', globalDefault: false },
   { key: 'vjoy_touch', kind: 'dropdown', sourceMenu: 'choose_vjoy_touch', sourceButton: 'button_vjoy_touch', runningMenu: 'running_choose_vjoy_touch', runningButton: 'running_button_vjoy_touch', globalDefault: 'base moves' },
   { key: 'vjoy_dead_zone', kind: 'dropdown', sourceMenu: 'choose_vjoy_dead_zone', sourceButton: 'button_vjoy_dead_zone', runningMenu: 'running_choose_vjoy_dead_zone', runningButton: 'running_button_vjoy_dead_zone', globalDefault: 14 },
   { key: 'movable_action_buttons', kind: 'switch', sourceSwitch: 'movable_action_buttons_in_settings_switch', runningMenu: '', runningSwitch: 'running_movable_action_buttons_switch', globalDefault: true },
-  { key: 'vic_rev', kind: 'dropdown', sourceMenu: 'choose_vic_rev', sourceButton: 'button_vic_rev', runningMenu: 'running_choose_vic_rev', runningButton: 'running_button_vic_rev', globalDefault: 'PAL 50Hz 6569 R3' },
-  { key: 'sid_model', kind: 'dropdown', sourceMenu: 'choose_sid_model', sourceButton: 'button_sid_model', runningMenu: 'running_choose_sid_model', runningButton: 'running_button_sid_model', globalDefault: '8580' },
-  { key: 'second_sid', kind: 'dropdown', sourceMenu: 'choose_2nd_sid_addr', sourceButton: 'button_2nd_sid', runningMenu: 'running_choose_2nd_sid_addr', runningButton: 'running_button_2nd_sid', globalDefault: 'disabled' },
   { key: 'floppy_drive_count', kind: 'dropdown', sourceMenu: 'choose_floppy_drive_count', sourceButton: 'button_floppy_drive_count', runningMenu: 'running_choose_floppy_drive_count', runningButton: 'running_button_floppy_drive_count', globalDefault: '1' },
   { key: 'OPT_DRV_POWER_SAVE', kind: 'switch', sourceSwitch: 'OPT_DRV_POWER_SAVE', runningMenu: '', runningSwitch: 'running_drv_power_save_switch', globalDefault: true },
   { key: 'frame_sync', kind: 'dropdown', sourceMenu: 'choose_speed', sourceButton: 'button_speed', runningMenu: 'running_choose_speed', runningButton: 'running_button_speed', globalDefault: '100%' },
-  { key: 'OPT_VIC_POWER_SAVE', kind: 'switch', sourceSwitch: 'OPT_VIC_POWER_SAVE', runningMenu: '', runningSwitch: 'running_vic_power_save_switch', globalDefault: true },
   { key: 'run_ahead', kind: 'dropdown', sourceMenu: 'choose_run_ahead', sourceButton: 'button_run_ahead', runningMenu: 'running_choose_run_ahead', runningButton: 'running_button_run_ahead', globalDefault: '0 frame' },
-  { key: 'expansion_ram', kind: 'dropdown', sourceMenu: 'choose_expansion_ram', sourceButton: 'button_expansion_ram', runningMenu: 'running_choose_expansion_ram', runningButton: 'running_button_expansion_ram', globalDefault: 'none' }
+  { key: 'expansion_ram', kind: 'dropdown', sourceMenu: 'choose_expansion_ram', sourceButton: 'button_expansion_ram', runningMenu: 'running_choose_expansion_ram', runningButton: 'running_button_expansion_ram', globalDefault: 'none' },
+  { key: 'OPT_VIC_POWER_SAVE', kind: 'switch', sourceSwitch: 'OPT_VIC_POWER_SAVE', runningMenu: '', runningSwitch: 'running_vic_power_save_switch', globalDefault: true }
 ];
 
 var library_item_bound = false;
