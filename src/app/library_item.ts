@@ -52,6 +52,16 @@ var library_item_note_chain: Promise<void> = Promise.resolve();
 var library_item_global_snapshot: Record<string, string | null> | null = null;
 var library_item_view_media_id: number | string | null = null;
 var library_item_view_name = '';
+var library_item_run_play_ms = 0;
+
+type LibraryItemCarouselCard = {
+  kind: 'current' | 'snapshot' | 'medium';
+  id: string;
+  created: number;
+  screenshot: string;
+  run_duration_ms: number | null;
+  title: string;
+};
 
 function library_item_identity_key(raw: string): string
 {
@@ -411,12 +421,26 @@ function library_item_settings_open(): boolean
   }
 }
 
+function library_item_current_run_duration_ms(): number
+{
+  let ms = Number(library_item_run_play_ms || 0);
+  if(library_item_play_started)
+    ms += Date.now() - library_item_play_started;
+  return Math.max(0, Math.round(ms));
+}
+
+function reset_library_item_run_duration(): void
+{
+  library_item_run_play_ms = 0;
+}
+
 async function flush_library_item_play_time(): Promise<void>
 {
   if(!library_item_active_id || !library_item_play_started)
     return;
   const elapsed = Date.now() - library_item_play_started;
   library_item_play_started = 0;
+  library_item_run_play_ms = Number(library_item_run_play_ms || 0) + Math.max(0, elapsed);
   if(elapsed < 250)
     return;
   const record = await load_or_create_library_item(library_item_active_id, library_item_medium_name());
@@ -462,6 +486,7 @@ async function note_library_item_run_now(increment_play: boolean): Promise<void>
   const record = await load_or_create_library_item(id, library_item_medium_name());
   if(should_increment)
   {
+    reset_library_item_run_duration();
     record.plays = Number(record.plays || 0) + 1;
     record.last_played = Date.now();
     try {
@@ -664,6 +689,7 @@ async function count_library_item_restart_play(): Promise<void>
   if(!id)
     return;
   const record = await load_or_create_library_item(id, library_item_medium_name());
+  reset_library_item_run_duration();
   record.plays = Number(record.plays || 0) + 1;
   record.last_played = Date.now();
   try {
@@ -869,6 +895,7 @@ async function refresh_library_item_page(): Promise<void>
   if(refresh_id !== library_item_refresh_id)
     return;
   render_library_item_snapshots(snaps);
+  await refresh_library_item_carousel(id, snaps, refresh_id);
 }
 
 function bind_library_item_page(): void
@@ -876,6 +903,8 @@ function bind_library_item_page(): void
   if(library_item_bound)
     return;
   library_item_bound = true;
+
+  bind_library_item_carousel();
 
   const restart = document.getElementById('running_restart_button');
   if(restart)
@@ -988,10 +1017,572 @@ function bind_library_item_page(): void
     $('#navbar').on('show.bs.collapse.libraryItem', function () {
       void flush_library_item_play_time();
     });
-    $('#navbar').on('hide.bs.collapse.libraryItem', function () {
+    $('#navbar').on('hidden.bs.collapse.libraryItem', function () {
       start_library_item_play_clock();
     });
   } catch (_e) {}
+}
+
+const LIBRARY_ITEM_CAROUSEL_CLICK_SLOP = 8;
+const LIBRARY_ITEM_CAROUSEL_SETTLE_MS = 80;
+const LIBRARY_ITEM_PLAY_SVG = '<svg viewBox="0 0 24 24" focusable="false"><path d="M8.34 5.8v12.4L19.2 12Z"/></svg>';
+
+var library_item_carousel_bound = false;
+var library_item_carousel_index = 0;
+var library_item_carousel_refresh_id = 0;
+var library_item_carousel_drag: { pointerId: number, startX: number, startScroll: number, startIndex: number } | null = null;
+var library_item_carousel_touch: { startX: number, startScroll: number, startIndex: number } | null = null;
+var library_item_carousel_settle_timer = 0;
+var library_item_carousel_click_blocked = false;
+var library_item_carousel_gesture_x = 0;
+var library_item_carousel_gesture_scroll = 0;
+
+function library_item_carousel_el(): HTMLElement | null
+{
+  return document.getElementById('running_item_carousel');
+}
+
+function library_item_carousel_cards(): HTMLElement[]
+{
+  const carousel = library_item_carousel_el();
+  if(!carousel)
+    return [];
+  return Array.prototype.slice.call(carousel.querySelectorAll('.sd-resume-card'));
+}
+
+function library_item_stored_duration(raw: unknown): number | null
+{
+  if(raw == null || raw === '')
+    return null;
+  const n = Number(raw);
+  if(!Number.isFinite(n) || n < 0)
+    return null;
+  return Math.round(n);
+}
+
+function format_library_item_carousel_caption(created: number, duration_ms: number | null): string
+{
+  const when = format_library_when(created);
+  if(duration_ms == null)
+    return when;
+  const spent = format_library_play_time(duration_ms);
+  if(when && spent)
+    return when + ' · ' + spent;
+  return when || spent;
+}
+
+function library_item_snapshot_screenshot(snap: any): string
+{
+  try {
+    const data = snap && snap.data;
+    if(!data || typeof screenshot_png_from_snapshot !== 'function')
+      return '';
+    const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+    let shot = screenshot_png_from_snapshot(bytes);
+    if(shot && typeof screenshot_is_blank === 'function' && screenshot_is_blank(shot))
+      return '';
+    return shot || '';
+  } catch (_e) {
+    return '';
+  }
+}
+
+function library_item_medium_run_matches(row: any, id: string): boolean
+{
+  if(!row || !id)
+    return false;
+  try {
+    if(typeof record_matches_running_game === 'function')
+      return record_matches_running_game(row, id);
+  } catch (_e) {}
+  const name = row.medium_name || row.app_title || '';
+  return library_item_identity_key(String(name)) === id;
+}
+
+async function collect_library_item_carousel_cards(id: string, snaps: any[]): Promise<LibraryItemCarouselCard[]>
+{
+  const cards: LibraryItemCarouselCard[] = [];
+  let current: {
+    id?: number | string | null;
+    created?: number;
+    screenshot?: string;
+    run_duration_ms?: number;
+    medium_name?: string;
+    app_title?: string;
+    kind?: string;
+  } | null = null;
+  try {
+    if(typeof find_last_saved_instance_for_running_game === 'function')
+      current = await find_last_saved_instance_for_running_game();
+  } catch (e) {
+    console.error(e);
+  }
+  if(current)
+  {
+    cards.push({
+      kind: 'current',
+      id: current.id != null ? String(current.id) : 'current',
+      created: Number(current.created || 0),
+      screenshot: current.screenshot || '',
+      run_duration_ms: library_item_stored_duration(current.run_duration_ms),
+      title: current.medium_name || current.app_title || ''
+    });
+  }
+
+  const previous: LibraryItemCarouselCard[] = [];
+  try {
+    if(typeof list_medium_runs === 'function')
+    {
+      const rows = await list_medium_runs();
+      for(const row of rows)
+      {
+        if(!library_item_medium_run_matches(row, id))
+          continue;
+        if(current && current.kind === 'medium' && current.id != null && String(row.id) === String(current.id))
+          continue;
+        const shot = (typeof instance_screenshot === 'function' ? instance_screenshot(row) : '')
+          || (row && row.screenshot ? String(row.screenshot) : '');
+        previous.push({
+          kind: 'medium',
+          id: row && row.id != null ? String(row.id) : '',
+          created: Number(row && row.created || 0),
+          screenshot: shot,
+          run_duration_ms: library_item_stored_duration(row && row.run_duration_ms),
+          title: String(row && (row.medium_name || row.app_title) || '')
+        });
+      }
+    }
+  } catch (e) {
+    console.error('library item medium run carousel lookup failed', e);
+  }
+  for(const snap of snaps)
+  {
+    previous.push({
+      kind: 'snapshot',
+      id: snap && snap.id != null ? String(snap.id) : '',
+      created: Number(snap && snap.created || 0),
+      screenshot: library_item_snapshot_screenshot(snap),
+      run_duration_ms: library_item_stored_duration(snap && snap.run_duration_ms),
+      title: String(snap && snap.title || '')
+    });
+  }
+  previous.sort(function (a, b) {
+    return Number(b.created || 0) - Number(a.created || 0);
+  });
+  for(const card of previous)
+    cards.push(card);
+  return cards;
+}
+
+function layout_library_item_carousel(): void
+{
+  const carousel = library_item_carousel_el();
+  if(!carousel)
+    return;
+  const availW = carousel.clientWidth || carousel.getBoundingClientRect().width;
+  if(!availW)
+    return;
+  const img = carousel.querySelector('.sd-resume-card-current img, .sd-resume-card img') as HTMLImageElement | null;
+  const aspect = img && img.naturalWidth && img.naturalHeight
+    ? img.naturalWidth / img.naturalHeight
+    : 384 / 272;
+  const content = document.querySelector('.sd-content') as HTMLElement | null;
+  const homeH = content && content.clientHeight ? content.clientHeight : (window.innerHeight || 0);
+  const maxShotH = homeH * 0.3;
+  let cardW = availW * 0.8;
+  const maxWFromH = maxShotH * aspect;
+  if(maxWFromH > 0 && cardW > maxWFromH)
+    cardW = maxWFromH;
+  if(cardW < 1)
+    return;
+  const cardWpx = Math.round(cardW) + 'px';
+  carousel.style.setProperty('--sd-resume-card-w', cardWpx);
+  const shelf = carousel.parentElement;
+  if(shelf)
+    shelf.style.setProperty('--sd-resume-card-w', cardWpx);
+}
+
+function library_item_carousel_target_scroll(index: number): number
+{
+  const carousel = library_item_carousel_el();
+  const cards = library_item_carousel_cards();
+  if(!carousel || !cards.length)
+    return 0;
+  if(index <= 0)
+    return 0;
+  if(index > cards.length - 1)
+    index = cards.length - 1;
+  const card = cards[index];
+  const carouselRect = carousel.getBoundingClientRect();
+  const cardRect = card.getBoundingClientRect();
+  let left = carousel.scrollLeft + (cardRect.left - carouselRect.left) - (carousel.clientWidth - cardRect.width) / 2;
+  if(left < 0)
+    left = 0;
+  const max = Math.max(0, carousel.scrollWidth - carousel.clientWidth);
+  if(left > max)
+    left = max;
+  return left;
+}
+
+function library_item_carousel_nearest_index(): number
+{
+  const carousel = library_item_carousel_el();
+  const cards = library_item_carousel_cards();
+  if(!carousel || !cards.length)
+    return 0;
+  let best = 0;
+  let bestDist = Infinity;
+  for(let i = 0; i < cards.length; i++)
+  {
+    const dist = Math.abs(library_item_carousel_target_scroll(i) - carousel.scrollLeft);
+    if(dist < bestDist)
+    {
+      bestDist = dist;
+      best = i;
+    }
+  }
+  return best;
+}
+
+function library_item_carousel_update_nav(): void
+{
+  const prev = document.getElementById('running_item_prev') as HTMLButtonElement | null;
+  const next = document.getElementById('running_item_next') as HTMLButtonElement | null;
+  const cards = library_item_carousel_cards();
+  const last = Math.max(0, cards.length - 1);
+  if(prev)
+    prev.disabled = library_item_carousel_index <= 0 || !cards.length;
+  if(next)
+    next.disabled = library_item_carousel_index >= last || !cards.length;
+}
+
+function library_item_carousel_set_active(index: number): void
+{
+  const cards = library_item_carousel_cards();
+  if(!cards.length)
+    return;
+  if(index < 0)
+    index = 0;
+  if(index > cards.length - 1)
+    index = cards.length - 1;
+  library_item_carousel_index = index;
+  for(let i = 0; i < cards.length; i++)
+  {
+    const on = i === index;
+    cards[i].classList.toggle('is-active', on);
+    if(on)
+      cards[i].setAttribute('aria-current', 'true');
+    else
+      cards[i].removeAttribute('aria-current');
+  }
+  library_item_carousel_update_nav();
+}
+
+function library_item_carousel_goto(index: number, smooth?: boolean): void
+{
+  const carousel = library_item_carousel_el();
+  const cards = library_item_carousel_cards();
+  if(!carousel || !cards.length)
+    return;
+  if(index < 0)
+    index = 0;
+  if(index > cards.length - 1)
+    index = cards.length - 1;
+  library_item_carousel_set_active(index);
+  carousel.scrollTo({
+    left: library_item_carousel_target_scroll(index),
+    behavior: smooth === false ? 'auto' : 'smooth'
+  });
+}
+
+function library_item_carousel_settle(): void
+{
+  const carousel = library_item_carousel_el();
+  if(!carousel || library_item_carousel_drag || library_item_carousel_touch)
+    return;
+  library_item_carousel_goto(library_item_carousel_nearest_index());
+}
+
+function library_item_carousel_schedule_settle(): void
+{
+  if(library_item_carousel_settle_timer)
+    clearTimeout(library_item_carousel_settle_timer);
+  library_item_carousel_settle_timer = window.setTimeout(function () {
+    library_item_carousel_settle_timer = 0;
+    library_item_carousel_settle();
+  }, LIBRARY_ITEM_CAROUSEL_SETTLE_MS);
+}
+
+function render_library_item_carousel(cards: LibraryItemCarouselCard[]): void
+{
+  const carousel = library_item_carousel_el();
+  const group = document.getElementById('running_screenshot_group');
+  if(!carousel || !group)
+    return;
+  carousel.innerHTML = '';
+  if(!cards.length)
+  {
+    group.setAttribute('hidden', '');
+    return;
+  }
+  group.removeAttribute('hidden');
+  for(let i = 0; i < cards.length; i++)
+  {
+    const item = cards[i];
+    const is_current = item.kind === 'current';
+    const card = document.createElement('div');
+    card.className = 'sd-resume-card' + (is_current ? ' sd-resume-card-current' : ' sd-resume-card-prev');
+    card.setAttribute('role', is_current ? 'button' : 'listitem');
+    card.tabIndex = 0;
+    card.setAttribute('data-carousel-kind', item.kind);
+    card.setAttribute('data-carousel-id', item.id);
+    card.setAttribute('data-carousel-title', item.title);
+    const caption = format_library_item_carousel_caption(item.created, item.run_duration_ms);
+    card.setAttribute('aria-label', is_current ? 'Resume' : (caption || 'Load snapshot'));
+    const shot = document.createElement('div');
+    shot.className = 'sd-resume-paused';
+    if(is_current)
+    {
+      shot.id = 'running_screenshot_hit';
+      shot.setAttribute('role', 'button');
+      shot.tabIndex = 0;
+      shot.setAttribute('aria-label', 'Resume');
+    }
+    const img = document.createElement('img');
+    img.className = is_current ? 'sd-resume-screenshot' : 'sd-resume-card-shot';
+    img.alt = is_current ? 'Screenshot of the last saved instance' : '';
+    img.draggable = false;
+    img.addEventListener('load', function () {
+      layout_library_item_carousel();
+      library_item_carousel_goto(library_item_carousel_index, false);
+    });
+    if(item.screenshot)
+      img.src = item.screenshot;
+    if(is_current)
+      img.id = 'running_screenshot';
+    const play = document.createElement('span');
+    play.className = 'sd-resume-play';
+    play.setAttribute('aria-hidden', 'true');
+    play.innerHTML = LIBRARY_ITEM_PLAY_SVG;
+    shot.appendChild(img);
+    shot.appendChild(play);
+    const cap = document.createElement('div');
+    cap.className = 'sd-resume-card-caption';
+    cap.textContent = caption;
+    card.appendChild(shot);
+    card.appendChild(cap);
+    carousel.appendChild(card);
+  }
+  layout_library_item_carousel();
+  library_item_carousel_index = 0;
+  library_item_carousel_goto(0, false);
+}
+
+async function refresh_library_item_carousel(id: string, snaps: any[], page_refresh_id: number): Promise<void>
+{
+  const refresh_id = ++library_item_carousel_refresh_id;
+  const cards = id ? await collect_library_item_carousel_cards(id, snaps) : [];
+  if(refresh_id !== library_item_carousel_refresh_id || page_refresh_id !== library_item_refresh_id)
+    return;
+  render_library_item_carousel(cards);
+}
+
+async function load_library_item_carousel_card(card: HTMLElement): Promise<void>
+{
+  const kind = card.getAttribute('data-carousel-kind') || '';
+  const id = card.getAttribute('data-carousel-id') || '';
+  if(kind === 'current')
+  {
+    if(typeof restore_running_saved_instance === 'function')
+      await restore_running_saved_instance();
+    return;
+  }
+  if(kind === 'medium' && id && typeof restore_medium_run_from_carousel === 'function')
+  {
+    await restore_medium_run_from_carousel(id);
+    return;
+  }
+  if(kind === 'snapshot' && id)
+  {
+    try {
+      const collector = typeof get_data_collector === 'function' ? get_data_collector('snapshots') : null;
+      const title = card.getAttribute('data-carousel-title') || '';
+      if(collector && typeof collector.show_detail === 'function')
+        collector.show_detail(title, Number(id) || id);
+    } catch (e) {
+      console.error('library item snapshot load failed', e);
+    }
+  }
+}
+
+function bind_library_item_carousel(): void
+{
+  if(library_item_carousel_bound)
+    return;
+  const carousel = library_item_carousel_el();
+  if(!carousel)
+    return;
+  library_item_carousel_bound = true;
+
+  window.addEventListener('resize', function () {
+    layout_library_item_carousel();
+    library_item_carousel_goto(library_item_carousel_index, false);
+  });
+  carousel.addEventListener('pointerdown', function (event: PointerEvent) {
+    if(event.pointerType === 'touch' || event.button !== 0)
+      return;
+    library_item_carousel_gesture_x = event.clientX;
+    library_item_carousel_gesture_scroll = carousel.scrollLeft;
+    library_item_carousel_click_blocked = false;
+    library_item_carousel_drag = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startScroll: carousel.scrollLeft,
+      startIndex: library_item_carousel_index
+    };
+    carousel.classList.add('is-dragging');
+  });
+  window.addEventListener('pointermove', function (event: PointerEvent) {
+    if(!library_item_carousel_drag || library_item_carousel_drag.pointerId !== event.pointerId)
+      return;
+    const dx = event.clientX - library_item_carousel_drag.startX;
+    if(Math.abs(dx) > LIBRARY_ITEM_CAROUSEL_CLICK_SLOP)
+      library_item_carousel_click_blocked = true;
+    carousel.scrollLeft = library_item_carousel_drag.startScroll - dx;
+  });
+  const end_drag = function (event: PointerEvent) {
+    if(!library_item_carousel_drag || library_item_carousel_drag.pointerId !== event.pointerId)
+      return;
+    if(Math.abs(event.clientX - library_item_carousel_gesture_x) > LIBRARY_ITEM_CAROUSEL_CLICK_SLOP)
+      library_item_carousel_click_blocked = true;
+    library_item_carousel_drag = null;
+    carousel.classList.remove('is-dragging');
+    library_item_carousel_schedule_settle();
+  };
+  window.addEventListener('pointerup', end_drag);
+  window.addEventListener('pointercancel', end_drag);
+  carousel.addEventListener('touchstart', function (event: TouchEvent) {
+    if(!event.touches.length)
+      return;
+    library_item_carousel_gesture_x = event.touches[0].clientX;
+    library_item_carousel_gesture_scroll = carousel.scrollLeft;
+    library_item_carousel_click_blocked = false;
+    library_item_carousel_touch = {
+      startX: event.touches[0].clientX,
+      startScroll: carousel.scrollLeft,
+      startIndex: library_item_carousel_index
+    };
+    carousel.classList.add('is-dragging');
+  }, { passive: true });
+  carousel.addEventListener('touchmove', function (event: TouchEvent) {
+    if(!library_item_carousel_touch || !event.touches.length)
+      return;
+    if(Math.abs(event.touches[0].clientX - library_item_carousel_touch.startX) > LIBRARY_ITEM_CAROUSEL_CLICK_SLOP)
+      library_item_carousel_click_blocked = true;
+  }, { passive: true });
+  const end_touch = function (event: TouchEvent) {
+    if(!library_item_carousel_touch)
+      return;
+    const touch = event.changedTouches && event.changedTouches[0];
+    if(touch && Math.abs(touch.clientX - library_item_carousel_gesture_x) > LIBRARY_ITEM_CAROUSEL_CLICK_SLOP)
+      library_item_carousel_click_blocked = true;
+    library_item_carousel_touch = null;
+    carousel.classList.remove('is-dragging');
+    library_item_carousel_schedule_settle();
+  };
+  carousel.addEventListener('touchend', end_touch);
+  carousel.addEventListener('touchcancel', end_touch);
+  carousel.addEventListener('wheel', function (event: WheelEvent) {
+    const deltaX = event.deltaX;
+    const deltaY = event.deltaY;
+    if(!deltaX && !deltaY)
+      return;
+    if(event.deltaMode === 0 && Math.abs(deltaX) >= Math.abs(deltaY))
+    {
+      library_item_carousel_schedule_settle();
+      return;
+    }
+    const delta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
+    let scale = 1;
+    if(event.deltaMode === 1)
+      scale = 16;
+    else if(event.deltaMode === 2)
+      scale = carousel.clientWidth || 1;
+    event.preventDefault();
+    carousel.scrollLeft += delta * scale;
+    library_item_carousel_schedule_settle();
+  }, { passive: false });
+  carousel.addEventListener('scroll', function () {
+    if(!library_item_carousel_drag && !library_item_carousel_touch)
+      library_item_carousel_schedule_settle();
+  });
+  carousel.addEventListener('keydown', function (event: KeyboardEvent) {
+    if(event.key === 'ArrowLeft' || event.key === 'ArrowRight')
+    {
+      event.preventDefault();
+      library_item_carousel_goto(library_item_carousel_index + (event.key === 'ArrowRight' ? 1 : -1));
+      return;
+    }
+    if(event.key !== 'Enter' && event.key !== ' ')
+      return;
+    const target = event.target as HTMLElement | null;
+    const card = target && target.closest ? target.closest('.sd-resume-card') as HTMLElement | null : null;
+    if(!card || !carousel.contains(card))
+      return;
+    event.preventDefault();
+    const cards = library_item_carousel_cards();
+    const index = cards.indexOf(card);
+    if(index >= 0 && index !== library_item_carousel_index)
+    {
+      library_item_carousel_goto(index);
+      return;
+    }
+    void load_library_item_carousel_card(card);
+  });
+
+  const prev = document.getElementById('running_item_prev');
+  const next = document.getElementById('running_item_next');
+  if(prev)
+  {
+    prev.addEventListener('click', function (event: MouseEvent) {
+      event.preventDefault();
+      event.stopPropagation();
+      library_item_carousel_goto(library_item_carousel_index - 1);
+    });
+  }
+  if(next)
+  {
+    next.addEventListener('click', function (event: MouseEvent) {
+      event.preventDefault();
+      event.stopPropagation();
+      library_item_carousel_goto(library_item_carousel_index + 1);
+    });
+  }
+  carousel.addEventListener('click', function (event: MouseEvent) {
+    if(library_item_carousel_click_blocked)
+    {
+      event.preventDefault();
+      event.stopPropagation();
+      library_item_carousel_click_blocked = false;
+      return;
+    }
+    const target = event.target as HTMLElement | null;
+    const card = target && target.closest ? target.closest('.sd-resume-card') as HTMLElement | null : null;
+    if(!card || !carousel.contains(card))
+      return;
+    const cards = library_item_carousel_cards();
+    const index = cards.indexOf(card);
+    if(index >= 0 && index !== library_item_carousel_index)
+    {
+      event.preventDefault();
+      event.stopPropagation();
+      library_item_carousel_goto(index);
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    void load_library_item_carousel_card(card);
+  });
 }
 
 function init_library_item_page(): void

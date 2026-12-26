@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.26.4",
-  "released_at": "2026-12-26T12:58:28.000Z",
-  "notes": "Group library item settings to match the normal settings sections."
+  "ui_version": "v26.12.26.5",
+  "released_at": "2026-12-26T13:08:59.000Z",
+  "notes": "Library item page shows snapshots in a Home-style carousel with date and run time."
 }

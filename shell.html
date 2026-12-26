@@ -166,11 +166,14 @@
     <section class="sd-panel active" id="sd-section-running" data-sd-section="running">
   <h2 class="sd-title" id="running_section_title">Game</h2>
   <div class="sd-group" id="running_screenshot_group" hidden>
-    <div class="sd-resume-paused sd-running-shot" id="running_screenshot_hit" role="button" tabindex="0" aria-label="Resume">
-      <img id="running_screenshot" class="sd-resume-screenshot" alt="Screenshot of the last saved instance">
-      <span class="sd-resume-play" aria-hidden="true">
-        <svg viewBox="0 0 24 24" focusable="false"><path d="M8.34 5.8v12.4L19.2 12Z"/></svg>
-      </span>
+    <div class="sd-resume-shelf">
+      <button type="button" class="sd-resume-nav" id="running_item_prev" aria-label="Previous">
+        <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M14.7 5.3 8 12l6.7 6.7 1.4-1.4L10.8 12l5.3-5.3z"/></svg>
+      </button>
+      <div class="sd-resume-carousel" id="running_item_carousel" tabindex="0" role="list" aria-label="Snapshots of this library item"></div>
+      <button type="button" class="sd-resume-nav" id="running_item_next" aria-label="Next">
+        <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M9.3 5.3 14.6 12 9.3 18.7l-1.4-1.4L11.8 12 7.9 6.7z"/></svg>
+      </button>
     </div>
   </div>
   <div class="sd-group">

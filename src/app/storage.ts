@@ -257,12 +257,19 @@ async function save_snapshot(the_name: any, the_data: any) {
     if(typeof collect_device_media_names === 'function')
       media_names = collect_device_media_names();
   } catch (e: any) {}
-  let the_snapshot = {
+  let run_duration_ms: number | undefined;
+  try {
+    if(typeof library_item_current_run_duration_ms === 'function')
+      run_duration_ms = library_item_current_run_duration_ms();
+  } catch (e: any) {}
+  let the_snapshot: any = {
     title: the_name,
     data: the_data,
     created: Date.now(),
     media_names: media_names
   };
+  if(run_duration_ms != null && Number.isFinite(Number(run_duration_ms)))
+    the_snapshot.run_duration_ms = Math.max(0, Math.round(Number(run_duration_ms)));
 
   let tx_apps = (await db()).transaction('apps', 'readwrite');
   let req_apps = tx_apps.objectStore('apps').put({title: the_name});
@@ -391,7 +398,10 @@ async function save_system_resume(record: any)
     created: record && record.created ? record.created : Date.now(),
     media_names: record && record.media_names ? record.media_names : null,
     app_title: record && record.app_title ? String(record.app_title) : '',
-    medium_name: record && record.medium_name ? String(record.medium_name) : ''
+    medium_name: record && record.medium_name ? String(record.medium_name) : '',
+    run_duration_ms: record && record.run_duration_ms != null && Number.isFinite(Number(record.run_duration_ms))
+      ? Math.max(0, Math.round(Number(record.run_duration_ms)))
+      : undefined
   };
   let tx = database.transaction('system_resume', 'readwrite');
   let store = tx.objectStore('system_resume');
@@ -442,7 +452,10 @@ async function save_medium_run(record: any)
     medium_name: record && record.medium_name ? String(record.medium_name) : '',
     created: record && record.created ? record.created : Date.now(),
     media_names: record && record.media_names ? record.media_names : null,
-    app_title: record && record.app_title ? String(record.app_title) : ''
+    app_title: record && record.app_title ? String(record.app_title) : '',
+    run_duration_ms: record && record.run_duration_ms != null && Number.isFinite(Number(record.run_duration_ms))
+      ? Math.max(0, Math.round(Number(record.run_duration_ms)))
+      : undefined
   };
   let tx = database.transaction('medium_runs', 'readwrite');
   let store = tx.objectStore('medium_runs');

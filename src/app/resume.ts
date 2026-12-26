@@ -7,6 +7,7 @@ type SystemResumeRecord = {
   media_names: unknown;
   app_title: string;
   medium_name?: string;
+  run_duration_ms?: number;
 };
 
 type RunningSavedInstance = {
@@ -18,6 +19,7 @@ type RunningSavedInstance = {
   medium_name: string;
   app_title: string;
   media_names: unknown;
+  run_duration_ms?: number;
 };
 
 var system_resume_listeners_bound = false;
@@ -297,7 +299,10 @@ async function persist_system_resume_now(): Promise<void>
       created: Date.now(),
       media_names: media_names,
       app_title: app_title,
-      medium_name: current_running_medium_name()
+      medium_name: current_running_medium_name(),
+      run_duration_ms: typeof library_item_current_run_duration_ms === 'function'
+        ? library_item_current_run_duration_ms()
+        : undefined
     });
     if(settings_panel_open())
       void refresh_running_section();
@@ -525,7 +530,10 @@ async function archive_running_medium_now(): Promise<void>
       medium_name: raw_name,
       created: Date.now(),
       media_names: media_names,
-      app_title: app_title
+      app_title: app_title,
+      run_duration_ms: typeof library_item_current_run_duration_ms === 'function'
+        ? library_item_current_run_duration_ms()
+        : undefined
     });
   } catch (e) {
     console.error('medium run snapshot save failed', e);
@@ -1668,7 +1676,8 @@ async function find_last_saved_instance_for_running_game(): Promise<RunningSaved
         data: data,
         medium_name: String(system.medium_name || current_running_medium_name() || ''),
         app_title: String(system.app_title || ''),
-        media_names: system.media_names || null
+        media_names: system.media_names || null,
+        run_duration_ms: system.run_duration_ms
       });
     }
   } catch (e) {
@@ -1693,7 +1702,8 @@ async function find_last_saved_instance_for_running_game(): Promise<RunningSaved
           data: data,
           medium_name: String(row && row.medium_name || ''),
           app_title: String(row && row.app_title || ''),
-          media_names: row && row.media_names ? row.media_names : null
+          media_names: row && row.media_names ? row.media_names : null,
+          run_duration_ms: row && row.run_duration_ms
         });
       }
     }
@@ -1763,7 +1773,7 @@ function show_running_saved_ui(instance: RunningSavedInstance): void
     time.textContent = taken;
   if(shot_group)
   {
-    if(screenshot)
+    if(screenshot || instance.data)
       shot_group.removeAttribute('hidden');
     else
       shot_group.setAttribute('hidden', '');
