@@ -4414,10 +4414,23 @@ function InitWrappers() {
         const leaving_state = was_state && sectionId !== 'state';
         const items = document.querySelectorAll('.sd-nav-item[data-sd-section]');
         const panels = document.querySelectorAll('.sd-panel');
+        let nav_section = sectionId;
+        let resume_active = false;
+        try {
+            const viewing_library_item = typeof library_item_view_name !== 'undefined' && !!library_item_view_name;
+            if(sectionId === 'running')
+            {
+                nav_section = viewing_library_item ? 'media' : '';
+                resume_active = !viewing_library_item;
+            }
+        } catch (e: any) {}
         items.forEach((el: any) => {
-            const on = el.getAttribute('data-sd-section') === sectionId;
+            const on = !!nav_section && el.getAttribute('data-sd-section') === nav_section;
             el.classList.toggle('active', on);
         });
+        const resume_btn = document.getElementById('button_resume');
+        if(resume_btn)
+            resume_btn.classList.toggle('active', resume_active);
         panels.forEach((el: any) => {
             const on = el.getAttribute('data-sd-section') === sectionId;
             el.classList.toggle('active', on);
@@ -4490,7 +4503,7 @@ function InitWrappers() {
     document.querySelectorAll('.sd-nav-item[data-sd-section]').forEach((btn: any) => {
         btn.addEventListener('click', function() {
             var section = this.getAttribute('data-sd-section');
-            if(section === 'running')
+            if(section === 'media')
             {
                 try {
                     if(typeof clear_library_item_view === 'function')
@@ -4504,7 +4517,16 @@ function InitWrappers() {
     try { setup_steamos_section_search(); } catch (e: any) { console.error(e); }
 
     add_click("button_resume", function() {
-        $('#navbar').collapse('hide');
+        try {
+            if(typeof clear_library_item_view === 'function')
+                clear_library_item_view();
+        } catch (e: any) {}
+        try {
+            if(typeof steamos_show_section === 'function')
+                steamos_show_section('running');
+        } catch (e: any) {
+            console.error(e);
+        }
     });
 
     // Devices group: three-dot More menus (Insert / Eject / Download + Cancel chrome)

@@ -349,6 +349,10 @@ color: #aaa !important;
 #navbar.sd-home-bg-on #button_resume.sd-nav-resume:is(:hover, :focus, :focus-visible, :active) {
     background: rgba(22, 27, 34, 0.72) !important;
 }
+#navbar.sd-home-bg-on #button_resume.sd-nav-resume.active,
+#navbar.sd-home-bg-on #button_resume.sd-nav-resume.active:is(:hover, :focus, :focus-visible, :active) {
+    background: var(--sd-sidebar-active) !important;
+}
 #navbar.sd-home-bg-on .sd-title,
 #navbar.sd-home-bg-on .sd-resume-card-name,
 #navbar.sd-home-bg-on .sd-resume-medium {
@@ -545,6 +549,10 @@ body.touch-joystick-on #div_canvas {
     transition: none !important;
     animation: none !important;
 }
+#button_resume.sd-nav-resume.active,
+#button_resume.sd-nav-resume.active:is(:hover, :focus, :focus-visible, :active) {
+    background: var(--sd-sidebar-active) !important;
+}
 
 .sd-nav-item {
     display: flex;
@@ -619,8 +627,7 @@ body.touch-joystick-on #div_canvas {
     overflow: hidden;
     text-overflow: ellipsis;
 }
-#button_resume .sd-nav-label,
-#running_nav_item .sd-nav-label {
+#button_resume .sd-nav-label {
     min-width: 0;
 }
 .sd-running-shot {

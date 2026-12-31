@@ -395,6 +395,8 @@ function steamos_show_search_panel() {
   document.querySelectorAll('.sd-nav-item[data-sd-section]').forEach((el: any) => {
     el.classList.remove('active');
   });
+  const resume_btn = document.getElementById('button_resume');
+  if (resume_btn) resume_btn.classList.remove('active');
   var content = document.querySelector('.sd-content');
   if (content) content.scrollTop = 0;
   steamos_active_section = 'search';

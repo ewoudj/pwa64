@@ -1389,6 +1389,12 @@ function sync_paused_system_ui(): void
 function open_settings_on_running_panel(): void
 {
   try {
+    if(typeof clear_library_item_view === 'function')
+      clear_library_item_view();
+  } catch (e) {
+    console.error(e);
+  }
+  try {
     if(typeof steamos_show_section === 'function')
       steamos_show_section('running');
   } catch (e) {
@@ -1532,6 +1538,10 @@ function bind_system_resume_pause_hide(): void
       request_system_resume_save('pause');
       try { refresh_running_chrome(); } catch (e) { console.error(e); }
       try {
+        if(typeof clear_library_item_view === 'function')
+          clear_library_item_view();
+      } catch (e) { console.error(e); }
+      try {
         if(typeof steamos_show_section === 'function')
           steamos_show_section('running');
       } catch (e) { console.error(e); }
@@ -1584,17 +1594,11 @@ function refresh_running_chrome(): void
   const page_name = display_running_medium_name(running_page_medium_name());
   const section_label = page_name || title;
   const resume = resume_button_label();
-  const nav = document.getElementById('running_nav_item');
-  const nav_label = document.getElementById('running_nav_label');
   const section_title = document.getElementById('running_section_title');
   const resume_btn = document.getElementById('button_resume');
   const resume_label = document.getElementById('resume_button_label');
-  if(nav_label)
-    nav_label.textContent = title;
   if(section_title)
     section_title.textContent = section_label;
-  if(nav)
-    nav.setAttribute('aria-label', title);
   if(resume_label)
     resume_label.textContent = resume;
   if(resume_btn)
