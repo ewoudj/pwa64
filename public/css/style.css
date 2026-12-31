@@ -644,8 +644,35 @@ body.touch-joystick-on #div_canvas {
     overflow-wrap: break-word;
     word-break: break-word;
 }
-#running_item_snapshot_list {
-    padding-top: 0.15rem;
+.sd-library-item-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.1rem 0 0.9rem;
+}
+.sd-library-item-actions .sd-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    flex: 1 1 7.5rem;
+}
+.sd-library-item-actions .sd-btn svg {
+    width: 1.05rem;
+    height: 1.05rem;
+    fill: currentColor;
+    flex: 0 0 auto;
+}
+#running_resume_button,
+#running_resume_button:hover,
+#running_resume_button:focus,
+#running_resume_button:focus-visible {
+    background: var(--sd-accent);
+    color: #fff;
+}
+#running_resume_button:disabled {
+    opacity: 0.55;
+    cursor: default;
 }
 
 .sd-content {

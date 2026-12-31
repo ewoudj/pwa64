@@ -1,5 +1,5 @@
 {
-  "ui_version": "v26.12.31.2",
-  "released_at": "2026-12-31T12:06:02.000Z",
-  "notes": "Library item page no longer has its own sidebar button; pause uses the resume button, and Library stays selected."
+  "ui_version": "v26.12.31.3",
+  "released_at": "2026-12-31T17:27:53.000Z",
+  "notes": "Library item page replaces Play and Snapshots with Resume, Snapshot, Restart, and Delete."
 }

@@ -622,31 +622,6 @@ async function list_snapshots_for_library_item(id: string): Promise<any[]>
   return matched;
 }
 
-function render_library_item_snapshots(rows: any[]): void
-{
-  const host = document.getElementById('running_item_snapshot_list');
-  if(!host)
-    return;
-  host.innerHTML = '';
-  if(!rows.length)
-    return;
-  const collector = typeof get_data_collector === 'function' ? get_data_collector('snapshots') : null;
-  for(const item of rows)
-  {
-    const wrap = document.createElement('div');
-    wrap.innerHTML = render_snapshot_row_html(item.title, item, collector, 'g');
-    const row = wrap.firstElementChild as HTMLElement | null;
-    if(!row)
-      continue;
-    host.appendChild(row);
-    try {
-      bind_snapshot_row(item.title, item, collector, 'g');
-    } catch (e) {
-      console.error(e);
-    }
-  }
-}
-
 async function take_library_item_snapshot(): Promise<void>
 {
   if(!library_item_page_is_running())
@@ -882,6 +857,10 @@ async function refresh_library_item_page(): Promise<void>
   set_row_value('running_stat_plays', String(record.plays || 0));
   set_row_value('running_stat_play_time', format_library_play_time(play_ms));
 
+  const resume_btn = document.getElementById('running_resume_button') as HTMLButtonElement | null;
+  if(resume_btn)
+    resume_btn.disabled = !id;
+
   const restart_btn = document.getElementById('running_restart_button') as HTMLButtonElement | null;
   if(restart_btn)
     restart_btn.disabled = !id;
@@ -890,11 +869,14 @@ async function refresh_library_item_page(): Promise<void>
   if(take_btn)
     take_btn.disabled = !library_item_page_is_running();
 
+  const delete_btn = document.getElementById('running_delete_button') as HTMLButtonElement | null;
+  if(delete_btn)
+    delete_btn.disabled = !(media && media.id != null);
+
   sync_library_item_page_setting_controls(record);
   const snaps = id ? await list_snapshots_for_library_item(id) : [];
   if(refresh_id !== library_item_refresh_id)
     return;
-  render_library_item_snapshots(snaps);
   await refresh_library_item_carousel(id, snaps, refresh_id);
 }
 
@@ -906,6 +888,10 @@ function bind_library_item_page(): void
 
   bind_library_item_carousel();
 
+  const resume = document.getElementById('running_resume_button');
+  if(resume)
+    resume.addEventListener('click', function () { void resume_library_item_selection(); });
+
   const restart = document.getElementById('running_restart_button');
   if(restart)
     restart.addEventListener('click', function () { void restart_library_item(); });
@@ -913,6 +899,10 @@ function bind_library_item_page(): void
   const take = document.getElementById('running_take_snapshot_button');
   if(take)
     take.addEventListener('click', function () { void take_library_item_snapshot(); });
+
+  const del = document.getElementById('running_delete_button');
+  if(del)
+    del.addEventListener('click', function () { void delete_library_item(); });
 
   const actions = document.getElementById('running_action_buttons');
   if(actions)
@@ -1385,6 +1375,29 @@ async function refresh_library_item_carousel(id: string, snaps: any[], page_refr
   if(refresh_id !== library_item_carousel_refresh_id || page_refresh_id !== library_item_refresh_id)
     return;
   render_library_item_carousel(cards);
+}
+
+async function resume_library_item_selection(): Promise<void>
+{
+  const cards = library_item_carousel_cards();
+  const card = cards[library_item_carousel_index] || cards[0] || null;
+  if(card)
+  {
+    await load_library_item_carousel_card(card);
+    return;
+  }
+  if(typeof restore_running_saved_instance === 'function')
+    await restore_running_saved_instance();
+  else if(typeof resume_from_paused_screenshot === 'function')
+    resume_from_paused_screenshot();
+}
+
+async function delete_library_item(): Promise<void>
+{
+  const media = await find_running_media_file();
+  if(!media || media.id == null)
+    return;
+  await handle_library_item_file_action('delete', media.id as number | string);
 }
 
 async function load_library_item_carousel_card(card: HTMLElement): Promise<void>

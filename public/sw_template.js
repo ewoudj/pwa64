@@ -1,8 +1,8 @@
 const url_root_path= self.location.pathname.replace("/sw.js","");
 const core_version  = '5.1.3'; //has to be the same as the version in Emulator/config.h
-const ui_version = 'v26.12.31.2'+url_root_path.replace("/","_");
-const ui_released_at = "2026-12-31T12:06:02.000Z";
-const ui_release_notes = "Library item page no longer has its own sidebar button; pause uses the resume button, and Library stays selected.";
+const ui_version = 'v26.12.31.3'+url_root_path.replace("/","_");
+const ui_released_at = "2026-12-31T17:27:53.000Z";
+const ui_release_notes = "Library item page replaces Play and Snapshots with Resume, Snapshot, Restart, and Delete.";
 const needs_shared_array_buffer=false; //true when it runs in separat worker thread
 const cache_name = `${core_version}@${ui_version}`;
 const settings_cache = 'settings';

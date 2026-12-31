@@ -173,20 +173,14 @@
       </button>
     </div>
   </div>
-  <div class="sd-group">
-    <div class="sd-group-title">PLAY</div>
-    <div class="sd-row">
-      <div class="sd-row-text"><div class="sd-row-label">Restart</div></div>
-      <div class="sd-row-control"><button type="button" id="running_restart_button" class="sd-btn sd-btn-accent">Restart</button></div>
-    </div>
-  </div>
-  <div class="sd-group">
-    <div class="sd-group-title">SNAPSHOTS</div>
-    <div class="sd-row">
-      <div class="sd-row-text"><div class="sd-row-label">Take snapshot</div></div>
-      <div class="sd-row-control"><button type="button" id="running_take_snapshot_button" class="sd-btn sd-btn-accent">Take snapshot</button></div>
-    </div>
-    <div id="running_item_snapshot_list" class="sd-state-list"></div>
+  <div class="sd-library-item-actions" id="running_item_actions">
+    <button type="button" id="running_resume_button" class="sd-btn sd-btn-resume">
+      <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M8.34 5.8v12.4L19.2 12Z"/></svg>
+      Resume
+    </button>
+    <button type="button" id="running_take_snapshot_button" class="sd-btn">Snapshot</button>
+    <button type="button" id="running_restart_button" class="sd-btn">Restart</button>
+    <button type="button" id="running_delete_button" class="sd-btn">Delete</button>
   </div>
   <div class="sd-group">
     <div class="sd-group-title">Home - Machine</div>
