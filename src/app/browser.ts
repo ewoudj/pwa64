@@ -392,43 +392,68 @@ async function fill_media_tile_screenshot(item: any, id_ns: any = '')
     }
 }
 
+function media_tile_display_name(item: any)
+{
+    var raw = String(item && item.name || 'File');
+    try {
+        if(typeof display_running_medium_name === 'function')
+        {
+            var nice = display_running_medium_name(raw);
+            if(nice)
+                return nice;
+        }
+    } catch (e: any) {}
+    return raw;
+}
+
+function open_media_tile_page(item: any)
+{
+    try {
+        if(typeof open_library_item_page_for_media === 'function')
+            open_library_item_page_for_media(item);
+    } catch (e: any) {
+        console.error(e);
+    }
+}
+
 /** HTML for one Recent-files tile. File actions live on the library item page. */
 function render_media_row_html(item: any, id_ns: any = '')
 {
     var stem = sd_row_id_stem('media_', item.id, id_ns);
-    var safe_label = $('<span>').text(item.name || 'File').html();
+    var label = media_tile_display_name(item);
+    var safe_label = $('<span>').text(label).html();
     var desc = format_media_row_desc(item);
     var safe_desc = $('<span>').text(desc).html();
     // Keep return + template on one statement — bare `return\n` ASI yields undefined.
     return (
-        `<div id="card_${stem}" class="sd-media-tile sd-media-row" data-media-id="${item.id}">`
+        `<div id="card_${stem}" class="sd-media-tile sd-media-row" data-media-id="${item.id}" role="button" tabindex="0" aria-label="${safe_label}">`
         +`<div class="sd-media-tile-shot sd-media-tile-shot-empty">`
             +`<img id="shot_${stem}" class="sd-media-tile-screenshot" alt="" hidden>`
         +`</div>`
         +`<div class="sd-media-tile-body">`
-            +`<button id="title_${stem}" type="button" class="sd-media-tile-title">${safe_label}</button>`
+            +`<div id="title_${stem}" class="sd-media-tile-title">${safe_label}</div>`
             +(desc ? `<div class="sd-row-desc">${safe_desc}</div>` : '')
         +`</div>`
         +`</div>`
     );
 }
 
-/** Bind title click and fill the last screenshot on a media tile already in the DOM. */
+/** Bind tile click and fill the last screenshot on a media tile already in the DOM. */
 function bind_media_row(item: any, id_ns: any = '')
 {
     var stem = sd_row_id_stem('media_', item.id, id_ns);
-    var title = document.getElementById('title_' + stem);
-    if(title)
+    var card = document.getElementById('card_' + stem);
+    if(card)
     {
-        title.onclick = function(ev: any){
+        card.onclick = function(ev: any){
             ev.preventDefault();
-            ev.stopPropagation();
-            try {
-                if(typeof open_library_item_page_for_media === 'function')
-                    open_library_item_page_for_media(item);
-            } catch (e: any) {
-                console.error(e);
-            }
+            open_media_tile_page(item);
+        };
+        card.onkeydown = function(ev: any){
+            if(ev.key !== 'Enter' && ev.key !== ' ')
+                return;
+            ev.preventDefault();
+            open_media_tile_page(item);
         };
     }
     void fill_media_tile_screenshot(item, id_ns);

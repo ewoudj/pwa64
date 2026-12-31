@@ -2131,10 +2131,16 @@ button[id^="detail_run"] {
     min-width: 0;
     background: var(--sd-row-box);
     box-sizing: border-box;
+    cursor: pointer;
 }
 .sd-media-tile:hover,
+.sd-media-tile:focus,
 .sd-media-tile:focus-within {
     background: var(--sd-row-box-hover);
+}
+.sd-media-tile:focus {
+    outline: 2px solid var(--sd-accent, #8ab4f8);
+    outline-offset: 2px;
 }
 .sd-media-tile-shot {
     position: relative;
@@ -2170,13 +2176,7 @@ button[id^="detail_run"] {
     font-weight: 500;
     line-height: 1.25;
     text-align: left;
-    cursor: pointer;
     overflow-wrap: break-word;
-}
-.sd-media-tile-title:hover,
-.sd-media-tile-title:focus {
-    text-decoration: underline;
-    outline: none;
 }
 #running_file_name_row .sd-row-control {
     max-width: 70%;

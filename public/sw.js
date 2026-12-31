@@ -1,8 +1,8 @@
 const url_root_path= self.location.pathname.replace("/sw.js","");
 const core_version  = '5.1.3'; //has to be the same as the version in Emulator/config.h
-const ui_version = 'v26.12.26.5'+url_root_path.replace("/","_");
-const ui_released_at = "2026-12-26T13:08:59.000Z";
-const ui_release_notes = "Library item page shows snapshots in a Home-style carousel with date and run time.";
+const ui_version = 'v26.12.31.1'+url_root_path.replace("/","_");
+const ui_released_at = "2026-12-31T12:00:35.000Z";
+const ui_release_notes = "Library tiles show the nice name and open the item page from anywhere on the tile.";
 const needs_shared_array_buffer=false; //true when it runs in separat worker thread
 const cache_name = `${core_version}@${ui_version}`;
 const settings_cache = 'settings';
